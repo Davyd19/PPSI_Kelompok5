@@ -1,40 +1,80 @@
 # SIM Kesiswaan — SMAN 12 Padang
 
-React web, Express API, Flutter mobile dan MySQL. Jalankan tiap aplikasi pada terminal terpisah.
+Sistem informasi untuk mengelola data siswa, presensi, ekstrakurikuler, pelanggaran, pendampingan, prestasi, dan badge otomatis. Portal web digunakan oleh Admin, Kesiswaan, dan Kepala Sekolah; aplikasi mobile digunakan oleh Siswa, Orang Tua, Guru, dan Guru BK, termasuk tugas tambahan Wali Kelas dan Pembina Ekstrakurikuler.
 
-## Persiapan
+## Teknologi dan struktur proyek
 
-Node.js >=22.12, Flutter sesuai `mobile/pubspec.yaml`, dan MySQL 8.4 (misalnya Laragon). Buat database kosong `db_ppsi` melalui phpMyAdmin.
+| Folder | Isi |
+|---|---|
+| `backend/` | Express, Sequelize, migrasi dan seeder MySQL |
+| `frontend_web/` | React dan Vite |
+| `mobile/` | Flutter |
+| `docs/` | Aturan sistem, API, desain, dan panduan kerja tim |
+
+## Persyaratan
+
+- Node.js **22.12 atau lebih baru** beserta npm.
+- MySQL **8.4**, misalnya melalui Laragon, serta phpMyAdmin atau klien MySQL lainnya.
+- Flutter dengan Dart yang memenuhi `sdk: ^3.11.5` pada [pubspec.yaml](mobile/pubspec.yaml).
+- Android Studio dan emulator/perangkat Android untuk menjalankan mobile. iOS memerlukan macOS dan Xcode.
+
+Perintah berikut menggunakan **PowerShell**. Awali setiap bagian dari folder utama repository. Jalankan backend, web, dan mobile pada terminal terpisah.
+
+## Instalasi pertama
+
+### 1. Siapkan database dan backend
+
+Nyalakan MySQL, lalu buat database kosong bernama **`db_ppsi`** melalui phpMyAdmin.
 
 ```powershell
 cd backend
 npm ci
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Buka `backend/.env`, lalu sesuaikan `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` dengan MySQL di komputer Anda. Gunakan `DB_NAME=db_ppsi`.
+
+Buat nilai `AUTH_SECRET` dengan perintah berikut, lalu salin hasilnya ke `AUTH_SECRET` pada `.env`:
+
+```powershell
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-Salin contoh `.env` hanya jika belum ada. Atur DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD dan isi AUTH_SECRET dengan hasil generator di atas.
+Setelah konfigurasi selesai:
 
 ```powershell
+npm run db:check
 npm run db:migrate
 npm run db:seed:development
 npm run dev
 ```
 
-Untuk database yang sudah berisi data, cukup jalankan migrasi tambahan. Jangan DROP/reset. Seed development hanya untuk data fiktif dan tidak menimpa akun lama. [Daftar akun contoh](docs/development/EXAMPLE_ACCOUNTS.md).
+Backend secara bawaan berjalan di **http://localhost:3000**. Pemeriksaan aplikasi tersedia melalui **http://localhost:3000/api/v1/health**.
 
-## Web
+Seeder development menyiapkan data fiktif dan akun contoh, termasuk seed wajib. Daftar identitas, platform, dan kata sandi awal tersedia di [akun pengembangan](docs/development/EXAMPLE_ACCOUNTS.md). Seed ulang tidak mengganti kata sandi, status, atau peran akun yang sudah ada; tidak perlu menambahkan konfigurasi `SEED_*` ke `.env`.
+
+### 2. Jalankan web
+
+Buka terminal baru dari folder utama repository:
 
 ```powershell
 cd frontend_web
 npm ci
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm run dev
 ```
 
-Buka http://localhost:5173. Web untuk Admin, Kesiswaan dan Kepala Sekolah. Variabel VITE_API_BASE_URL harus mengarah ke backend, bukan server Vite proyek lain.
+Pastikan `frontend_web/.env` berisi alamat API backend:
 
-## Mobile
+```dotenv
+VITE_API_BASE_URL=http://localhost:3000/api/v1
+```
+
+Buka alamat yang dicetak terminal Vite, biasanya **http://localhost:5173**. Jika port web berubah, sesuaikan `CORS_ORIGINS` pada `backend/.env`. Jalankan ulang server setelah mengubah `.env`.
+
+### 3. Jalankan mobile
+
+Nyalakan emulator Android atau sambungkan perangkat, lalu buka terminal baru dari folder utama repository:
 
 ```powershell
 cd mobile
@@ -42,15 +82,45 @@ flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 
-`10.0.2.2` untuk Android emulator. HP fisik memakai IP LAN komputer, iOS simulator memakai localhost. MySQL dan backend harus aktif. Build Android dilakukan oleh pengembang di Android Studio; iOS memerlukan macOS/Xcode.
+| Perangkat | Alamat API |
+|---|---|
+| Android emulator | `http://10.0.2.2:3000/api/v1` |
+| HP fisik | `http://<IP-LAN-komputer>:3000/api/v1` |
+| iOS simulator | `http://localhost:3000/api/v1` |
 
-## Pemeriksaan dan panduan
+Untuk HP fisik, gunakan jaringan yang sama dengan komputer dan pastikan backend dapat diakses melalui port 3000. Konfigurasi bawaan backend memakai `HOST=0.0.0.0`. Jika menjalankan dari Android Studio, tambahkan `--dart-define=API_BASE_URL=...` pada **Additional run args** di konfigurasi Flutter sesuai perangkat.
 
-Backend: `npm test`; koneksi: `npm run db:check`. Web: `npm run lint` dan `npm run build`. Mobile: `flutter analyze` dan `flutter test`. Pengujian integrasi wajib memakai database QA terpisah.
+## Menjalankan kembali dan memperbarui proyek
 
-- [Aturan sistem](docs/SYSTEM_RULES.md) dan [panduan AI](AGENTS.md)
-- [Kontrak API](docs/api/README.md), [API Admin](docs/api/ADMIN.md)
-- [Desain bersama](docs/design/DESIGN.md), [web](frontend_web/DESIGN.md), [mobile](mobile/DESIGN.md)
-- [Kerja tim dan masalah umum](docs/development/README.md)
+Setelah instalasi pertama, nyalakan MySQL dan jalankan `npm run dev` dari masing-masing folder backend dan web. Untuk mobile, gunakan perintah `flutter run` di atas.
 
-Saat memakai AI lain, minta: **“Baca AGENTS.md, docs/SYSTEM_RULES.md dan panduan desain platform terkait sebelum mengubah kode.”** AGENTS.md tidak otomatis dibaca oleh setiap produk AI.
+Setelah mengambil perubahan tim:
+
+- Jalankan `npm ci` pada backend/web jika dependency atau lockfile berubah.
+- Jalankan `npm run db:migrate` dari backend untuk menerapkan migrasi baru.
+- Jalankan `flutter pub get` dari mobile jika dependency Flutter berubah.
+
+Pertahankan `.env` lokal. Database yang sudah digunakan cukup diperbarui melalui migrasi; tidak perlu di-drop atau di-seed ulang setiap menjalankan aplikasi.
+
+## Pemeriksaan
+
+Jalankan perintah dari folder masing-masing:
+
+| Bagian | Perintah |
+|---|---|
+| Koneksi database | `npm run db:check` di backend |
+| Tes backend | `npm test` di backend |
+| Tes web | `npm test` di frontend_web |
+| Lint dan build web | `npm run lint` lalu `npm run build` di frontend_web |
+| Analisis dan tes Flutter | `flutter analyze` lalu `flutter test` di mobile |
+
+Pengujian integrasi memakai database QA terpisah. Petunjuk pengujian dan kontrak endpoint tersedia pada [dokumentasi API](docs/api/README.md).
+
+## Panduan tim
+
+- [Aturan sistem](docs/SYSTEM_RULES.md) dan [panduan perubahan kode untuk AI](AGENTS.md).
+- [Kontrak API](docs/api/README.md) dan [API Admin](docs/api/ADMIN.md).
+- [Desain bersama](docs/design/DESIGN.md), [desain web](frontend_web/DESIGN.md), dan [desain mobile](mobile/DESIGN.md).
+- [Kerja tim dan penanganan masalah umum](docs/development/README.md).
+
+Kerjakan fitur pada branch sendiri dan ajukan pull request ke `main`. Jangan commit `.env`, dependency, atau hasil build. Saat menggunakan AI, minta membaca `AGENTS.md`, `docs/SYSTEM_RULES.md`, dan panduan desain platform terkait sebelum mengubah kode.
