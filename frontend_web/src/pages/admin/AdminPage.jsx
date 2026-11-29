@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PortalShell from '../../components/PortalShell';
 import Button from '../../components/Button';
 import Icon from '../../components/Icon';
-import { ManagementProvider, IconAction, Notice, StatusBadge, RowActions, LoadingState, EmptyState, Modal } from '../../components/ManagementUi';
+import { ManagementProvider, IconAction, RowAction, Notice, StatusBadge, RowActions, LoadingState, EmptyState, Modal } from '../../components/ManagementUi';
 import { useConfirm } from '../../hooks/useConfirm';
 import { apiRequest } from '../../api/client';
 import { Editor, RelationField } from './AdminForms';
 import { StudentForm, BadgeForm } from './CompositeForms';
+import { TableFrame, TableIdentity, TableToolbar } from '../../components/TableUi';
 import { today } from '../../utils/calendar';
 import '../../styles/admin.css';
 import '../../styles/portal.css';
@@ -95,12 +96,31 @@ function DataTable({
   onDelete,
   onEnd,
   onReplace,
-  readOnly = false
+  readOnly = false,
+  filtered = false,
+  onReset
 }) {
-  const fields = columns[resource] || ['nama'];
-  return <div className="table-scroll admin-table" tabIndex={0} role="region" aria-label="Daftar data"><table><thead><tr>{fields.map(f => <th key={f}>{labels[f] || f}</th>)}<th>Aksi</th></tr></thead><tbody>{!rows.length ? <tr><td colSpan={fields.length + 1}><EmptyState /></td></tr> : rows.map(row => <tr key={row.id} onDoubleClick={e => {
-          if (!e.target.closest('button,a,input,select')) onOpen(resource, row);
-        }}>{fields.map((f, i) => <td key={f}>{workspaceKeys.includes(f) && row[f]?.id || f === 'periode_ekstrakurikuler' && row[f]?.id || f === 'nama' || i === 0 && f !== 'ikon' ? <button type="button" className="admin-name" onClick={() => onOpen(row[f]?.id && (workspaceKeys.includes(f) || f === 'periode_ekstrakurikuler') ? f === 'periode_ekstrakurikuler' ? 'periode_ekskul' : f : resource, row[f]?.id && (workspaceKeys.includes(f) || f === 'periode_ekstrakurikuler') ? row[f] : row)}><Cell name={f} value={row[f]} /></button> : <Cell name={f} value={row[f]} />}</td>)}<td><RowActions><Button onClick={() => onOpen(resource, row)}>Lihat detail</Button>{!readOnly && <Button onClick={() => onEdit(resource, row)}><Icon name="edit" size={15} />Ubah</Button>}{!readOnly && temporal.includes(resource) && <Button onClick={() => onEnd(resource, row)}>Akhiri</Button>}{!readOnly && ['riwayat_kelas', 'wali', 'pembina'].includes(resource) && <Button onClick={() => onReplace(resource, row)}>Ganti</Button>}{!readOnly && <Button className="danger-text" onClick={() => onDelete(resource, row)}><Icon name="trash" size={15} />Hapus</Button>}</RowActions></td></tr>)}</tbody></table></div>;
+  const fields = (columns[resource] || ['nama']).filter(f => !(resource === 'siswa' && f === 'nisn'));
+  const isNumber = field => ['tingkat', 'nomor_versi', 'urutan', 'target', 'tugas_wali', 'tugas_pembina'].includes(field);
+  function cell(row, field, index) {
+    const linked = row[field]?.id && (workspaceKeys.includes(field) || field === 'periode_ekstrakurikuler');
+    const target = linked ? field === 'periode_ekstrakurikuler' ? 'periode_ekskul' : field : resource;
+    const selectedRow = linked ? row[field] : row;
+    if (field === 'nama' || linked || index === 0 && field !== 'ikon') {
+      const supporting = field === 'nama' ? resource === 'siswa' ? row.nisn : row.identitas_login : null;
+      return <TableIdentity title={<Cell name={field} value={row[field]}/>} subtitle={supporting} onOpen={() => onOpen(target, selectedRow)}/>;
+    }
+    return <Cell name={field} value={row[field]}/>;
+  }
+  return <TableFrame label="Daftar data" className="admin-table"><table><thead><tr>{fields.map(f => <th scope="col" className={isNumber(f) ? 'sim-number' : undefined} key={f}>{f === 'nama' && resource === 'siswa' ? 'Siswa / NISN' : labels[f] || f}</th>)}<th scope="col" className="sim-actions-cell">Aksi</th></tr></thead><tbody>{!rows.length ? <tr><td colSpan={fields.length + 1}><EmptyState filtered={filtered} onReset={onReset}/></td></tr> : rows.map(row => <tr key={row.id} onDoubleClick={e => {
+    if (!e.target.closest('button,a,input,select')) onOpen(resource, row);
+  }}>{fields.map((f, i) => <td className={isNumber(f) ? 'sim-number' : undefined} key={f}>{cell(row, f, i)}</td>)}<td className="sim-actions-cell"><RowActions>
+    <RowAction action="detail" label="Lihat detail" onClick={() => onOpen(resource, row)}/>
+    {!readOnly && <RowAction action="edit" label="Ubah" onClick={() => onEdit(resource, row)}/>}
+    {!readOnly && temporal.includes(resource) && <RowAction action="end" label="Akhiri" onClick={() => onEnd(resource, row)}/>}
+    {!readOnly && ['riwayat_kelas', 'wali', 'pembina'].includes(resource) && <RowAction action="replace" label="Ganti" onClick={() => onReplace(resource, row)}/>}
+    {!readOnly && <RowAction action="delete" label="Hapus" onClick={() => onDelete(resource, row)}/>}
+  </RowActions></td></tr>)}</tbody></table></TableFrame>;
 }
 function Pager({
   page,
@@ -280,6 +300,7 @@ function Workspace({
     // Menu aktif mempertahankan data dan filter; detail tetap kembali ke daftar.
     if (key === section && !entity && !id) return;
     setData(null);
+    setLoading(true);
     navigate(`/admin/${key}${year ? '?year=' + year : ''}`);
   };
   const open = async (key, row) => {
@@ -459,7 +480,7 @@ function Workspace({
                 notifyError(e);
               }
             }} /></section>)}</> : data && <>
- <div className="admin-tabs" role="tablist">{resources.map(([key, label]) => <Button role="tab" aria-selected={resource === key} key={key} className={resource === key ? 'selected' : ''} onClick={() => setParam('tab', key)}>{label}</Button>)}</div><section className="card"><div className="admin-list-tools"><div className="admin-search"><Icon name="search" size={18} /><input aria-label="Cari data" placeholder="Cari nama atau identitas…" value={query} onChange={e => setParam('q', e.target.value)} /></div>{['siswa', 'guru', 'orang_tua'].includes(resource) && <select aria-label="Status akun" value={status} onChange={e => setParam('status', e.target.value)}><option value="">Semua akun</option><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option></select>}<IconAction label="Muat ulang data" onClick={()=>setReload(n=>n+1)}/></div>{resource === 'badge' ? <div className="admin-badge-grid">{data.rows.length ? data.rows.map(row => <button key={row.id} className="admin-badge-card" onClick={() => open('badge', row)}><span className="admin-badge-preview"><Icon name={row.ikon || 'medal'} size={38} /></span><StatusBadge value={row.status} /><h3>{row.nama}</h3><p>{row.deskripsi || 'Kelola ikon, aturan dan level badge otomatis.'}</p><span>Kelola badge <Icon name="arrow" size={15} /></span></button>) : <EmptyState />}</div> : <DataTable {...tableProps} resource={resource} rows={data.rows} />}<Pager page={page} total={data.meta?.total || 0} totalPages={data.meta?.totalPages} onPage={p => setParam('page', p)} /></section></>}</>}
+ <div className="admin-tabs" role="tablist">{resources.map(([key, label]) => <Button role="tab" aria-selected={resource === key} key={key} className={resource === key ? 'selected' : ''} onClick={() => setParam('tab', key)}>{label}</Button>)}</div><section className="card"><TableToolbar><div className="admin-search"><Icon name="search" size={18} /><input aria-label="Cari data" placeholder="Cari nama atau identitas…" value={query} onChange={e => setParam('q', e.target.value)} /></div>{['siswa', 'guru', 'orang_tua'].includes(resource) && <select aria-label="Status akun" value={status} onChange={e => setParam('status', e.target.value)}><option value="">Semua akun</option><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option></select>}<IconAction icon="filter" label="Reset filter" disabled={!query && !status} onClick={() => setSearch(old => { const next = new URLSearchParams(old); ['q', 'status', 'page'].forEach(key => next.delete(key)); return next; }, {replace:true})}/><IconAction label="Muat ulang data" onClick={()=>setReload(n=>n+1)}/></TableToolbar>{resource === 'badge' ? <div className="admin-badge-grid">{data.rows.length ? data.rows.map(row => <button key={row.id} className="admin-badge-card" onClick={() => open('badge', row)}><span className="admin-badge-preview"><Icon name={row.ikon || 'medal'} size={38} /></span><StatusBadge value={row.status} /><h3>{row.nama}</h3><p>{row.deskripsi || 'Kelola ikon, aturan dan level badge otomatis.'}</p><span>Kelola badge <Icon name="arrow" size={15} /></span></button>) : <EmptyState />}</div> : <DataTable {...tableProps} resource={resource} rows={data.rows} filtered={Boolean(query || status)} onReset={() => setSearch(old => { const next = new URLSearchParams(old); ['q', 'status', 'page'].forEach(key => next.delete(key)); return next; }, {replace:true})}/>}<Pager page={page} total={data.meta?.total || 0} totalPages={data.meta?.totalPages} onPage={p => setParam('page', p)} /></section></>}</>}
  {periodPanel && periodRows && <Modal drawer title="Periode akademik" onClose={() => setPeriodPanel(false)}>{['tahun', 'semester'].map(key => <section className="admin-period-section" key={key}><div className="card-heading"><h2>{key === 'tahun' ? 'Tahun ajaran' : 'Semester'}</h2><Button onClick={() => {
               setPeriodPanel(false);
               edit(key, null, key === 'semester' ? {

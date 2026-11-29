@@ -1,5 +1,5 @@
 import {actionAppearance} from '../utils/table-actions';
-import { cloneElement, isValidElement, Children, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import { statusTone } from '../utils/management';
@@ -62,18 +62,29 @@ export function Notice({message, onClose, error = false}) {
 export function LoadingState() {return <div className="mg-skeleton" role="status" aria-label="Memuat data"><span className="mg-sr-only">Memuat data…</span><div/><div/><div/><div/></div>;}
 export function EmptyState({filtered = false, onReset}) {return <div className="mg-empty"><span><Icon name={filtered ? 'search' : 'file'} size={26}/></span><strong>{filtered ? 'Tidak ada hasil yang cocok' : 'Belum ada data'}</strong><p>{filtered ? 'Coba ubah kata pencarian atau filter Anda.' : 'Data akan tampil di sini setelah tersedia.'}</p>{filtered && onReset && <button type="button" onClick={onReset}>Reset filter</button>}</div>;}
 
-function actionLabel(children){
- return Children.toArray(children).map(child=>typeof child==='string'||typeof child==='number'?String(child):isValidElement(child)?actionLabel(child.props.children):'').join(' ').replace(/\s+/g,' ').trim();
+const rowActionTypes = {
+  detail: { icon: 'eye', tone: 'neutral' }, edit: { icon: 'edit', tone: 'neutral' },
+  delete: { icon: 'trash', tone: 'danger' }, end: { icon: 'close', tone: 'danger' },
+  replace: { icon: 'refresh', tone: 'neutral' }, resetPassword: { icon: 'key', tone: 'neutral' },
+  upload: { icon: 'upload', tone: 'neutral' }, download: { icon: 'download', tone: 'neutral' },
+  version: { icon: 'plus', tone: 'neutral' },
+  review: { icon: 'shield', tone: 'neutral', text: true },
+  verify: { icon: 'check', tone: 'success', text: true },
+  decision: { icon: 'shield', tone: 'neutral', text: true }
+};
+export function RowAction({ action, label, children, className = '', ...props }) {
+  const style = rowActionTypes[action] || rowActionTypes.detail;
+  const text = label || children;
+  return <button type="button" {...props} title={typeof text === 'string' ? text : undefined}
+    aria-label={typeof text === 'string' ? text : undefined} data-tone={style.tone}
+    className={`${style.text ? 'mg-row-process' : 'mg-row-icon'} ${className}`}>
+    <Icon name={style.icon} size={17}/>{style.text && <span>{text}</span>}
+  </button>;
 }
 export function IconAction({label,icon,className='',...props}){
  const appearance=actionAppearance(label);
  return <button type="button" {...props} title={label} aria-label={label} data-tone={appearance.tone} className={`mg-row-icon ${className}`}><Icon name={icon||appearance.icon} size={17}/></button>;
 }
 export function RowActions({children}){
- const items=Children.toArray(children).filter(isValidElement);
- return <div className="mg-row-actions mg-icon-actions" role="group" aria-label="Aksi data">{items.map((item,index)=>{
-  const label=item.props['aria-label']||item.props.title||actionLabel(item.props.children)||'Lihat detail';
-  const appearance=actionAppearance(label);
-  return cloneElement(item,{key:item.key||index,title:label,'aria-label':label,'data-tone':appearance.tone,className:`${item.props.className||''} mg-row-icon`,children:<Icon name={appearance.icon} size={17}/>});
- })}</div>;
+ return <div className="mg-row-actions" role="group" aria-label="Aksi data">{children}</div>;
 }

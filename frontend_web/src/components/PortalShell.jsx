@@ -4,6 +4,7 @@ import Icon from './Icon';
 import { Identity } from './Ui';
 import '../pages/kesiswaan/kesiswaan.css';
 import '../styles/portal.css';
+import '../styles/tables.css';
 
 // Kerangka bersama portal web (sidebar, laci menu ponsel, header profil).
 // `tone` memberi aksen warna khas tiap portal: kesiswaan, kepsek, atau admin.
