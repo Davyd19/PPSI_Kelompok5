@@ -1,0 +1,88 @@
+/* Table-only visual system shared by Admin, Kesiswaan, and Kepala Sekolah. */
+:is(.ks-layout,.mg-surface) .sim-table-frame {
+  min-width:0; max-width:100%; overflow-x:auto; background:#fff;
+  border:1px solid #e3e8ef; border-radius:16px; isolation:isolate;
+  box-shadow:0 2px 7px #102c4604;
+}
+:is(.ks-layout,.mg-surface) .sim-table-frame:focus-visible {outline:3px solid #8eb1d1; outline-offset:3px}
+:is(.ks-layout,.mg-surface) .sim-table-frame table {border-collapse:collapse; width:100%; min-width:560px; table-layout:auto}
+:is(.ks-layout,.mg-surface) .sim-table-frame table :is(th,td) {text-align:left; padding:14px 16px!important; vertical-align:middle!important; border:0; border-bottom:1px solid #e9edf2; font-size:14px; line-height:1.55; color:#334b61; overflow-wrap:break-word}
+:is(.ks-layout,.mg-surface) .sim-table-frame table th {background:#f2f6fa!important; color:#53697d!important; font-size:12px!important; font-weight:650; letter-spacing:.01em!important; text-transform:none!important; white-space:nowrap}
+:is(.ks-layout,.mg-surface) .sim-table-frame tbody tr {background:#fff}
+:is(.ks-layout,.mg-surface) .sim-table-frame tbody tr:hover {background:#f8fafc}
+:is(.ks-layout,.mg-surface) .sim-table-frame tbody tr:last-child td {border-bottom:0}
+:is(.ks-layout,.mg-surface) .sim-table-frame td small {display:block; margin-top:4px; color:#708195; font-size:12px; font-weight:400; line-height:1.5}
+:is(.ks-layout,.mg-surface) .sim-table-frame .sim-number {text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+:is(.ks-layout,.mg-surface) .sim-table-frame .sim-actions-cell {text-align:right; width:1%; white-space:nowrap}
+:is(.ks-layout,.mg-surface) .sim-table-frame .sim-actions-cell .mg-row-actions {justify-content:flex-end}
+:is(.ks-layout,.mg-surface) .sim-table-identity {display:grid; gap:3px; min-width:145px; max-width:320px}
+:is(.ks-layout,.mg-surface) .sim-table-identity>strong {font-size:14px; font-weight:650; color:#17354f}
+:is(.ks-layout,.mg-surface) .sim-table-name, .ks-layout.management-ui.portal .sim-table-name {display:block; text-align:left; justify-content:flex-start; width:fit-content; max-width:100%; border:0; background:transparent; box-shadow:none; padding:0; min-height:0; border-radius:4px; color:#17354f; font-size:14px; font-weight:650; line-height:1.55; white-space:normal; overflow-wrap:anywhere}
+:is(.ks-layout,.mg-surface) .sim-table-name:hover {background:transparent; color:#226c83; text-decoration:underline; text-underline-offset:3px}
+:is(.ks-layout,.mg-surface) .sim-table-subtitle {display:block; color:#708195; font-size:12px; font-weight:400; overflow-wrap:anywhere}
+:is(.ks-layout,.mg-surface) .sim-table-excerpt {display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:360px; min-width:200px; line-height:1.6}
+:is(.ks-layout,.mg-surface) .sim-table-toolbar {display:flex; align-items:center; flex-wrap:wrap; gap:10px; min-width:0; padding:0 0 18px; margin:0 0 18px; border-bottom:1px solid #e9edf2}
+:is(.ks-layout,.mg-surface) .sim-table-toolbar .admin-search {flex:1 1 260px; min-width:0; background:#f8fafc; border:1px solid #dce5ef; border-radius:12px; padding:0 12px}
+:is(.ks-layout,.mg-surface) .sim-table-toolbar .admin-search input {width:100%; min-width:0; padding-left:0; background:transparent!important; border:0!important; box-shadow:none!important}
+:is(.ks-layout,.mg-surface) .sim-table-toolbar select {width:auto; min-width:150px}
+:is(.ks-layout,.mg-surface) .sim-table-toolbar .admin-search:focus-within {border-color:#7fa5bf; outline:2px solid #e1edf5}
+.ks-layout.management-ui.portal .ks-filters {padding:16px 18px; box-shadow:none; background:#fff}
+.ks-layout.management-ui.portal .ks-filters .ks-panel-heading {gap:8px; margin-bottom:12px; justify-content:flex-start}
+.ks-layout.management-ui.portal .ks-filters .ks-panel-heading h2 {margin-right:auto; font-size:13px; color:#526a80}
+.ks-layout.management-ui.portal .ks-filter-fields {display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px}
+.ks-layout.management-ui.portal .ks-filter-fields>.ks-field {flex:1 1 145px; min-width:0}
+.ks-layout.management-ui.portal .ks-filter-fields>.ks-search-field {flex:2 1 230px; min-width:0}
+.ks-layout.management-ui.portal .ks-search-field .ks-field {margin:0}
+.ks-layout.management-ui.portal .ks-filters .ks-field>span {font-size:12px; color:#5b7085}
+.ks-layout .sim-status-tabs {display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 16px; padding:0}
+.ks-layout.management-ui.portal .sim-status-tabs button {min-height:38px; padding:8px 13px; border:1px solid transparent; background:#edf1f6; color:#5b6f83; font-size:13px; font-weight:500; box-shadow:none}
+.ks-layout.management-ui.portal .sim-status-tabs button[aria-pressed=true] {background:#173e64; color:#fff; border-color:#173e64}
+.ks-layout .mg-row-actions {display:flex; align-items:center; justify-content:flex-end; flex-wrap:nowrap; gap:7px; min-width:max-content}
+.ks-layout.management-ui.portal .mg-row-actions .mg-row-icon, .ks-layout.management-ui.portal .mg-row-icon {width:36px; min-width:36px; height:36px; min-height:36px; padding:8px!important; margin:0!important; border:1px solid #dfe6ed!important; border-radius:9px!important; background:#fff!important; color:#587083!important; box-shadow:none!important}
+.ks-layout.management-ui.portal .mg-row-actions .mg-row-icon:hover {background:#edf4f8!important; border-color:#bdd0df!important}
+.ks-layout.management-ui.portal .mg-row-actions .mg-row-icon[data-tone=danger] {color:#ae4654!important}
+.ks-layout.management-ui.portal .mg-row-actions .mg-row-icon[data-tone=danger]:hover {background:#fff1f2!important; border-color:#edc7cc!important}
+.ks-layout.management-ui.portal .mg-row-actions .mg-row-process {width:auto; min-height:36px; padding:8px 12px; margin:0; border:1px solid #173e64; background:#173e64; color:#fff; border-radius:9px; font-size:12px; font-weight:600; white-space:nowrap; box-shadow:none}
+.ks-layout.management-ui.portal .mg-row-actions .mg-row-process:hover {background:#102e4d; border-color:#102e4d; color:#fff}
+.ks-layout .mg-status {padding:4px 9px; font-size:12px; font-weight:550; border:0; border-radius:7px}
+.ks-layout .mg-status>span {display:none}
+:is(.ks-layout,.mg-surface) .sim-table-frame :is(button,a):focus-visible, .ks-layout .sim-status-tabs button:focus-visible {outline:3px solid #8eb1d1; outline-offset:3px}
+/* Keep a single outer boundary when a table already belongs to a panel. */
+.ks-layout :is(.card,.ks-table-panel):has(>.sim-table-frame) {overflow:visible}
+.ks-layout .ks-table-panel>.sim-table-frame {border-width:1px 0 0; border-radius:0 0 16px 16px; box-shadow:none}
+.ks-layout .ks-table-panel:has(>.ks-table-footer)>.sim-table-frame {border-radius:0}
+.ks-layout .ks-table-footer {background:#fff; border-top:1px solid #edf1f5}
+:is(.ks-layout,.mg-surface) .sim-table-frame .ks-link {text-align:left; white-space:normal; overflow-wrap:anywhere}
+:is(.ks-layout,.mg-surface) .sim-table-frame details p {max-width:380px; white-space:normal}
+/* Dialog styling is shared; behavior and long-form page placement are retained. */
+.mg-dialog:not(.mg-drawer) {width:min(660px,calc(100% - 32px)); border-radius:20px; border-color:#e3e8ef}
+.mg-dialog:not(.mg-drawer) .mg-dialog-heading {padding:24px 28px 18px; border-bottom:1px solid #edf0f4}
+.mg-dialog:not(.mg-drawer) .mg-dialog-body {padding:24px 28px}
+.mg-dialog .mg-overline {color:#57748e; font-size:11px; letter-spacing:.08em}
+.mg-dialog .mg-footer,.mg-dialog .form-actions {gap:10px; padding-top:18px; margin-top:24px}
+.mg-dialog.mg-confirm {width:min(460px,calc(100% - 32px))}
+@media(max-width:600px){
+ :is(.ks-layout,.mg-surface) .sim-table-toolbar {align-items:stretch; gap:10px}
+ :is(.ks-layout,.mg-surface) .sim-table-toolbar .admin-search {flex-basis:100%}
+ :is(.ks-layout,.mg-surface) .sim-table-toolbar select {flex:1; min-width:0}
+ .ks-layout.management-ui.portal .ks-filter-fields {display:grid; grid-template-columns:minmax(0,1fr)}
+ .ks-layout.management-ui.portal .ks-filter-fields>* {min-width:0; width:100%}
+ .ks-layout .sim-status-tabs {gap:6px}
+ .ks-layout.management-ui.portal .sim-status-tabs button {min-height:44px}
+ .mg-dialog:not(.mg-drawer) .mg-dialog-heading {padding:20px}
+ .mg-dialog:not(.mg-drawer) .mg-dialog-body {padding:20px}
+}
+@media(pointer:coarse){
+ .ks-layout.management-ui.portal .mg-row-actions .mg-row-icon,.ks-layout.management-ui.portal .mg-row-icon {width:44px;min-width:44px;height:44px;min-height:44px}
+ .ks-layout.management-ui.portal .mg-row-actions .mg-row-process {min-height:44px}
+}
+
+/* Names remain readable even when a table scrolls on a phone. */
+:is(.ks-layout,.mg-surface) .sim-table-frame td:first-child {min-width:160px}
+.ks-layout.management-ui.portal .sim-table-frame .ks-link {
+ display:inline; min-height:0; max-width:100%; border:0; border-radius:4px;
+ padding:0; background:transparent; box-shadow:none; color:#173e64;
+ font-size:14px; font-weight:600; line-height:1.55; white-space:normal;
+}
+.ks-layout.management-ui.portal .sim-table-frame .ks-link:hover {color:#226c83;text-decoration:underline;text-underline-offset:3px;background:transparent}
+:is(.ks-layout,.mg-surface) .sim-table-frame .mg-empty {white-space:normal}

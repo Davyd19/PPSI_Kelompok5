@@ -2,6 +2,7 @@ import { Children,cloneElement,isValidElement,Fragment,createContext, useCallbac
 import { apiRequest } from '../../api/client';
 import Icon from '../../components/Icon';
 import { Modal, EmptyState, RowActions } from '../../components/ManagementUi';
+import { TableFrame } from '../../components/TableUi';
 import { useConfirm } from '../../hooks/useConfirm';
 import { formSnapshot } from '../../utils/management';
 const base = '/kesiswaan';
@@ -42,11 +43,11 @@ function Rows({
     const last=cells.at(-1);if(!isValidElement(last))return result;
     const children=Children.toArray(last.props.children);
     if(children.length===1&&isValidElement(children[0])&&children[0].type===RowActions)return result;
-    cells[cells.length-1]=cloneElement(last,{children:<RowActions>{last.props.children}</RowActions>});
+    cells[cells.length-1]=cloneElement(last,{className: 'sim-actions-cell', children:<RowActions>{last.props.children}</RowActions>});
     return cells;
   }
-  return items.length ? <div className="ks-table-scroll" tabIndex={0} role="region" aria-label="Tabel hasil"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead>
-    <tbody>{items.map((row, i) => <tr onDoubleClick={event=>{if(!event.target.closest('button,a,input,select,summary'))onOpen?.(row);}} key={row.id ?? `${row.id_sesi}-${row.id_siswa}-${i}`}>{renderCells(row)}</tr>)}</tbody></table></div> : <EmptyState filtered={filtered} onReset={onReset} />;
+  return items.length ? <TableFrame label="Tabel hasil" className="ks-table-scroll"><table><thead><tr>{headers.map(h => <th scope="col" className={h === 'Aksi' ? 'sim-actions-cell' : undefined} key={h}>{h}</th>)}</tr></thead>
+    <tbody>{items.map((row, i) => <tr onDoubleClick={event=>{if(!event.target.closest('button,a,input,select,summary'))onOpen?.(row);}} key={row.id ?? `${row.id_sesi}-${row.id_siswa}-${i}`}>{renderCells(row)}</tr>)}</tbody></table></TableFrame> : <EmptyState filtered={filtered} onReset={onReset} />;
 }
 function Students({
   multiple = false,

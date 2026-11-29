@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import Icon from '../../components/Icon';
+import { TableFrame } from '../../components/TableUi';
 import PortalShell from '../../components/PortalShell';
 import './kepsek.css';
 
@@ -170,14 +171,14 @@ function Clubs({ data }) {
     <div className="ks-panel-heading"><div><h2>Ringkasan kegiatan</h2><p>{longDate(data.periode.mulai)} – {longDate(data.periode.sampai)}</p></div>
       <div className="kp-search"><SearchInput value={term} onChange={setTerm} label="Cari kegiatan" placeholder="Cari kegiatan…"/>
         <span className="ks-chip">{term ? `${rows.length} dari ${data.kegiatan.length}` : data.kegiatan.length} kegiatan</span></div></div>
-    <div className="ks-table-scroll"><table><thead><tr><th>Kegiatan</th><th>Anggota / kapasitas</th><th>Pertemuan</th><th>Kehadiran</th><th>Prestasi</th></tr></thead>
+    <TableFrame label="Ringkasan kegiatan ekstrakurikuler" className="ks-table-scroll"><table><thead><tr><th scope="col">Kegiatan</th><th scope="col" className="sim-number">Anggota / kapasitas</th><th scope="col" className="sim-number">Pertemuan</th><th scope="col" className="sim-number">Kehadiran</th><th scope="col" className="sim-number">Prestasi</th></tr></thead>
       <tbody>{rows.map(c => <tr key={c.nama}>
         <td><strong className="kp-club"><i className={`kp-dot c-${c.tone}`}/>{c.nama}</strong></td>
-        <td><span className="kp-num">{c.anggota}{c.kapasitas ? ` / ${c.kapasitas}` : ''}</span>
+        <td className="sim-number"><span className="kp-num">{c.anggota}{c.kapasitas ? ` / ${c.kapasitas}` : ''}</span>
           {c.kapasitas ? <div className="kp-meter small"><span style={{ width: `${Math.min(100, c.anggota / c.kapasitas * 100)}%` }}/></div> : null}</td>
-        <td className="kp-num">{c.pertemuan}</td>
-        <td><span className={`ks-status ${c.persen_hadir != null && c.persen_hadir < 85 ? 'ks-danger' : ''}`}>{percent(c.persen_hadir)}</span></td>
-        <td className="kp-num">{c.prestasi}</td></tr>)}</tbody></table></div>
+        <td className="kp-num sim-number">{c.pertemuan}</td>
+        <td className="sim-number"><span className={`ks-status ${c.persen_hadir != null && c.persen_hadir < 85 ? 'ks-danger' : ''}`}>{percent(c.persen_hadir)}</span></td>
+        <td className="kp-num sim-number">{c.prestasi}</td></tr>)}</tbody></table></TableFrame>
     {!data.kegiatan.length ? <p className="ks-empty">Belum ada kegiatan pada tahun ajaran aktif.</p>
       : !rows.length && <p className="ks-empty">Tidak ada kegiatan yang cocok dengan “{term.trim()}”.</p>}
   </section>;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../api/client';
+import { RowAction } from '../../components/ManagementUi';
 import Icon from '../../components/Icon';
 const seriesNames = {
   10: 'Kelas X',
@@ -127,7 +128,7 @@ export default function KesiswaanOverview({
         items: data.queue,
         render: row => <><td><strong>{studentLink(row.id_siswa, row.siswa)}</strong><small>{row.kelas}</small></td><td>{row.kategori}</td>
           <td>{row.pelapor}<small>{formatTime(row.waktu_kejadian)}</small></td><td>{renderStatus(row.status_verifikasi)}</td>
-          <td><button onClick={() => onReview(row)}>Tinjau</button></td></>
+          <td><RowAction action="review" label="Tinjau" onClick={() => onReview(row)}/></td></>
       })}
       <footer className="ks-table-footer"><span>Menampilkan {data.queue.length} dari {count(waiting)} laporan</span>
         <button className="ks-link" onClick={onViewReports}>Lihat semua laporan <Icon name="arrow" size={15} /></button></footer>
@@ -136,7 +137,7 @@ export default function KesiswaanOverview({
       {proposalError ? <p role="alert">{proposalError}</p> : !proposals ? <p className="ksi-inline-loading">Memuat antrean usulan…</p> : renderRows({
         headers: ['Siswa', 'Usulan', 'Diajukan', 'Aksi'],
         items: proposals.rows,
-        render: r => <><td>{studentLink(r.id_siswa, r.siswa)}</td><td>{r.jenis.replaceAll('_', ' ')}</td><td>{formatTime(r.waktu)}</td><td><button onClick={() => onProposal(r)}>Tinjau usulan</button></td></>
+        render: r => <><td>{studentLink(r.id_siswa, r.siswa)}</td><td>{r.jenis.replaceAll('_', ' ')}</td><td>{formatTime(r.waktu)}</td><td><RowAction action="decision" label="Tinjau usulan" onClick={() => onProposal(r)}/></td></>
       })}
     </section>
   </>;

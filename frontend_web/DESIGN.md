@@ -1,6 +1,6 @@
 # Panduan UI Web
 
-Acuan: portal Kesiswaan pada main terbaru. Berlaku untuk Admin dan Kesiswaan; halaman Kepala Sekolah mempertahankan susunannya. [Identitas bersama](../docs/design/DESIGN.md).
+Acuan: portal Kesiswaan pada main terbaru. Berlaku untuk seluruh tabel dan interaksi terkait pada Admin, Kesiswaan, dan Kepala Sekolah; susunan dashboard serta grafik tetap dipertahankan. [Identitas bersama](../docs/design/DESIGN.md).
 
 ## Kerangka
 
@@ -13,7 +13,7 @@ Gunakan PortalShell: sidebar terang dengan identitas navy, header sekolah/profil
 
 ## Data dan tindakan
 
-ManagementUi menyediakan status, menu aksi baris, modal, notifikasi, skeleton, dan empty state. Gunakan useConfirm untuk konfirmasi; jangan gunakan window.confirm/alert/prompt. Tombol aksi utama halaman tetap berlabel. Aksi per baris memakai ikon langsung (detail, ubah, akhiri/ganti/hapus sesuai kewenangan), dengan title dan aria-label yang jelas; tidak memakai tombol Lainnya.
+ManagementUi menyediakan status, kelompok aksi baris, modal, notifikasi, skeleton, dan empty state. Gunakan useConfirm untuk konfirmasi; jangan gunakan window.confirm/alert/prompt. Tombol aksi utama halaman tetap berlabel. Aksi umum per baris memakai ikon (detail, ubah, akhiri/ganti/hapus sesuai kewenangan). Tindakan proses Tinjau, Verifikasi, dan Catat Keputusan tetap berlabel. Gunakan RowAction dengan jenis action eksplisit, title dan aria-label; jangan menentukan jenis aksi dari teks tombol. Tidak memakai tombol Lainnya.
 
 Tabel memiliki kepala biru muda, pemisah halus, kolom aksi konsisten, pencarian/filter, dan pagination. Status berbeda dibedakan label serta warna semantik. Penolakan/error merah; menunggu amber; aktif/berhasil hijau; informasi biru; Belum Diisi abu-abu.
 
@@ -50,3 +50,17 @@ Dashboard memisahkan antrean verifikasi laporan dari antrean keputusan usulan. S
 ## Tabel: tampilan yang dipertahankan
 
 Susunan tabel portal sebelum revisi komponen DataTable terpadu dipertahankan. Tidak menambahkan avatar inisial, panel filter bertumpuk, kepala kolom pengurutan, atau tinggi baris baru. Pencarian tetap berupa input berikon dengan satu bingkai dan filter tetap berupa pilihan yang terbaca, mengikuti referensi. Tombol muat ulang/reset serta aksi baris menggunakan ikon dengan tooltip dan nama aksesibel. Bentuk tabel, kolom, pagination, detail dan proses bisnis sebelumnya tetap berlaku.
+
+## Tabel bersama: data dan proses
+
+- TableFrame menyediakan satu batas tabel, gulir lokal dan region berlabel. TableIdentity menampilkan nama utama dan identitas pendukung tanpa avatar. TableToolbar mengelompokkan pencarian/filter; StatusTabs memakai tombol aria-pressed, bukan tab panel palsu.
+- Acuan data master adalah referensi akun UPT Bahasa; acuan proses adalah daftar penugasan. Warna tetap navy, panel putih radius 16 px, kepala biru keabu-abuan, isi 14 px dan pendukung 12 px, padding sel 14/16 px. Angka rata kanan; aksi di kanan. Nama siswa dan NISN ditampilkan satu kolom.
+- Satu toolbar, satu bingkai pencarian, tanpa kartu filter bertumpuk, pengurutan baru atau seleksi massal. Pencarian dan pagination tetap mengikuti mekanisme halaman. Jangan menambahkan KPI dari jumlah baris halaman aktif.
+- RowActions hanya mengatur tata letak. RowAction menerima detail/edit/delete/end/replace/resetPassword/upload/download/version sebagai ikon; review/verify/decision berlabel. Handler, izin dan disabled dipertahankan. Target ikon 36 px desktop dan 44 px perangkat sentuh.
+- Tab status laporan dan usulan memakai filter API yang sudah ada, mempertahankan periode/pencarian dan mengembalikan pagination ke halaman pertama. Prestasi memakai satu area pencarian. Bedakan hasil filter kosong dari data belum tersedia.
+- Kepala Sekolah tetap baca-saja, dengan data, grafik dan CSV yang sama. Dialog pendek memakai header, konten dan footer bersama; formulir panjang tetap halaman. Jangan menambahkan progres persentase pada status kasus.
+- Uji lebar 1280/390 px, nama panjang, scrolling tabel, filter, status, pagination, izin aksi, formulir batal/konfirmasi, CSV dan klik ulang sidebar. Sidebar, login, backend, sesi, database serta mobile berada di luar perubahan ini.
+
+### Pemeriksaan penerapan — 29 November 2026
+
+Lint, build Vite, 11 tes web dan git diff --check lulus. Browser menggunakan API/database QA terpisah. Tabel Data Master, guru/penugasan, kelas, ekskul, Pusat Siswa, kategori, prestasi, rekap dan usulan diperiksa selesai dimuat; contoh Admin/Kesiswaan/Kepala Sekolah ditinjau pada 1280 dan 390 px dengan gulir horizontal lokal. Pencarian kosong/reset, tab status, pembukaan laporan, pembatalan edit tanpa kehilangan isian, konfirmasi hapus (dibatalkan), unduh CSV, baca-saja pimpinan, klik ulang sidebar serta error koneksi dan Coba Lagi diperiksa. Pagination pada data QA hanya satu halaman sehingga tombol batas diperiksa nonaktif; perpindahan antarhalaman tidak diuji ulang. Tidak menjalankan ulang seluruh transaksi CRUD/UAT atau mobile karena perubahan hanya pada penyajian web.
