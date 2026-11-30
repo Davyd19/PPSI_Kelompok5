@@ -258,6 +258,39 @@ void main() {
   );
 
   test(
+    'PATCH dikirim sebagai PATCH (buka/tutup pendaftaran Pembina)',
+    () async {
+      final methods = <String>[];
+      final storage = MemoryStorage()
+        ..value = jsonEncode({'refresh': 'old', 'logout': []});
+      final api = AuthApi(
+        storage: storage,
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/refresh')) {
+            return jsonResponse({'data': tokens('rotated')});
+          }
+          if (request.url.path.endsWith('/me')) {
+            return jsonResponse({'data': profile});
+          }
+          methods.add('${request.method} ${request.url.path}');
+          return jsonResponse({
+            'data': {'id': 7, 'status_pendaftaran': 'DITUTUP'},
+          });
+        }),
+      );
+      addTearDown(api.close);
+      await api.restore();
+      final saved = await api.pembinaSend(
+        '/kegiatan/7',
+        method: 'PATCH',
+        body: {'status_pendaftaran': 'DITUTUP'},
+      );
+      expect(methods, ['PATCH /api/v1/pembina/kegiatan/7']);
+      expect((saved as Map)['status_pendaftaran'], 'DITUTUP');
+    },
+  );
+
+  test(
     'merged API preserves PUT, metadata, and binary upload after refresh',
     () async {
       final requests = <http.Request>[];

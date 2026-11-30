@@ -140,6 +140,8 @@ class AuthApi {
                   ? _client.get(uri, headers: headers)
                   : method == 'PUT'
                   ? _client.put(uri, headers: headers, body: jsonEncode(body))
+                  : method == 'PATCH'
+                  ? _client.patch(uri, headers: headers, body: jsonEncode(body))
                   : _client.post(uri, headers: headers, body: jsonEncode(body)))
               .timeout(Duration(seconds: upload == null ? 15 : 60));
     } on TimeoutException {
@@ -321,17 +323,6 @@ class AuthApi {
     Map<String, dynamic> body = const {},
   }) =>
       _authenticated('/student/ekskul-tugas$path', body: body, method: method);
-
-  /// Endpoint ekskul untuk siswa (`/siswa/ekskul/...`).
-  Future<dynamic> siswaGet(String path) => _authenticated('/siswa$path');
-  Future<dynamic> siswaSend(String path) =>
-      _authenticated('/siswa$path', body: const {});
-
-  /// Adapter legacy yang sengaja menolak presensi ekskul mandiri.
-  Future<Map<String, dynamic>> scanEkskulAttendance(String code) async =>
-      throw const AuthError(
-        'Presensi ekstrakurikuler dicatat manual oleh Pembina.',
-      );
 
   Future<List<Map<String, dynamic>>> badges() async =>
       List<Map<String, dynamic>>.from(

@@ -3,6 +3,15 @@ const { Op } = require('sequelize');
 const { models } = require('../../models');
 const fail = require('../../utils/api-error');
 const { ensureStudent } = require('./helpers');
+// Nilai status di database adalah DIBUKA/DITUTUP (sama dengan Admin dan Pembina).
+// Rentang pendaftaran dari Admin (datetime) ikut berlaku bila diisi.
+function registrationState(period, now = new Date()) {
+  if (period.status_pendaftaran !== 'DIBUKA') return 'closed';
+  const start = period.pendaftaran_mulai ? new Date(period.pendaftaran_mulai) : null;
+  const end = period.pendaftaran_selesai ? new Date(period.pendaftaran_selesai) : null;
+  if ((start && now < start) || (end && now > end)) return 'outside';
+  return 'open';
+}
 
 exports.extracurriculars = async (req, res) => {
   ensureStudent(req);
@@ -81,7 +90,7 @@ exports.extracurriculars = async (req, res) => {
       tag,
       remaining_seats: remaining,
       capacity: p.kapasitas ?? null,
-      registration_open: p.status_pendaftaran === 'BUKA',
+      registration_open: registrationState(p) === 'open',
       category_color: categoryColors[ekskul.status] ?? '#64748B',
     };
   });
@@ -128,7 +137,7 @@ exports.extracurricularDetail = async (req, res) => {
     ? 'Sudah Terdaftar'
     : myPending
       ? 'Menunggu Persetujuan'
-      : period.status_pendaftaran === 'BUKA'
+      : registrationState(period) === 'open'
         ? 'Pendaftaran Terbuka'
         : 'Pendaftaran Tutup';
 
@@ -167,8 +176,12 @@ exports.registerExtracurricular = async (req, res) => {
   const period = await models.periode_ekskul.findByPk(periodeId);
   if (!period) throw fail(404, 'NOT_FOUND', 'Ekstrakurikuler tidak ditemukan.');
 
-  if (period.status_pendaftaran !== 'BUKA') {
+  const state = registrationState(period);
+  if (state === 'closed') {
     throw fail(422, 'REG_CLOSED', 'Pendaftaran ekstrakurikuler ini saat ini tidak dibuka.');
+  }
+  if (state === 'outside') {
+    throw fail(422, 'REG_CLOSED', 'Hari ini di luar masa pendaftaran ekstrakurikuler ini.');
   }
 
   const existing = await models.anggota.findOne({
