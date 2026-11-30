@@ -1137,6 +1137,22 @@
         "logicalType": "Waktu",
         "type": "datetime",
         "private": true
+      },
+      {
+        "name": "id_siswa_pembuka",
+        "label": "Siswa pembuka",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": true,
+        "ref": "siswa"
+      },
+      {
+        "name": "id_siswa_penutup",
+        "label": "Siswa penutup",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": true,
+        "ref": "siswa"
       }
     ],
     "unique": []
@@ -1165,7 +1181,7 @@
       {
         "name": "id_guru_pencatat",
         "label": "Guru pencatat",
-        "nullable": false,
+        "nullable": true,
         "logicalType": "Identitas",
         "type": "id",
         "ref": "guru"
@@ -1198,6 +1214,14 @@
         "nullable": true,
         "logicalType": "Teks",
         "type": "string"
+      },
+      {
+        "name": "id_siswa_pencatat",
+        "label": "Siswa pencatat",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": true,
+        "ref": "siswa"
       }
     ],
     "unique": [
@@ -2316,5 +2340,138 @@
         "nama_atribut"
       ]
     ]
+  },
+  "pj_pertemuan": {
+    "name": "PenanggungJawabPertemuan",
+    "table": "penanggung_jawab_pertemuan",
+    "label": "Penanggung Jawab Pertemuan",
+    "fields": [
+      {
+        "name": "id_pertemuan_ekstrakurikuler",
+        "label": "Pertemuan",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": false,
+        "ref": "pertemuan"
+      },
+      {
+        "name": "id_keanggotaan_ekstrakurikuler",
+        "label": "Anggota",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": false,
+        "ref": "anggota"
+      },
+      {
+        "name": "id_guru_pemberi",
+        "label": "Guru pemberi tugas",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": false,
+        "ref": "guru"
+      },
+      {
+        "name": "waktu_mulai",
+        "label": "Waktu mulai",
+        "type": "datetime",
+        "logicalType": "Waktu",
+        "nullable": false
+      },
+      {
+        "name": "waktu_berakhir",
+        "label": "Waktu berakhir",
+        "type": "datetime",
+        "logicalType": "Waktu",
+        "nullable": true
+      }
+    ],
+    "unique": []
+  },
+  "pengurus_pendaftaran": {
+    "name": "PengurusPendaftaranEkskul",
+    "table": "pengurus_pendaftaran_ekskul",
+    "label": "Pengurus Pendaftaran Ekskul",
+    "fields": [
+      {
+        "name": "id_keanggotaan_ekstrakurikuler",
+        "label": "Anggota",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": false,
+        "ref": "anggota"
+      },
+      {
+        "name": "id_guru_pemberi",
+        "label": "Guru pemberi tugas",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": false,
+        "ref": "guru"
+      },
+      {
+        "name": "waktu_mulai",
+        "label": "Waktu mulai",
+        "type": "datetime",
+        "logicalType": "Waktu",
+        "nullable": false
+      },
+      {
+        "name": "waktu_berakhir",
+        "label": "Waktu berakhir",
+        "type": "datetime",
+        "logicalType": "Waktu",
+        "nullable": true
+      }
+    ],
+    "unique": []
+  },
+  "tinjauan_pendaftaran": {
+    "name": "TinjauanPendaftaranEkskul",
+    "table": "tinjauan_pendaftaran_ekskul",
+    "label": "Tinjauan Pendaftaran Ekskul",
+    "fields": [
+      {
+        "name": "id_pendaftaran_ekstrakurikuler",
+        "label": "Pendaftaran",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": false,
+        "ref": "pendaftaran"
+      },
+      {
+        "name": "id_pengurus_pendaftaran",
+        "label": "Penugasan pengurus",
+        "type": "id",
+        "logicalType": "Identitas",
+        "nullable": false,
+        "ref": "pengurus_pendaftaran"
+      },
+      {
+        "name": "waktu",
+        "label": "Waktu tinjauan",
+        "type": "datetime",
+        "logicalType": "Waktu",
+        "nullable": false
+      },
+      {
+        "name": "rekomendasi",
+        "label": "Rekomendasi",
+        "type": "string",
+        "logicalType": "Teks",
+        "nullable": false,
+        "options": [
+          "TERIMA",
+          "TOLAK"
+        ]
+      },
+      {
+        "name": "catatan",
+        "label": "Catatan",
+        "type": "text",
+        "logicalType": "Teks",
+        "nullable": false
+      }
+    ],
+    "unique": []
   }
 }

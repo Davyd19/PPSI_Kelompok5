@@ -29,7 +29,7 @@ Satuan CSS px dan Flutter logical pixel mengikuti platform. Ikon menggunakan sis
 
 ## Batas produk
 
-Tidak ada poin/sanksi otomatis atau pemberian badge manual. QR hanya untuk presensi sekolah; presensi ekskul dicatat Pembina. Data yang belum dicatat bukan Alfa. Peran utama menentukan portal; Wali Kelas dan Pembina adalah tugas tambahan, bukan pilihan portal setelah login.
+Tidak ada poin/sanksi otomatis atau pemberian badge manual. QR hanya untuk presensi sekolah; presensi ekskul dicatat manual oleh Pembina atau anggota yang ditugaskan. Data yang belum dicatat bukan Alfa. Peran utama menentukan portal; Wali Kelas dan Pembina adalah tugas tambahan, bukan pilihan portal setelah login.
 
 ## Sumber implementasi
 

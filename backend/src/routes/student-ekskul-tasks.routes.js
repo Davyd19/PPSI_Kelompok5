@@ -1,0 +1,12 @@
+const router = require('express').Router();
+const { authenticate } = require('../controllers/auth.controller');
+const c = require('../controllers/ekskul-delegation.controller');
+router.use(authenticate, c.studentGuard);
+router.get('/', c.studentTasks);
+router.get('/pertemuan/:id', c.studentAttendance.attendance);
+router.post('/pertemuan/:id/buka', c.studentAttendance.openAttendance);
+router.post('/pertemuan/:id/tutup', c.studentAttendance.closeAttendance);
+router.put('/pertemuan/:id/presensi', c.studentAttendance.markAttendance);
+router.get('/periode/:id/pendaftaran', c.studentRegistrations);
+router.post('/pendaftaran/:id/tinjauan', c.review);
+module.exports = router;

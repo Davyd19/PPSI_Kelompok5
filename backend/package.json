@@ -20,7 +20,9 @@
     "test:unit": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js",
     "test:qr": "node --test tests/qr-window.integration.js",
     "test:admin-workspace": "node --test tests/admin-workspace.integration.js",
-    "test:kesiswaan-workspace": "node --test tests/kesiswaan-workspace.integration.js"
+    "test:kesiswaan-workspace": "node --test tests/kesiswaan-workspace.integration.js",
+    "test:admin-ekskul": "node --test tests/admin-ekskul.integration.js",
+    "test:ekskul-delegation": "node --test tests/ekskul-delegation.integration.js"
   },
   "dependencies": {
     "express": "^5.1.0",

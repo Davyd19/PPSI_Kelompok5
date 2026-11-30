@@ -55,3 +55,26 @@ Sumber: PRESENSI_SEKOLAH, PRESENSI_EKSKUL, PRESTASI, KEGIATAN, KEANGGOTAAN_EKSKU
 Pencapaian tetap otomatis. Endpoint koleksi siswa dan orang tua menggunakan perhitungan bersama, termasuk ikon, progres sementara dan periode bukti. Tidak ada endpoint pemberian badge manual.
 
 Jalankan `npm run db:migrate` untuk migrasi tambahan `20261126000200-integrated-admin-badges.js`. Tidak perlu DROP atau seed ulang. Uji workflow pada database QA: `npm run test:admin-workspace`.
+
+## Ekskul dan agenda terpadu
+
+Seluruh route di bawah memakai prefix /api/v1, autentikasi Admin web, respons data/error, serta pemeriksaan kewenangan backend.
+
+| Metode dan route | Perilaku |
+|---|---|
+| GET /admin/ekskul/:id/workspace | Ditambah periods: seluruh periode ekskul beserta konteks tahun ajaran; field lama tetap tersedia |
+| GET /admin/periode-ekskul/:id/pertemuan | Daftar agenda periode |
+| POST /admin/periode-ekskul/:id/pertemuan | Buat agenda, HTTP 201 |
+| PATCH /admin/pertemuan-ekskul/:id | Ubah atribut agenda yang diizinkan |
+| POST /admin/pertemuan-ekskul/:id/batal | Batalkan dengan alasan_batal wajib |
+| GET /admin/periode-ekskul/:id/anggota | Anggota baca-saja dengan siswa {id,nama,nisn}, masa dan status aktif pada tanggal hari ini |
+
+Daftar menerima page (minimal 1), limit (1–100, bawaan 10), q (maksimal 100 karakter). Meta berisi page, limit, total dan totalPages. Pencarian agenda memakai agenda/lokasi, anggota memakai nama/NISN.
+
+Body pembuatan: tanggal YYYY-MM-DD, jam_mulai dan jam_selesai HH:mm atau HH:mm:ss, lokasi (1–191 karakter), agenda opsional (maksimal 191). PATCH menerima sebagian atribut yang sama; FK periode dan status tidak dapat dikirim. Tanggal harus dalam tahun ajaran periode dan jam selesai setelah mulai.
+
+Pengubahan/pembatalan menolak HTTP 409 bila bukan TERJADWAL, status presensi bukan BELUM_DIBUKA, atau sudah memiliki presensi. Validasi 422, data tidak ditemukan 404, tanpa autentikasi 401, peran lain 403. Perubahan/pembatalan mengunci baris yang sama dengan pembukaan presensi Pembina dan menulis audit dalam transaksi.
+
+Endpoint Pembina yang lama tetap tersedia. Pembuatan/pembatalan agenda menggunakan helper yang sama; tanggal di luar tahun ajaran juga ditolak pada mobile. Tidak ada perubahan skema maupun endpoint presensi Admin.
+
+Uji integrasi: atur DB_NAME ke database sim_admin_*_qa yang sudah dimigrasi dan di-seed, lalu jalankan npm run test:admin-ekskul. Database utama tidak di-reset.

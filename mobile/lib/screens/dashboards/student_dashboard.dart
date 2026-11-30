@@ -1,3 +1,4 @@
+import '../ekskul_delegation_screen.dart';
 import '../../theme.dart';
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
@@ -683,6 +684,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 ],
               ),
               const SizedBox(height: 20),
+
+              if (widget.api != null)
+                StudentEkskulTasksShortcut(
+                  key: ValueKey(_backendData),
+                  api: widget.api!,
+                ),
 
               // 5. Section Header: Aktivitas Terbaru
               Row(

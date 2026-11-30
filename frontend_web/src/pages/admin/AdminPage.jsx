@@ -1,3 +1,4 @@
+import EkskulWorkspace from './EkskulWorkspace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PortalShell from '../../components/PortalShell';
@@ -25,7 +26,7 @@ const tabs = {
   master: [['siswa', 'Siswa'], ['guru', 'Guru'], ['orang_tua', 'Orang Tua']],
   peran: [['guru', 'Guru & penugasan']],
   akademik: [['kelas', 'Kelas']],
-  ekskul: [['ekskul', 'Kegiatan']],
+  ekskul: [['ekskul', 'Daftar Ekstrakurikuler']],
   badge: [['badge', 'Katalog badge']]
 };
 const columns = {
@@ -284,6 +285,16 @@ function Workspace({
       controller.abort();
     };
   }, [metadata, section, entity, id, resource, page, query, status, year, at, history, reload]);
+  useEffect(() => {
+    if (entity === 'periode_ekskul' && data?.resource === 'periode_ekskul') {
+      setData(null);
+      setLoading(true);
+      const params = new URLSearchParams(search);
+      params.set('year', String(data.row.id_tahun_ajaran));
+      params.set('view', 'pembina');
+      navigate('/admin/ekskul/ekskul/' + data.row.id_ekstrakurikuler + '?' + params, { replace: true });
+    }
+  }, [entity, data, search, navigate]);
   const mayLeave = async () => {
     if (guard.current) return guard.current();
     if (form) return confirm({
@@ -443,12 +454,12 @@ function Workspace({
   } : {});
   return <PortalShell tone="admin" className="admin-workspace portal management-ui admin-integrated" base="/admin" label="Manajemen Sekolah" sections={sections} profile={profile} roleLabel="Administrator" onLogout={async () => {
     if (await mayLeave()) onLogout();
-  }} onBeforeNavigate={switchSection}><div className="dashboard-main"><div className="page-heading"><div><span className="eyebrow">ADMINISTRASI SEKOLAH</span><h1>{root && !loading ? titleOf(root) : sections[section]?.[0] || 'Data Master'}</h1><p>{entity ? 'Kelola identitas dan seluruh keterkaitan dari satu tempat.' : section === 'dashboard' ? 'Data sekolah, kelengkapan administrasi, dan akses cepat.' : 'Data yang saling terhubung, dengan riwayat yang tetap tersimpan.'}</p></div><div className="heading-actions">{['dashboard', 'akademik'].includes(section) && <><label className="admin-context-select">Tahun ajaran<select aria-label="Tahun ajaran" disabled={!!form} value={year} onChange={e => setParam('year', e.target.value)}>{years.map(y => <option key={y.id} value={y.id}>{y.nama}{y.aktif ? ' · aktif' : ''}</option>)}</select></label>{section === 'akademik' && <label className="admin-context-select">Semester<select aria-label="Semester" disabled={!!form} value={semester?.id || ''} onChange={e => setParam('semester', e.target.value)}><option value="">Kondisi saat ini</option>{semesters.filter(s => String(s.id_tahun_ajaran) === String(year)).map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}</select></label>}</>}{!form && !entity && section !== 'dashboard' && <Button className="primary" disabled={!metadata} onClick={add}><Icon name="plus" size={17} />Tambah {metadata?.[resource]?.label}</Button>}{!form && section === 'akademik' && <><Button onClick={showPeriods}>Kelola Periode Akademik</Button>{entity === 'kelas' && <Button onClick={() => setParam('history', history ? '' : '1')}>{history ? 'Lihat periode terpilih' : 'Riwayat lengkap'}</Button>}</>}</div></div><Notice message={notice} error={noticeError} onClose={clearNotice} />
+  }} onBeforeNavigate={switchSection}><div className="dashboard-main"><div className="page-heading"><div><span className="eyebrow">ADMINISTRASI SEKOLAH</span><h1>{root && !loading ? titleOf(root) : sections[section]?.[0] || 'Data Master'}</h1><p>{entity ? 'Kelola identitas dan seluruh keterkaitan dari satu tempat.' : section === 'dashboard' ? 'Data sekolah, kelengkapan administrasi, dan akses cepat.' : 'Data yang saling terhubung, dengan riwayat yang tetap tersimpan.'}</p></div><div className="heading-actions">{['dashboard', 'akademik'].includes(section) && <><label className="admin-context-select">Tahun ajaran<select aria-label="Tahun ajaran" disabled={!!form} value={year} onChange={e => setParam('year', e.target.value)}>{years.map(y => <option key={y.id} value={y.id}>{y.nama}{y.aktif ? ' · aktif' : ''}</option>)}</select></label>{section === 'akademik' && <label className="admin-context-select">Semester<select aria-label="Semester" disabled={!!form} value={semester?.id || ''} onChange={e => setParam('semester', e.target.value)}><option value="">Kondisi saat ini</option>{semesters.filter(s => String(s.id_tahun_ajaran) === String(year)).map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}</select></label>}</>}{!form && !entity && section !== 'dashboard' && <Button className="primary" disabled={!metadata} onClick={add}><Icon name="plus" size={17} />Tambah {resource === 'ekskul' ? 'Ekstrakurikuler' : metadata?.[resource]?.label}</Button>}{!form && section === 'akademik' && <><Button onClick={showPeriods}>Kelola Periode Akademik</Button>{entity === 'kelas' && <Button onClick={() => setParam('history', history ? '' : '1')}>{history ? 'Lihat periode terpilih' : 'Riwayat lengkap'}</Button>}</>}</div></div><Notice message={notice} error={noticeError} onClose={clearNotice} />
  {form ? form.kind === 'student' || form.kind === 'parent' ? <StudentForm key={form.kind} metadata={metadata} studentId={form.studentId} onClose={() => setForm(null)} onSaved={saved} /> : form.kind === 'badge' ? <BadgeForm key={form.existing?.row.id || 'new'} catalog={catalog} semesters={semesters} existing={form.existing} onClose={() => setForm(null)} onSaved={saved} /> : <Editor key={form.resource + '-' + (form.row?.id || 'new')} resource={form.resource} spec={metadata[form.resource]} catalog={catalog} row={form.row} preset={form.preset} onSaved={saved} onClose={() => setForm(null)} registerGuard={guard} /> : <>{loading ? <LoadingState /> : error ? <section className="card admin-error"><h2>Data belum dapat ditampilkan</h2><p role="alert">{error}</p><Button onClick={() => setReload(n => n + 1)}>Coba lagi</Button></section> : data && section === 'dashboard' && !entity ? <><div className="admin-shortcuts">{[['Tambah siswa', () => setForm({
               kind: 'student'
             }), 'users'], ['Tambah guru', () => edit('guru', null), 'user'], ['Kelola kelas', () => switchSection('akademik'), 'school'], ['Buat badge', () => setForm({
               kind: 'badge'
-            }), 'medal']].map(([label, click, icon]) => <Button key={label} onClick={click}><Icon name={icon} />{label}</Button>)}</div><Dashboard data={data} onOpen={open} onSection={switchSection} /></> : data && root ? <>
+            }), 'medal']].map(([label, click, icon]) => <Button key={label} onClick={click}><Icon name={icon} />{label}</Button>)}</div><Dashboard data={data} onOpen={open} onSection={switchSection} /></> : data && entity === 'periode_ekskul' ? <LoadingState/> : data && entity === 'ekskul' && (data.resource !== 'ekskul' || data.row.id !== Number(id)) ? <LoadingState/> : data && root && entity === 'ekskul' ? <EkskulWorkspace key={root.id} data={data} years={years} year={year} view={search.get('view')} onView={v => setParam('view', v)} onYear={v => setParam('year', v)} onBack={() => switchSection('ekskul')} onReload={() => setReload(n => n + 1)} metadata={metadata} catalog={catalog} registerGuard={guard} tableProps={tableProps} components={{ DataTable, Pager }}/> : data && root ? <>
  <nav className="admin-breadcrumb"><Link to={`/admin/${section}?${search}`}>{sections[section]?.[0]}</Link>{entity === 'versi_badge' && <Link to={`/admin/badge/badge/${root.id_badge}`}>Badge induk</Link>}<span>{titleOf(root)}</span></nav><section className="card admin-profile-head"><span className="admin-profile-mark"><Icon name={entity === 'badge' || entity === 'versi_badge' ? root.ikon || 'medal' : ['siswa', 'guru', 'orang_tua'].includes(entity) ? 'user' : 'school'} size={32} /></span><div><h2>{titleOf(root)}</h2><p>{root.identitas_login || metadata?.[entity]?.label}</p>{root.status_akun && <StatusBadge value={root.status_akun} />}</div><div className="admin-profile-actions">{!(entity === 'versi_badge' && data.locked) && <Button onClick={() => edit(entity, root)}><Icon name="edit" size={16} />Ubah identitas</Button>}{['siswa', 'guru', 'orang_tua'].includes(entity) && <><Button onClick={() => setAction({
                   kind: 'reset',
                   resource: entity,

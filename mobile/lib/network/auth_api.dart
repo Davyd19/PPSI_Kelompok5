@@ -312,6 +312,16 @@ class AuthApi {
     Map<String, dynamic> body = const {},
   }) => _authenticated('/pembina$path', body: body, method: method);
 
+  /// Tugas pengelolaan ekskul pada akun siswa; bukan pergantian peran.
+  Future<dynamic> ekskulTasksGet(String path) =>
+      _authenticated('/student/ekskul-tugas$path');
+  Future<dynamic> ekskulTasksSend(
+    String path, {
+    String method = 'POST',
+    Map<String, dynamic> body = const {},
+  }) =>
+      _authenticated('/student/ekskul-tugas$path', body: body, method: method);
+
   /// Endpoint ekskul untuk siswa (`/siswa/ekskul/...`).
   Future<dynamic> siswaGet(String path) => _authenticated('/siswa$path');
   Future<dynamic> siswaSend(String path) =>

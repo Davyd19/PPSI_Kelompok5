@@ -1,3 +1,6 @@
+import 'ekskul_delegation_screen.dart';
+import '../widgets/ekskul_ui.dart';
+import 'ekskul_attendance_screen.dart';
 import '../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 
@@ -12,284 +15,13 @@ List<Map<String, dynamic>> _list(dynamic v) => List<Map<String, dynamic>>.from(
 String _today() => DateTime.now().toIso8601String().substring(0, 10);
 String _hm(dynamic v) => _s(v).length >= 5 ? _s(v).substring(0, 5) : _s(v);
 
-/// Menjalankan aksi ke API dan menampilkan pesan hasilnya; mengembalikan true bila berhasil.
-Future<bool> _act(
-  BuildContext context,
-  Future<dynamic> Function() run, {
-  String? ok,
-}) async {
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await run();
-    if (ok != null) messenger.showSnackBar(SnackBar(content: Text(ok)));
-    return true;
-  } catch (error) {
-    messenger.showSnackBar(SnackBar(content: Text(error.toString())));
-    return false;
-  }
-}
-
-/// Memuat data async dengan state loading/error dan tombol coba lagi.
-class _Async extends StatefulWidget {
-  const _Async({required this.load, required this.builder});
-  final Future<dynamic> Function() load;
-  final Widget Function(
-    BuildContext context,
-    dynamic data,
-    Future<void> Function() reload,
-  )
-  builder;
-  @override
-  State<_Async> createState() => _AsyncState();
-}
-
-class _AsyncState extends State<_Async> {
-  late Future<dynamic> _future = widget.load();
-
-  Future<void> _reload() async {
-    final next = widget.load();
-    if (!mounted) return;
-    setState(() {
-      _future = next;
-    });
-    try {
-      await next;
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<dynamic>(
-    future: _future,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
-        return const SchoolLoading();
-      }
-      if (snapshot.hasError) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(snapshot.error.toString(), textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: _reload,
-                  child: const Text('Coba lagi'),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
-      return widget.builder(context, snapshot.data, _reload);
-    },
-  );
-}
-
-Future<bool> _confirm(
-  BuildContext context,
-  String title,
-  String message,
-) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => SchoolDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Lanjutkan'),
-          ),
-        ],
-      ),
-    ) ??
-    false;
-
-class _FormDialog extends StatefulWidget {
-  const _FormDialog({
-    required this.title,
-    required this.labels,
-    this.initial = const [],
-    this.optional = const {},
-    this.action = 'Simpan',
-    this.onSave,
-    this.fullPage = false,
-  });
-  final String title, action;
-  final List<String> labels, initial;
-  final Set<int> optional;
-  final Future<void> Function(List<String>)? onSave;
-  final bool fullPage;
-  @override
-  State<_FormDialog> createState() => _FormDialogState();
-}
-
-class _FormDialogState extends State<_FormDialog> {
-  late final _controllers = [
-    for (var i = 0; i < widget.labels.length; i++)
-      TextEditingController(
-        text: i < widget.initial.length ? widget.initial[i] : '',
-      ),
-  ];
-  bool _busy = false;
-  String? _error;
-  bool get _dirty => List.generate(
-    _controllers.length,
-    (i) =>
-        _controllers[i].text !=
-        (i < widget.initial.length ? widget.initial[i] : ''),
-  ).any((v) => v);
-  @override
-  void dispose() {
-    for (final c in _controllers) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _close() async {
-    if (_busy) return;
-    if (_dirty &&
-        !await _confirm(
-          context,
-          'Buang perubahan?',
-          'Isian belum disimpan. Buang perubahan dan kembali?',
-        )) {
-      return;
-    }
-    if (mounted) Navigator.pop(context);
-  }
-
-  Future<void> _save() async {
-    if (_busy) return;
-    final values = _controllers.map((c) => c.text.trim()).toList();
-    for (var i = 0; i < values.length; i++) {
-      if (values[i].isEmpty && !widget.optional.contains(i)) {
-        setState(() => _error = '${widget.labels[i]} wajib diisi.');
-        return;
-      }
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.onSave?.call(values);
-      if (mounted) Navigator.pop(context, values);
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final fields = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < widget.labels.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: TextField(
-              controller: _controllers[i],
-              enabled: !_busy,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: widget.labels[i]),
-            ),
-          ),
-        if (_error != null)
-          Text(_error!, style: const TextStyle(color: danger)),
-      ],
-    );
-    final actions = [
-      TextButton(onPressed: _busy ? null : _close, child: const Text('Batal')),
-      FilledButton(
-        onPressed: _busy ? null : _save,
-        child: Text(_busy ? 'Menyimpan…' : widget.action),
-      ),
-    ];
-    return PopScope(
-      canPop: !_dirty && !_busy,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
-      },
-      child: widget.fullPage
-          ? Scaffold(
-              appBar: AppBar(
-                title: Text(widget.title),
-                leading: IconButton(
-                  onPressed: _close,
-                  icon: const Icon(Icons.arrow_back),
-                ),
-              ),
-              body: SafeArea(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    SchoolCard(child: fields),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 8,
-                      children: actions,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : SchoolDialog(
-              title: Text(widget.title),
-              content: SingleChildScrollView(child: fields),
-              actions: actions,
-            ),
-    );
-  }
-}
-
-Future<List<String>?> _form(
-  BuildContext context,
-  String title,
-  List<String> labels, {
-  List<String> initial = const [],
-  Set<int> optional = const {},
-  String action = 'Simpan',
-  Future<void> Function(List<String>)? onSave,
-}) {
-  final form = _FormDialog(
-    title: title,
-    labels: labels,
-    initial: initial,
-    optional: optional,
-    action: action,
-    onSave: onSave,
-    fullPage: labels.length > 3,
-  );
-  return labels.length > 3
-      ? Navigator.of(
-          context,
-        ).push<List<String>>(MaterialPageRoute(builder: (_) => form))
-      : showDialog<List<String>>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => form,
-        );
-}
-
 class PembinaHome extends StatelessWidget {
   const PembinaHome({super.key, required this.api, required this.name});
   final AuthApi api;
   final String name;
 
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.pembinaGet('/kegiatan'),
     builder: (context, raw, reload) {
       final data = Map<String, dynamic>.from(raw as Map);
@@ -435,7 +167,7 @@ class PembinaActivityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = _s(activity['id']);
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
           title: Text(_s(activity['nama'])),
@@ -444,6 +176,7 @@ class PembinaActivityScreen extends StatelessWidget {
             tabs: [
               Tab(text: 'Pertemuan'),
               Tab(text: 'Pendaftaran'),
+              Tab(text: 'Pengurus'),
               Tab(text: 'Anggota'),
               Tab(text: 'Rekap'),
               Tab(text: 'Prestasi'),
@@ -454,6 +187,7 @@ class PembinaActivityScreen extends StatelessWidget {
           children: [
             _Meetings(api: api, periodId: id),
             _Registrations(api: api, periodId: id),
+            EkskulDelegationScreen(api: api, periodId: id, embedded: true),
             _Members(api: api, periodId: id),
             _Recap(api: api, periodId: id),
             _Achievements(api: api, periodId: id),
@@ -471,12 +205,12 @@ class _Meetings extends StatelessWidget {
   final String periodId;
 
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.pembinaGet('/kegiatan/$periodId/pertemuan'),
     builder: (context, raw, reload) {
       final rows = _list(raw);
       Future<void> run(Future<dynamic> Function() call, String ok) async {
-        if (!await _confirm(
+        if (!await confirmEkskulAction(
           context,
           'Konfirmasi sesi presensi',
           ok.startsWith('Sesi ditutup')
@@ -486,7 +220,7 @@ class _Meetings extends StatelessWidget {
           return;
         }
         if (!context.mounted) return;
-        if (await _act(context, call, ok: ok)) await reload();
+        if (await runEkskulAction(context, call, ok: ok)) await reload();
       }
 
       return Scaffold(
@@ -494,7 +228,7 @@ class _Meetings extends StatelessWidget {
           icon: const Icon(Icons.add),
           label: const Text('Pertemuan'),
           onPressed: () async {
-            final saved = await _form(
+            final saved = await showEkskulForm(
               context,
               'Tambah pertemuan',
               [
@@ -557,9 +291,35 @@ class _Meetings extends StatelessWidget {
                             ),
                           ],
                         ),
+                        Text(
+                          m['penanggung_jawab'] is Map &&
+                                  m['penanggung_jawab']['berlaku'] == true
+                              ? 'Penanggung jawab: ${m['penanggung_jawab']['nama']}'
+                              : 'Penanggung jawab: Guru Pembina',
+                        ),
                         Wrap(
                           spacing: 8,
                           children: [
+                            OutlinedButton.icon(
+                              icon: const Icon(Icons.assignment_ind_outlined),
+                              label: const Text('Penanggung Jawab'),
+                              onPressed: () async {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => EkskulDelegationScreen(
+                                      api: api,
+                                      periodId: periodId,
+                                      meetingId: _s(m['id']),
+                                      canAssign:
+                                          m['status_pertemuan'] ==
+                                              'TERJADWAL' &&
+                                          m['status_presensi'] != 'DITUTUP',
+                                    ),
+                                  ),
+                                );
+                                await reload();
+                              },
+                            ),
                             if (m['status_pertemuan'] == 'TERJADWAL' &&
                                 m['status_presensi'] == 'BELUM_DIBUKA') ...[
                               FilledButton(
@@ -573,7 +333,7 @@ class _Meetings extends StatelessWidget {
                               ),
                               OutlinedButton(
                                 onPressed: () async {
-                                  final saved = await _form(
+                                  final saved = await showEkskulForm(
                                     context,
                                     'Batalkan pertemuan',
                                     ['Alasan pembatalan'],
@@ -595,7 +355,7 @@ class _Meetings extends StatelessWidget {
                                 onPressed: () async {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute<void>(
-                                      builder: (_) => _AttendanceScreen(
+                                      builder: (_) => EkskulAttendanceScreen(
                                         api: api,
                                         meetingId: _s(m['id']),
                                       ),
@@ -620,7 +380,7 @@ class _Meetings extends StatelessWidget {
                                 onPressed: () async {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute<void>(
-                                      builder: (_) => _AttendanceScreen(
+                                      builder: (_) => EkskulAttendanceScreen(
                                         api: api,
                                         meetingId: _s(m['id']),
                                       ),
@@ -644,150 +404,19 @@ class _Meetings extends StatelessWidget {
   );
 }
 
-class _AttendanceScreen extends StatefulWidget {
-  const _AttendanceScreen({required this.api, required this.meetingId});
-  final AuthApi api;
-  final String meetingId;
-  @override
-  State<_AttendanceScreen> createState() => _AttendanceScreenState();
-}
-
-class _AttendanceScreenState extends State<_AttendanceScreen> {
-  static const statuses = ['HADIR', 'IZIN', 'SAKIT', 'ALFA'];
-  static const _statusColor = {
-    'HADIR': cGreen,
-    'IZIN': cAmber,
-    'SAKIT': cHeather,
-    'ALFA': cBrick,
-  };
-  final _changes = <String, String>{};
-  bool _saving = false;
-  String _reason = '';
-
-  Future<void> _save() async {
-    if (_changes.isEmpty || _saving) return;
-    final reason = await _form(
-      context,
-      'Simpan presensi',
-      ['Keterangan / alasan koreksi'],
-      initial: [_reason],
-      action: 'Simpan',
-    );
-    if (reason == null || !mounted) return;
-    _reason = reason.first;
-    setState(() => _saving = true);
-    final ok = await _act(
-      context,
-      () => widget.api.pembinaSend(
-        '/pertemuan/${widget.meetingId}/presensi',
-        method: 'PUT',
-        body: {
-          'presensi': [
-            for (final e in _changes.entries)
-              {
-                'id_keanggotaan': int.parse(e.key),
-                'status_kehadiran': e.value,
-                'keterangan': _reason,
-              },
-          ],
-        },
-      ),
-      ok: 'Presensi disimpan.',
-    );
-    if (!mounted) return;
-    setState(() => _saving = false);
-    if (ok) Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Presensi Anggota')),
-    body: _Async(
-      load: () =>
-          widget.api.pembinaGet('/pertemuan/${widget.meetingId}/presensi'),
-      builder: (context, raw, reload) {
-        final members = _list((raw as Map)['anggota']);
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Text(
-              'Pembina mencatat presensi setiap anggota secara manual. Menutup sesi tidak mengubah Belum Diisi menjadi Alfa.',
-              style: TextStyle(fontSize: 11, color: muted),
-            ),
-            for (final m in members)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: AppPanel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _s(m['nama']),
-                        style: const TextStyle(
-                          color: navy,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final s in statuses)
-                            ChoiceChip(
-                              label: Text(s),
-                              // Warna tiap status berbeda agar pilihan mudah dibaca sekilas.
-                              selectedColor: _statusColor[s]!.$2,
-                              checkmarkColor: _statusColor[s]!.$1,
-                              labelStyle: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color:
-                                    (_changes[_s(m['id_keanggotaan'])] ??
-                                            m['status_kehadiran']) ==
-                                        s
-                                    ? _statusColor[s]!.$1
-                                    : navy,
-                              ),
-                              selected:
-                                  (_changes[_s(m['id_keanggotaan'])] ??
-                                      m['status_kehadiran']) ==
-                                  s,
-                              onSelected: (_) => setState(
-                                () => _changes[_s(m['id_keanggotaan'])] = s,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _changes.isEmpty || _saving ? null : _save,
-              child: Text(
-                _saving ? 'Menyimpan…' : 'Simpan Presensi (${_changes.length})',
-              ),
-            ),
-          ],
-        );
-      },
-    ),
-  );
-}
-
 // ---- Pendaftaran & keanggotaan ----
 class _Registrations extends StatelessWidget {
   const _Registrations({required this.api, required this.periodId});
   final AuthApi api;
   final String periodId;
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.pembinaGet('/kegiatan/$periodId/pendaftaran'),
     builder: (context, raw, reload) {
       final rows = _list(raw);
       Future<void> decide(Map<String, dynamic> r, String decision) async {
         if (decision == 'TOLAK') {
-          final saved = await _form(
+          final saved = await showEkskulForm(
             context,
             'Tolak pendaftaran',
             ['Alasan'],
@@ -802,7 +431,7 @@ class _Registrations extends StatelessWidget {
           if (saved != null) await reload();
           return;
         }
-        if (!await _confirm(
+        if (!await confirmEkskulAction(
           context,
           'Terima pendaftaran?',
           'Siswa akan menjadi anggota kegiatan ini.',
@@ -810,7 +439,7 @@ class _Registrations extends StatelessWidget {
           return;
         }
         if (!context.mounted) return;
-        if (await _act(
+        if (await runEkskulAction(
           context,
           () => api.pembinaSend(
             '/pendaftaran/${r['id']}/keputusan',
@@ -845,6 +474,7 @@ class _Registrations extends StatelessWidget {
                       Text(
                         'NISN ${_s(r['nisn'])} Ã¢â‚¬Â¢ ${_s(r['status_keputusan'])}',
                       ),
+                      EkskulReviewHistory(reviews: _list(r['tinjauan'] ?? [])),
                       if (r['status_keputusan'] == 'MENUNGGU')
                         Wrap(
                           spacing: 8,
@@ -875,7 +505,7 @@ class _Members extends StatelessWidget {
   final AuthApi api;
   final String periodId;
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.pembinaGet('/kegiatan/$periodId/anggota'),
     builder: (context, raw, reload) {
       final rows = _list(raw);
@@ -900,7 +530,7 @@ class _Members extends StatelessWidget {
                     trailing: m['aktif'] == true
                         ? TextButton(
                             onPressed: () async {
-                              final saved = await _form(
+                              final saved = await showEkskulForm(
                                 context,
                                 'Akhiri keanggotaan',
                                 ['Alasan'],
@@ -933,7 +563,7 @@ class _Recap extends StatelessWidget {
   final AuthApi api;
   final String periodId;
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.pembinaGet('/kegiatan/$periodId/rekap'),
     builder: (context, raw, reload) {
       final data = Map<String, dynamic>.from(raw as Map);
@@ -995,7 +625,7 @@ class _Achievements extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.pembinaGet('/kegiatan/$periodId/prestasi'),
     builder: (context, raw, reload) {
       final rows = _list(raw);
@@ -1099,7 +729,7 @@ class _AchievementFormState extends State<_AchievementForm> {
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
-    final ok = await _act(
+    final ok = await runEkskulAction(
       context,
       () => widget.api.pembinaSend(
         '/kegiatan/${widget.periodId}/prestasi',
@@ -1243,7 +873,7 @@ class _MyClubs extends StatelessWidget {
   const _MyClubs({required this.api});
   final AuthApi api;
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.siswaGet('/ekskul/saya'),
     builder: (context, raw, reload) {
       final data = Map<String, dynamic>.from(raw as Map);
@@ -1315,7 +945,7 @@ class _MyHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('Presensi $title')),
-    body: _Async(
+    body: EkskulAsync(
       load: () => api.siswaGet('/ekskul/$periodId/presensi'),
       builder: (context, raw, reload) {
         final rows = _list(raw);
@@ -1342,7 +972,7 @@ class _Catalog extends StatelessWidget {
   const _Catalog({required this.api});
   final AuthApi api;
   @override
-  Widget build(BuildContext context) => _Async(
+  Widget build(BuildContext context) => EkskulAsync(
     load: () => api.siswaGet('/ekskul'),
     builder: (context, raw, reload) {
       final rows = _list(raw);
@@ -1381,7 +1011,7 @@ class _Catalog extends StatelessWidget {
                           onPressed: c['status_pendaftaran'] != 'DIBUKA'
                               ? null
                               : () async {
-                                  if (await _act(
+                                  if (await runEkskulAction(
                                     context,
                                     () => api.siswaSend(
                                       '/ekskul/${c['id']}/daftar',

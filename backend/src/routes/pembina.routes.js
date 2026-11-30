@@ -5,6 +5,13 @@ const p = require('../controllers/pembina.controller');
 const prestasi = require('../controllers/prestasi.controller');
 
 router.use(authenticate, p.guard);
+const delegation = require('../controllers/ekskul-delegation.controller');
+router.get('/pertemuan/:id/penanggung-jawab', delegation.meetingAssignments);
+router.post('/pertemuan/:id/penanggung-jawab', delegation.assignMeeting);
+router.post('/pertemuan/:id/penanggung-jawab/cabut', delegation.revokeMeeting);
+router.get('/kegiatan/:id/pengurus-pendaftaran', delegation.registrationAssignments);
+router.post('/kegiatan/:id/pengurus-pendaftaran', delegation.assignRegistration);
+router.post('/pengurus-pendaftaran/:id/cabut', delegation.revokeRegistration);
 router.get('/kegiatan', p.activities);
 router.patch('/kegiatan/:id', p.updateActivity);
 router.get('/kegiatan/:id/pendaftaran', p.registrations);

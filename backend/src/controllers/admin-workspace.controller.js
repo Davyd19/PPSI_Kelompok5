@@ -126,6 +126,7 @@ exports.workspace = async (req, res) => {
   res.json({
     data: {
       resource: key,
+      ...(key === 'ekskul' ? { periods: (await models.periode_ekskul.findAll({ where: { id_ekstrakurikuler: row.id }, order: [['id_tahun_ajaran', 'DESC']], include: joins('periode_ekskul') })).map(safe) } : {}),
       row: safe(row),
       relations,
       locked

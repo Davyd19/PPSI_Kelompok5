@@ -132,3 +132,6 @@
 @media (max-width:520px) {
   .ks-layout .ks-content,.ks-layout .dashboard-main {padding:14px 12px 30px}
 }
+
+/* Keep the shared sidebar hidden below the drawer breakpoint, regardless of CSS import order. */
+@media (max-width: 860px) { .ks-layout .ks-sidebar { display: none; } }

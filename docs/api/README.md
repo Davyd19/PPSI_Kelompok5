@@ -21,3 +21,5 @@ Nama route rinci mengikuti berkas `backend/src/routes`. Jangan menganggap semua 
 ### Perpanjangan sesi web
 
 `POST /api/v1/auth/keep-alive` memakai Bearer token sesi web yang masih berlaku. Respons `data.access_token` dan `data.expires_in` (1800 detik). Endpoint menolak sesi mobile (403) dan sesi kedaluwarsa/dicabut (401); tidak menerbitkan refresh token untuk web. Panggil hanya jika ada interaksi pengguna. Aktivitas web memperbarui sesi maksimal sekali per menit; setelah 30 menit diam web keluar. Token mobile tetap 900 detik.
+
+- [Delegasi tugas ekskul kepada anggota](EKSKUL_DELEGATION.md): migrasi, penugasan, rekomendasi dan presensi siswa terdelegasi.

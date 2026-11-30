@@ -33,7 +33,7 @@ Tahun ajaran, semester, kelas dan riwayat kelas mempertahankan konteks tanggal. 
 
 - Kegiatan mempunyai periode tahun ajaran, pembina, pendaftaran, keanggotaan dan masa aktif. Siswa boleh mengikuti beberapa ekskul; satu kegiatan dapat memiliki beberapa pembina.
 - Siswa mengajukan pendaftaran; Pembina memeriksa sesuai penugasan dan kapasitas jika ditetapkan. Persetujuan dan pembentukan masa aktif dilakukan konsisten dalam transaksi.
-- Pertemuan bertanggal menyimpan status sesi presensi. **Presensi sepenuhnya manual oleh Pembina**, anggota dipilih satu per satu. Tidak ada QR ekskul atau pencatatan mandiri siswa.
+- Pertemuan bertanggal menyimpan status sesi presensi. **Presensi manual oleh guru Pembina atau anggota yang ditugaskan**, anggota dipilih satu per satu. Tidak ada QR ekskul. Siswa biasa tidak mencatat presensi sendiri; anggota yang ditunjuk boleh mencatat peserta termasuk dirinya pada pertemuan tugasnya.
 - Pencatatan awal hanya pada sesi terbuka. Koreksi catatan yang sudah ada dapat dilakukan setelah ditutup dengan alasan dan riwayat. Penutupan tidak mengisi Alfa otomatis.
 - Satu catatan per keanggotaan–pertemuan; masa keanggotaan harus mencakup tanggal pertemuan.
 - Portofolio menyimpan kegiatan atau prestasi, dapat mempunyai beberapa peserta dan lampiran. Prestasi dapat individu/tim dan boleh di luar ekskul. Pengunggahan/unduhan tetap memeriksa kewenangan.
@@ -92,3 +92,23 @@ Tahun ajaran dan semester menjadi konteks tampilan kelas; riwayat lengkap dapat 
 ## Sesi web
 
 Sesi Admin, Kesiswaan dan Kepala Sekolah berakhir setelah 30 menit tanpa interaksi pengguna. Web memperpanjang token/sesi melalui POST /auth/keep-alive saat ada aktivitas nyata, paling sering sekali per menit. Polling data tidak memperpanjang sesi. Token tetap di memori; refresh halaman meminta login lagi. Mobile tetap memakai token akses 15 menit dan refresh token dengan batas sesi 30 hari. Tidak diperlukan migrasi database.
+
+### Pengelolaan ekskul Admin
+
+Ekskul adalah identitas seperti Pramuka; pertemuan adalah agenda bertanggal di dalam periode tahun ajaran ekskul. Detail Admin menggabungkan informasi, pilihan tahun ajaran, pembina, agenda dan anggota. Periode yang belum tersedia dibuat secara eksplisit, bukan otomatis saat dibuka.
+
+Admin dapat membuat, mengubah dan membatalkan agenda. Pembina tetap mengelola informasi yang diizinkan, pendaftaran, anggota, agenda serta presensi manual melalui mobile sesuai penugasan. Admin hanya membaca anggota; tidak memutuskan pendaftaran atau mencatat/membuka/menutup presensi.
+
+Tanggal agenda harus berada dalam tahun ajaran periode. Pengubahan/pembatalan hanya untuk pertemuan TERJADWAL dengan presensi BELUM_DIBUKA dan tanpa catatan presensi. Pembatalan memerlukan alasan dan mempertahankan riwayat. Perubahan dan pembukaan presensi memakai kunci baris pertemuan yang sama agar tidak saling menimpa. Data dan audit tersimpan dalam transaksi yang sama.
+
+### Delegasi tugas ekskul kepada anggota
+
+Pembina Ekstrakurikuler tetap guru. Penanggung Jawab Pertemuan dan Pengurus Pendaftaran adalah tugas anggota siswa, bukan peran utama baru. Guru boleh membina beberapa ekskul, tetapi pasangan guru–periode tidak boleh memiliki penugasan bertumpuk.
+
+Satu pertemuan memiliki maksimal satu penanggung jawab siswa aktif. Penugasan diberikan/diganti/dicabut guru Pembina melalui mobile; guru tetap dapat mengelola. Siswa hanya membuka/menutup presensi dan mencatat manual pada pertemuan tugasnya, termasuk dirinya sendiri. Perubahan saat sesi terbuka memerlukan alasan; koreksi setelah ditutup hanya guru. Anggota tidak mengubah jadwal, membatalkan agenda, atau mengelola prestasi melalui delegasi ini.
+
+Pengurus pendaftaran berlaku untuk keanggotaan pada periode ekskul tertentu, boleh beberapa siswa. Pengurus membaca pendaftar dan memberi rekomendasi TERIMA/TOLAK dengan catatan; keputusan akhir dan pembentukan keanggotaan tetap guru. Rekomendasi hanya selama MENUNGGU, bukan untuk pendaftaran sendiri, dan perubahannya berupa riwayat baru.
+
+Akses diperiksa setiap permintaan: akun/siswa aktif, penugasan berlaku, ekskul/periode aktif, anggota aktif saat ini dan (untuk pertemuan) masa keanggotaan mencakup tanggal pertemuan. Pengakhiran keanggotaan mengakhiri tugas dalam transaksi yang sama; bergabung kembali tidak mengaktifkan tugas lama. Pencabutan tugas, keputusan pendaftaran dan presensi diserialisasi pada konteks terkait.
+
+Presensi dan sesi menyimpan tepat satu jenis pelaku untuk setiap tindakan: guru atau siswa. Tidak mengganti FK guru dengan ID siswa. Riwayat lama tetap utuh. Web Admin hanya membaca penanggung jawab; penunjukan anggota dilakukan guru Pembina.

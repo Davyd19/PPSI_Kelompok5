@@ -65,3 +65,11 @@ Untuk menyimpan gambar tinjauan, isi variabel lingkungan `PPSI_UI_CAPTURE_DIR` s
 ## Ikon badge lintas platform
 
 Gunakan `badgeIcon(kode)` dari widgets/badge_icons.dart pada koleksi dan detail badge siswa/orang tua. Katalog 24 kode mengikuti backend dan web Admin, diuji kesesuaian kodenya. Pencapaian belum diperoleh menggunakan ikon yang sama dengan warna status yang lebih tenang; tidak mengganti ikon pilihan Admin menjadi ikon lain. Kode legacy yang tidak dikenal menggunakan medal bawaan. Perubahan ini tidak mengubah struktur layar mobile.
+
+## Delegasi pengelolaan ekskul
+
+Pembina menunjuk/mengganti/mencabut Penanggung Jawab dari kartu pertemuan. Tab Pengurus pada detail ekskul mengatur pemeriksa pendaftaran. Riwayat tugas dan rekomendasi ditampilkan dengan nama pelaku dan status; keputusan akhir tetap di tab Pendaftaran guru.
+
+Siswa tetap di workspace Siswa. Pintasan Tugas Ekskul muncul bila ada tugas, atau menyediakan akses pemeriksaan bila pemuatan tugas gagal. Daftar memisahkan Penanggung Jawab Pertemuan dan Pengurus Pendaftaran. Halaman presensi guru/siswa memakai EkskulAttendanceScreen bersama; mode siswa menonaktifkan koreksi sesi tertutup dan menghentikan kontrol bila kewenangan dicabut. Presensi diri sendiri diizinkan hanya dalam tugas pertemuan tersebut.
+
+EkskulAsync, showEkskulForm dan runEkskulAction pada widgets/ekskul_ui.dart menyediakan loading/error, formulir dan feedback bersama. Formulir rekomendasi mempertahankan isian jika gagal, menolak submit ganda, dan tidak menampilkan tombol keputusan guru. Tidak ada QR ekskul atau pemilih peran tambahan.

@@ -1,3 +1,5 @@
+const delegationAccess = require('../utils/ekskul-delegation');
+const agenda = require('../utils/ekskul-agenda');
 const { Op, QueryTypes } = require('sequelize');
 const { sequelize, models } = require('../models');
 const { today } = require('./auth.controller');
@@ -117,7 +119,8 @@ exports.registrations = async (req, res) => {
       d.status_keputusan, d.tanggal_keputusan, d.alasan
     FROM pendaftaran_ekstrakurikuler d JOIN siswa s ON s.id=d.id_siswa
     WHERE d.id_periode_ekstrakurikuler=:periodId ORDER BY (d.status_keputusan='MENUNGGU') DESC, d.tanggal_daftar DESC`, { periodId });
-  send(res, rows);
+  const reviews = await delegationAccess.reviews(rows.map(r => r.id));
+  send(res, rows.map(r => ({ ...r, tinjauan: reviews.filter(x => x.id_pendaftaran_ekstrakurikuler === r.id) })));
 };
 exports.decideRegistration = async (req, res) => {
   const decision = req.body?.keputusan;
@@ -171,6 +174,7 @@ exports.endMembership = async (req, res) => {
     const before = open.toJSON();
     await open.update({ tanggal_selesai: today(), alasan_berakhir: reason }, { transaction: t });
     await audit(req, 'masa', open.id, before, open.toJSON(), 'AKHIRI_KEANGGOTAAN', t);
+    await delegationAccess.endMemberTasks(req, member.id, t);
   });
   send(res, { id: id(req.params.id) });
 };
@@ -180,112 +184,24 @@ exports.meetings = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const rows = await select(`SELECT m.*, (SELECT COUNT(*) FROM presensi_ekstrakurikuler p WHERE p.id_pertemuan_ekstrakurikuler=m.id) AS tercatat
     FROM pertemuan_ekstrakurikuler m WHERE m.id_periode_ekstrakurikuler=:periodId ORDER BY m.tanggal DESC, m.jam_mulai DESC LIMIT 100`, { periodId });
-  send(res, rows);
+  const people = await delegationAccess.meetingResponsibles(rows.map(r => r.id));
+  send(res, rows.map(r => ({ ...r, penanggung_jawab: people.get(r.id) || null })));
 };
 exports.createMeeting = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
-  const body = req.body || {};
-  const data = { id_periode_ekstrakurikuler: periodId, tanggal: date(body.tanggal, 'Tanggal'),
-    jam_mulai: time(body.jam_mulai, 'Jam mulai'), jam_selesai: time(body.jam_selesai, 'Jam selesai'),
-    lokasi: string(body.lokasi, 'Lokasi', 191), agenda: string(body.agenda, 'Agenda', 191, true),
-    status_pertemuan: 'TERJADWAL', status_presensi: 'BELUM_DIBUKA' };
-  if (data.jam_selesai <= data.jam_mulai) throw invalid('Jam selesai harus setelah jam mulai.');
-  const saved = await sequelize.transaction(async t => {
-    const row = await models.pertemuan.create(data, { transaction: t });
-    await audit(req, 'pertemuan', row.id, null, row.toJSON(), 'TAMBAH_PERTEMUAN', t);
-    return row;
-  });
-  send(res, saved, 201);
+  send(res, await agenda.create(req, periodId), 201);
 };
 exports.cancelMeeting = async (req, res) => {
-  const reason = string(req.body?.alasan_batal, 'Alasan pembatalan', 191);
   const saved = await sequelize.transaction(async t => {
     const row = await ownMeeting(req, req.params.id, t);
-    if (row.status_pertemuan !== 'TERJADWAL' || row.status_presensi !== 'BELUM_DIBUKA') throw conflict('Pertemuan yang sudah berjalan tidak dapat dibatalkan.');
-    const before = row.toJSON();
-    await row.update({ status_pertemuan: 'DIBATALKAN', alasan_batal: reason }, { transaction: t });
-    await audit(req, 'pertemuan', row.id, before, row.toJSON(), 'BATALKAN_PERTEMUAN', t);
-    return row;
+    return agenda.cancel(req, row, t);
   });
   send(res, saved);
 };
 
-// Buka / tutup sesi presensi
-exports.openAttendance = async (req, res) => {
-  const saved = await sequelize.transaction(async t => {
-    const row = await ownMeeting(req, req.params.id, t);
-    if (row.status_pertemuan !== 'TERJADWAL') throw conflict('Pertemuan tidak aktif.');
-    if (row.status_presensi !== 'BELUM_DIBUKA') throw conflict('Sesi presensi sudah dibuka atau ditutup.');
-    if (row.tanggal !== today()) throw conflict('Sesi presensi hanya dapat dibuka pada hari pertemuan.');
-    const before = row.toJSON();
-    await row.update({ status_presensi: 'DIBUKA', id_guru_pembuka: req.user.id, waktu_buka: new Date() }, { transaction: t });
-    await audit(req, 'pertemuan', row.id, before, row.toJSON(), 'BUKA_PRESENSI_EKSKUL', t);
-    return row;
-  });
-  send(res, saved);
-};
-exports.closeAttendance = async (req, res) => {
-  const saved = await sequelize.transaction(async t => {
-    const row = await ownMeeting(req, req.params.id, t);
-    if (row.status_presensi !== 'DIBUKA') throw conflict('Sesi presensi belum dibuka.');
-    // Closing preserves missing records as Belum Diisi; only Pembina records attendance.
-    const before = row.toJSON();
-    await row.update({ status_presensi: 'DITUTUP', status_pertemuan: 'SELESAI', id_guru_penutup: req.user.id, waktu_tutup: new Date(),
-      hash_token_qr: null, token_kedaluwarsa: null }, { transaction: t });
-    await audit(req, 'pertemuan', row.id, before, row.toJSON(), 'TUTUP_PRESENSI_EKSKUL', t);
-    return row.toJSON();
-  });
-  send(res, saved);
-};
+// Proses presensi dipakai guru dan anggota yang ditugaskan dengan pemeriksaan akses berbeda.
+Object.assign(exports, require('../utils/ekskul-attendance')(ownMeeting));
 
-exports.attendance = async (req, res) => {
-  const meeting = await ownMeeting(req, req.params.id);
-  const rows = await select(`SELECT k.id AS id_keanggotaan, s.id AS id_siswa, s.nama, s.nisn,
-      p.status_kehadiran, p.waktu_pencatatan, p.keterangan
-    FROM keanggotaan_ekstrakurikuler k JOIN siswa s ON s.id=k.id_siswa
-    JOIN masa_keanggotaan m ON m.id_keanggotaan_ekstrakurikuler=k.id AND m.tanggal_mulai<=:d AND (m.tanggal_selesai IS NULL OR m.tanggal_selesai>=:d)
-    LEFT JOIN presensi_ekstrakurikuler p ON p.id_pertemuan_ekstrakurikuler=:m AND p.id_keanggotaan_ekstrakurikuler=k.id
-    WHERE k.id_periode_ekstrakurikuler=:p ORDER BY s.nama`, { p: meeting.id_periode_ekstrakurikuler, d: meeting.tanggal, m: meeting.id });
-  send(res, { pertemuan: meeting, anggota: rows });
-};
-// Presensi manual oleh pembina. Boleh dikoreksi selama pertemuan belum dibatalkan.
-exports.markAttendance = async (req, res) => {
-  const entries = req.body?.presensi;
-  if (!Array.isArray(entries) || entries.length < 1 || entries.length > 200) throw invalid('Kirim 1 sampai 200 data presensi.');
-  const parsed = entries.map(e => {
-    if (!attendanceStatuses.includes(e?.status_kehadiran)) throw invalid('Status kehadiran tidak valid.');
-    return { member: id(e.id_keanggotaan), status: e.status_kehadiran, note: string(e.keterangan, 'Keterangan', 191, true) };
-  });
-  if (new Set(parsed.map(p => p.member)).size !== parsed.length) throw invalid('Anggota dobel dalam satu permintaan.');
-  const result = await sequelize.transaction(async t => {
-    const meeting = await ownMeeting(req, req.params.id, t);
-    if (meeting.status_pertemuan === 'DIBATALKAN') throw conflict('Pertemuan dibatalkan.');
-    if (meeting.status_presensi === 'BELUM_DIBUKA') throw conflict('Buka sesi presensi terlebih dahulu.');
-    const valid = await select(`SELECT k.id FROM keanggotaan_ekstrakurikuler k
-      JOIN masa_keanggotaan m ON m.id_keanggotaan_ekstrakurikuler=k.id AND m.tanggal_mulai<=:d AND (m.tanggal_selesai IS NULL OR m.tanggal_selesai>=:d)
-      WHERE k.id_periode_ekstrakurikuler=:p AND k.id IN (:ids)`, { p: meeting.id_periode_ekstrakurikuler, d: meeting.tanggal, ids: parsed.map(p => p.member) });
-    if (valid.length !== parsed.length) throw invalid('Ada anggota yang bukan anggota aktif kegiatan ini.');
-    const corrected = meeting.status_presensi === 'DITUTUP';
-    for (const p of parsed) {
-      const existing = await models.presensi_ekskul.findOne({ where: { id_pertemuan_ekstrakurikuler: meeting.id, id_keanggotaan_ekstrakurikuler: p.member }, transaction: t, lock: t.LOCK.UPDATE });
-      if (!existing && meeting.status_presensi !== 'DIBUKA') throw conflict('Pencatatan awal memerlukan sesi terbuka.');
-      if (existing && !p.note) throw invalid('Alasan koreksi wajib diisi.');
-      const values = { id_guru_pencatat: req.user.id, status_kehadiran: p.status, waktu_pencatatan: new Date(), keterangan: p.note };
-      if (existing) {
-        const before = existing.toJSON();
-        await existing.update(values, { transaction: t });
-        await audit(req, 'presensi_ekskul', existing.id, before, existing.toJSON(), corrected ? 'KOREKSI_PRESENSI_EKSKUL' : 'UBAH_PRESENSI_EKSKUL', t);
-      } else {
-        const row = await models.presensi_ekskul.create({ id_pertemuan_ekstrakurikuler: meeting.id, id_keanggotaan_ekstrakurikuler: p.member, ...values }, { transaction: t });
-        await audit(req, 'presensi_ekskul', row.id, null, row.toJSON(), 'CATAT_PRESENSI_EKSKUL', t);
-      }
-    }
-    return { dicatat: parsed.length, koreksi: corrected };
-  });
-  send(res, result);
-};
-
-// Rekap kehadiran anggota per kegiatan.
 exports.recap = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const rows = await select(`SELECT k.id AS id_keanggotaan, s.nama, s.nisn,

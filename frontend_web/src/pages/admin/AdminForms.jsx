@@ -74,12 +74,13 @@ export function Editor({
   preset = {},
   row,
   accountOnly,
+  fixedValues = {},
   resource,
   onSaved,
   registerGuard,
   onClose
 }) {
-  const fields = accountOnly ? spec.fields.filter(f => ['identitas_login', 'status_akun', 'id_peran_utama'].includes(f.name)) : spec.fields;
+  const fields = accountOnly ? spec.fields.filter(f => ['identitas_login', 'status_akun', 'id_peran_utama'].includes(f.name)) : spec.fields.filter(f => !(f.name in fixedValues));
   const [values, setValues] = useState(() => Object.fromEntries(fields.map(f => [f.name, f.type === 'datetime' ? dateInput(row?.[f.name]) : row?.[f.name] ?? preset[f.name] ?? (f.type === 'boolean' ? false : '')]))),
     [password, setPassword] = useState(''),
     [error, setError] = useState(''),
@@ -137,7 +138,7 @@ export function Editor({
     setError('');
     setErrors({});
     try {
-      const body = {};
+      const body = { ...fixedValues };
       for (const f of fields) {
         let v = values[f.name];
         if (resource === 'level' && (f.name === 'jenis_presensi' && values.sumber_data !== 'PRESENSI_SEKOLAH' || f.name === 'status_kehadiran_yang_dihitung' && !String(values.sumber_data).startsWith('PRESENSI_') || f.name === 'id_ekstrakurikuler' && ['PRESENSI_SEKOLAH', 'PELANGGARAN'].includes(values.sumber_data))) v = null;

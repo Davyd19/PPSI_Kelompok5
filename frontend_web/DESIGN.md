@@ -64,3 +64,13 @@ Susunan tabel portal sebelum revisi komponen DataTable terpadu dipertahankan. Ti
 ### Pemeriksaan penerapan — 29 November 2026
 
 Lint, build Vite, 11 tes web dan git diff --check lulus. Browser menggunakan API/database QA terpisah. Tabel Data Master, guru/penugasan, kelas, ekskul, Pusat Siswa, kategori, prestasi, rekap dan usulan diperiksa selesai dimuat; contoh Admin/Kesiswaan/Kepala Sekolah ditinjau pada 1280 dan 390 px dengan gulir horizontal lokal. Pencarian kosong/reset, tab status, pembukaan laporan, pembatalan edit tanpa kehilangan isian, konfirmasi hapus (dibatalkan), unduh CSV, baca-saja pimpinan, klik ulang sidebar serta error koneksi dan Coba Lagi diperiksa. Pagination pada data QA hanya satu halaman sehingga tombol batas diperiksa nonaktif; perpindahan antarhalaman tidak diuji ulang. Tidak menjalankan ulang seluruh transaksi CRUD/UAT atau mobile karena perubahan hanya pada penyajian web.
+
+## Detail ekstrakurikuler terpadu
+
+Menu Ekstrakurikuler membuka Daftar Ekstrakurikuler. Detail menampilkan identitas, pilihan tahun ajaran dan empat tab: Informasi, Pembina, Agenda Pertemuan, Anggota. Periode bukan lagi halaman bertingkat; periode yang belum tersedia menampilkan Siapkan Tahun Ajaran. Tautan detail periode lama diarahkan ke detail ekskul dan tahun ajaran yang sama.
+
+Informasi mengelola identitas dan pengaturan periode. Pembina menggunakan tabel/aksi penugasan bersama. Agenda menampilkan tanggal/jam WIB, agenda/lokasi, status pertemuan, status presensi dan aksi ikon. Anggota hanya baca, memuat siswa/NISN serta masa keanggotaan. Formulir agenda menyimpan setelah tombol Simpan Pertemuan; pembatalan meminta alasan melalui dialog. Tahun ajaran/tab dipertahankan melalui URL. Saat formulir terbuka, konteks tidak dapat diganti; navigasi keluar meminta konfirmasi isian.
+
+Tetap gunakan kartu, tabel dan dialog bersama. Layar sempit menumpuk pilihan tahun ajaran dan menggulir tabel secara lokal; tidak ada tombol presensi Admin.
+
+Agenda ekskul Admin menampilkan kolom Penanggung jawab secara baca-saja. Jika tidak ada tugas anggota yang berlaku, tampilkan Guru Pembina. Tidak menambahkan kontrol delegasi siswa pada web.
