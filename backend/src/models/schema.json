@@ -1749,6 +1749,14 @@
           "AKTIF",
           "NONAKTIF"
         ]
+      },
+      {
+        "name": "dibagikan_ke_orang_tua",
+        "label": "Bagikan jadwal ke orang tua",
+        "nullable": false,
+        "logicalType": "Boolean",
+        "type": "boolean",
+        "defaultValue": false
       }
     ],
     "unique": []
@@ -2168,9 +2176,42 @@
         "nullable": false,
         "logicalType": "Waktu",
         "type": "datetime"
+      },
+      {
+        "name": "id_siswa_terkait",
+        "label": "Siswa terkait",
+        "nullable": true,
+        "logicalType": "Identitas",
+        "type": "id",
+        "ref": "siswa"
+      },
+      {
+        "name": "tujuan",
+        "label": "Tujuan informasi",
+        "nullable": true,
+        "logicalType": "Teks",
+        "type": "string"
+      },
+      {
+        "name": "identitas_tujuan",
+        "label": "ID informasi",
+        "nullable": true,
+        "logicalType": "Identitas",
+        "type": "id"
+      },
+      {
+        "name": "kunci_kejadian",
+        "label": "Identitas kejadian",
+        "nullable": true,
+        "logicalType": "Teks",
+        "type": "string"
       }
     ],
-    "unique": []
+    "unique": [
+      [
+        "kunci_kejadian"
+      ]
+    ]
   },
   "penerima": {
     "name": "PenerimaNotifikasi",

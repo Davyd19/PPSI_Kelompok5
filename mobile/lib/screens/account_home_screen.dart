@@ -6,13 +6,14 @@ import 'teacher/teacher_workspace.dart';
 import '../theme.dart';
 import '../widgets/shared.dart';
 import 'account_dashboard.dart';
-import 'pembina_screen.dart' show StudentEkskul;
 import 'badge_collection.dart';
 import 'parent/parent_achievements_badges_screen.dart';
 import 'parent/parent_attendance_screen.dart';
 import 'parent/parent_counseling_screen.dart';
 import 'parent/parent_notifications_screen.dart';
 import 'profile_view.dart';
+import 'student/extracurricular_list_screen.dart';
+import '../widgets/notification_bell.dart';
 import 'student/attendance_history_screen.dart';
 import 'student/scan_qr_screen.dart';
 import 'student/notifications_screen.dart';
@@ -39,8 +40,7 @@ List<_Tab> _tabsFor(List<String> roles) => [
   _Tab.home,
   if (roles.contains('SISWA')) ...[
     _Tab.history,
-    _Tab.badge,
-    _Tab.notification,
+    _Tab.activities,
   ] else if (roles.contains('ORANG_TUA')) ...[
     _Tab.attendance,
     _Tab.achievement,
@@ -123,6 +123,7 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
         : roleNames[roles.first] ?? roles.first;
     final title = switch (_active) {
       _Tab.history => 'Riwayat Presensi',
+      _Tab.activities => 'Ekstrakurikuler',
       _Tab.attendance => 'Kehadiran Anak',
       _Tab.achievement => 'Prestasi & Badge',
       _Tab.counseling => 'Konseling Anak',
@@ -183,14 +184,12 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
           actions: [
             if ((widget.role == 'SISWA' || widget.role == 'ORANG_TUA') &&
                 _active != _Tab.notification)
-              IconButton(
-                tooltip: 'Notifikasi',
+              NotificationBell(
+                key: ValueKey(_active),
+                load: widget.role == 'ORANG_TUA'
+                    ? widget.api.parentNotifications
+                    : widget.api.studentNotifications,
                 onPressed: () => _navigate(_Tab.notification),
-                icon: const Icon(
-                  Icons.notifications_none_outlined,
-                  color: navy,
-                  size: 24,
-                ),
               ),
             if (_active != _Tab.profile)
               IconButton(
@@ -244,29 +243,32 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
             child: KeyedSubtree(key: ValueKey(_active), child: _body(context)),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          // Menu aktif: pil navy dengan ikon putih agar jelas berbeda.
-          indicatorColor: brandMid,
-          selectedIndex: tabs.indexOf(_active).clamp(0, tabs.length - 1),
-          labelBehavior: MediaQuery.textScalerOf(context).scale(12) > 17
-              ? NavigationDestinationLabelBehavior.onlyShowSelected
-              : NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (index) => _navigate(tabs[index]),
-          destinations: [
-            for (final tab in tabs)
-              NavigationDestination(
-                icon: Icon(tab.icon, color: muted),
-                selectedIcon: Icon(tab.icon, color: Colors.white),
-                label: tab.label,
-              ),
-          ],
-        ),
+        bottomNavigationBar: tabs.contains(_active)
+            ? NavigationBar(
+                // Menu aktif: pil navy dengan ikon putih agar jelas berbeda.
+                indicatorColor: brandMid,
+                selectedIndex: tabs.indexOf(_active).clamp(0, tabs.length - 1),
+                labelBehavior: MediaQuery.textScalerOf(context).scale(12) > 17
+                    ? NavigationDestinationLabelBehavior.onlyShowSelected
+                    : NavigationDestinationLabelBehavior.alwaysShow,
+                onDestinationSelected: (index) => _navigate(tabs[index]),
+                destinations: [
+                  for (final tab in tabs)
+                    NavigationDestination(
+                      icon: Icon(tab.icon, color: muted),
+                      selectedIcon: Icon(tab.icon, color: Colors.white),
+                      label: tab.label,
+                    ),
+                ],
+              )
+            : null,
       ),
     );
   }
 
   // Isi tiap tab: layar siswa & orang tua dan TeacherHome dari tim, profil baru, dan scan QR sekolah.
   Widget _body(BuildContext context) => switch (_active) {
+    _Tab.activities => ExtracurricularListScreen(api: widget.api),
     _Tab.history => AttendanceHistoryScreen(
       api: widget.api,
       onBack: () => _navigate(_Tab.home),
@@ -299,7 +301,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
       busy: _busy,
       onLogout: () => _run(widget.onLogout),
     ),
-    _Tab.activities => StudentEkskul(api: widget.api),
     _ => AccountDashboard(
       api: widget.api,
       name: widget.profile.name,

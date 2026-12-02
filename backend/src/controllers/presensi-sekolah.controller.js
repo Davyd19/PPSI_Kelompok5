@@ -397,10 +397,7 @@ exports.scan = async (req, res) => {
       id_sesi_presensi_sekolah: session.id, id_siswa: req.user.id, id_guru_pencatat: null,
       status_kehadiran: status, waktu_presensi: now, metode: 'QR', keterangan: null
     }, { transaction: t });
-    await models.audit.create({
-      id_siswa: req.user.id, jenis_tindakan: 'PRESENSI_QR', nama_tabel: 'presensi_sekolah',
-      identitas_data: String(row.id), waktu: now, alasan: null
-    }, { transaction: t });
+    await audit(req, 'presensi', row.id, null, row.toJSON(), 'PRESENSI_QR', t);
     return { id: row.id, jenis_sesi: session.jenis_sesi, status_kehadiran: status, waktu_presensi: now };
   });
   res.status(201).json({ data: saved });

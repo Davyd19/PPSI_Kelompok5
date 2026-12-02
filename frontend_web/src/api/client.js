@@ -1,3 +1,4 @@
+import { fetchWithRetry } from './fetch-with-retry.js';
 const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1').replace(/\/$/, '');
 let accessToken = null;
 export function setAccessToken(value) {
@@ -10,7 +11,7 @@ export async function apiRequest(path, {
 } = {}) {
   try {
     const raw = body instanceof Blob;
-    const response = await fetch(`${base}${path}`, {
+    const response = await fetchWithRetry(`${base}${path}`, {
       method,
       headers: {
         ...(body !== undefined && !raw ? {
@@ -22,7 +23,7 @@ export async function apiRequest(path, {
         ...headers
       },
       body: body === undefined || raw ? body : JSON.stringify(body),
-      signal: signal || AbortSignal.timeout(15000)
+      signal
     });
     if (response.status === 204) return {};
     if (response.ok && responseType === 'blob') return response.blob();
@@ -42,7 +43,7 @@ export async function apiRequest(path, {
 }
 export async function apiGet(path, signal) {
   try {
-    const response = await fetch(`${base}${path}`, {
+    const response = await fetchWithRetry(`${base}${path}`, {
       signal: signal || AbortSignal.timeout(8000)
     });
     const body = await response.json();

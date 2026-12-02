@@ -32,6 +32,7 @@ class _RencanaKonselingFormState extends State<RencanaKonselingForm> {
   DateTime _jadwal = DateTime.now().add(const Duration(days: 1));
   final _errors = <String, String>{};
   bool _busy = false;
+  bool _share = false;
   bool _loadingExisting = true;
   Object? _loadError;
 
@@ -50,6 +51,7 @@ class _RencanaKonselingFormState extends State<RencanaKonselingForm> {
       final existing = await widget.api.getRencanaKonseling(widget.kasus.id);
       if (existing != null && mounted) {
         setState(() {
+          _share = existing.dibagikanKeOrangTua;
           _tujuan.text = existing.tujuan;
           _bentuk.text = existing.bentukKegiatan;
           _jadwal = existing.jadwal;
@@ -98,6 +100,7 @@ class _RencanaKonselingFormState extends State<RencanaKonselingForm> {
     try {
       await widget.api.simpanRencanaKonseling(
         widget.kasus.id,
+        dibagikanKeOrangTua: _share,
         tujuan: _tujuan.text.trim(),
         bentukKegiatan: _bentuk.text.trim(),
         jadwal: _jadwal,
@@ -189,6 +192,16 @@ class _RencanaKonselingFormState extends State<RencanaKonselingForm> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        SwitchListTile.adaptive(
+                          title: const Text('Bagikan jadwal kepada orang tua'),
+                          subtitle: const Text(
+                            'Hanya tanggal dan waktu; tujuan, asesmen, dan catatan internal tetap privat.',
+                          ),
+                          value: _share,
+                          onChanged: _busy
+                              ? null
+                              : (value) => setState(() => _share = value),
+                        ),
                         const KasusFieldLabel('Tujuan Konseling *'),
                         TextField(
                           controller: _tujuan,

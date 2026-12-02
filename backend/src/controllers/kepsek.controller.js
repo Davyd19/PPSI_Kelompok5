@@ -2,6 +2,7 @@ const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../models');
 const { today } = require('./auth.controller');
 const fail = require('../utils/api-error');
+const report = require('../services/kepsek-report');
 const { date, id, invalid } = require('./kesiswaan.controller').validation;
 
 const select = (sql, replacements = {}) => sequelize.query(sql, { type: QueryTypes.SELECT, replacements });
@@ -86,8 +87,7 @@ async function snapshot(f) {
 exports.dashboard = async (req, res) => res.json({ data: await snapshot(range(req)) });
 
 // Ringkasan kasus: hanya jumlah dan status. Isi konseling, nama siswa, dan catatan internal sengaja tidak dikirim ke Kepala Sekolah.
-exports.cases = async (req, res) => {
-  const f = range(req);
+async function casesData(f) {
   const [byStatus, byCategory, aging] = await Promise.all([
     select('SELECT status, COUNT(*) AS total FROM penanganan_siswa GROUP BY status'),
     select(`SELECT k.nama AS kategori, SUM(l.status_tindak_lanjut<>'SELESAI') AS berjalan, COUNT(*) AS total FROM laporan_pelanggaran l
@@ -97,13 +97,14 @@ exports.cases = async (req, res) => {
     select(`SELECT SUM(DATEDIFF(:end,tanggal_dibuka)<=7) AS sampai_7, SUM(DATEDIFF(:end,tanggal_dibuka) BETWEEN 8 AND 30) AS dari_8_30,
       SUM(DATEDIFF(:end,tanggal_dibuka)>30) AS lebih_30 FROM penanganan_siswa WHERE status IN ('TERBUKA','DALAM_PENANGANAN')`, f)
   ]);
-  res.json({ data: { periode: { mulai: f.start, sampai: f.end }, per_status: byStatus.map(r => ({ status: r.status, total: n(r.total) })),
+  return { periode: { mulai: f.start, sampai: f.end }, per_status: byStatus.map(r => ({ status: r.status, total: n(r.total) })),
     per_kategori: byCategory.map(r => ({ kategori: r.kategori, total: n(r.total), berjalan: n(r.berjalan) })),
-    usia_kasus_aktif: { sampai_7_hari: n(aging[0]?.sampai_7), dari_8_30_hari: n(aging[0]?.dari_8_30), lebih_30_hari: n(aging[0]?.lebih_30) } } });
-};
+    usia_kasus_aktif: { sampai_7_hari: n(aging[0]?.sampai_7), dari_8_30_hari: n(aging[0]?.dari_8_30), lebih_30_hari: n(aging[0]?.lebih_30) } };
+}
+exports.cases = async (req, res) => res.json({ data: await casesData(range(req)) });
 
-exports.ekskul = async (req, res) => {
-  const f = range(req);
+// Ringkasan per kegiatan ekskul tahun ajaran aktif; dipakai halaman Ekstrakurikuler dan Laporan Sekolah.
+async function ekskulRows(f) {
   const rows = await select(`SELECT e.nama, p.kapasitas,
       (SELECT COUNT(*) FROM keanggotaan_ekstrakurikuler k WHERE k.id_periode_ekstrakurikuler=p.id
         AND EXISTS (SELECT 1 FROM masa_keanggotaan m WHERE m.id_keanggotaan_ekstrakurikuler=k.id AND m.tanggal_selesai IS NULL)) AS anggota,
@@ -115,26 +116,36 @@ exports.ekskul = async (req, res) => {
       (SELECT COUNT(*) FROM portofolio o WHERE o.id_periode_ekstrakurikuler=p.id AND o.status_catatan='AKTIF' AND o.jenis='PRESTASI' AND o.tanggal BETWEEN :start AND :end) AS prestasi
     FROM periode_ekstrakurikuler p JOIN ekstrakurikuler e ON e.id=p.id_ekstrakurikuler JOIN tahun_ajaran t ON t.id=p.id_tahun_ajaran AND t.aktif=1
     ORDER BY e.nama`, f);
-  res.json({ data: { periode: { mulai: f.start, sampai: f.end }, kegiatan: rows.map(r => ({ nama: r.nama, kapasitas: r.kapasitas, anggota: n(r.anggota),
-    pertemuan: n(r.pertemuan), persen_hadir: pct(n(r.hadir), n(r.tercatat)), prestasi: n(r.prestasi) })) } });
+  return rows.map(r => ({ nama: r.nama, kapasitas: r.kapasitas, anggota: n(r.anggota),
+    pertemuan: n(r.pertemuan), persen_hadir: pct(n(r.hadir), n(r.tercatat)), prestasi: n(r.prestasi) }));
+}
+
+exports.ekskul = async (req, res) => {
+  const f = range(req);
+  res.json({ data: { periode: { mulai: f.start, sampai: f.end }, kegiatan: await ekskulRows(f) } });
 };
 
-const cell = v => {
-  let text = String(v ?? '');
-  if (/^[\s]*[=+@-]|^[\t\r\n]/.test(text)) text = "'" + text;
-  return '"' + text.replaceAll('"', '""') + '"';
+// Laporan Sekolah: isi yang sama untuk tampilan tabel di web dan unduhan CSV/Excel/PDF (hanya agregat).
+// Isi unduhan mengikuti halaman: ?bagian=ringkasan|kasus|ekskul|lengkap (bawaan lengkap).
+async function schoolReport(req) {
+  const f = range(req);
+  const scope = req.query.bagian ?? 'lengkap';
+  if (!report.SCOPES.includes(scope)) throw invalid('Bagian laporan tidak valid.');
+  const need = { d: scope === 'ringkasan' || scope === 'lengkap', kegiatan: scope === 'ekskul' || scope === 'lengkap',
+    kasus: scope === 'kasus' || scope === 'lengkap' };
+  const [d, kegiatan, kasus] = await Promise.all([need.d && snapshot(f), need.kegiatan && ekskulRows(f), need.kasus && casesData(f)]);
+  return report.buildReport({ scope, periode: { mulai: f.start, sampai: f.end }, d, kegiatan, kasus });
+}
+exports.report = async (req, res) => res.json({ data: await schoolReport(req) });
+exports.exportCsv = async (req, res) => {
+  const r = await schoolReport(req);
+  res.type('text/csv').attachment(report.fileName(r, 'csv')).send(report.toCsv(r));
 };
-// Ekspor ringkasan eksekutif (CSV, agregat saja tanpa data pribadi).
-exports.exportSummary = async (req, res) => {
-  const d = await snapshot(range(req));
-  const rows = [['Bagian', 'Indikator', 'Nilai'],
-    ['Periode', 'Mulai', d.periode.mulai], ['Periode', 'Sampai', d.periode.sampai],
-    ['Kehadiran', 'Hari ini (%)', d.kehadiran.hari_ini.persen], ...Object.entries(d.kehadiran.per_status).map(([k, v]) => ['Kehadiran', 'Status ' + k, v]),
-    ...Object.entries(d.pelanggaran.laporan).map(([k, v]) => ['Laporan pelanggaran', k, v]),
-    ...d.pelanggaran.per_kategori.map(r => ['Pelanggaran terverifikasi', r.kategori, r.total]),
-    ['Kasus', 'Aktif', d.kasus.aktif], ['Kasus', 'Selesai', d.kasus.selesai],
-    ['Ekstrakurikuler', 'Siswa unik', d.ekskul.siswa_unik], ['Ekstrakurikuler', 'Partisipasi (%)', d.ekskul.persen_partisipasi],
-    ...d.ekskul.per_kegiatan.map(r => ['Anggota kegiatan', r.nama, r.anggota]),
-    ['Prestasi', 'Total', d.ekskul.prestasi.total], ...d.ekskul.prestasi.per_tingkat.map(r => ['Prestasi tingkat', r.tingkat, r.total])];
-  res.type('text/csv').attachment(`ringkasan-eksekutif-${d.periode.mulai}_${d.periode.sampai}.csv`).send('﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
+exports.exportXlsx = async (req, res) => {
+  const r = await schoolReport(req);
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').attachment(report.fileName(r, 'xlsx')).send(await report.toXlsx(r));
+};
+exports.exportPdf = async (req, res) => {
+  const r = await schoolReport(req);
+  res.type('application/pdf').attachment(report.fileName(r, 'pdf')).send(await report.toPdf(r));
 };

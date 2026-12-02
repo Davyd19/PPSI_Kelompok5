@@ -21,6 +21,9 @@ Form panjang menggunakan halaman penuh; form pendek modal dengan judul, isi, dan
 
 Bukti laporan diunduh melalui API Kesiswaan berizin, bukan URL berkas publik. CSV menggunakan filter yang sama dengan tabel. Tidak menampilkan berhasil sebelum respons penyimpanan diterima.
 
+
+Pengambilan data GET mencoba ulang maksimal dua kali (jeda 700 ms dan 1.500 ms) untuk gangguan jaringan, timeout, atau HTTP 502/503/504. Loading tetap berlangsung sampai berhasil atau percobaan habis; pembatalan navigasi menghentikan permintaan dan jeda retry. Kesalahan autentikasi/validasi dan operasi tulis tidak diulang otomatis.
+
 ## Pemeriksaan
 
 Tinjau lebar 1280 dan 390 px: sidebar/drawer, kartu, filter, tabel, menu aksi, modal, formulir panjang, fokus keyboard, keadaan gagal/kosong. Jalankan npm run lint dan npm run build setelah perubahan komponen. Jangan mengembalikan seluruh CSS lama dari stash karena dapat mengubah portal lain.
@@ -74,3 +77,7 @@ Informasi mengelola identitas dan pengaturan periode. Pembina menggunakan tabel/
 Tetap gunakan kartu, tabel dan dialog bersama. Layar sempit menumpuk pilihan tahun ajaran dan menggulir tabel secara lokal; tidak ada tombol presensi Admin.
 
 Agenda ekskul Admin menampilkan kolom Penanggung jawab secara baca-saja. Jika tidak ada tugas anggota yang berlaku, tampilkan Guru Pembina. Tidak menambahkan kontrol delegasi siswa pada web.
+
+## Pengelolaan keluarga dua arah
+
+Detail Orang Tua menyediakan Hubungkan Anak: pilih siswa yang sudah ada atau buat siswa/akun dan kelas awal opsional. Detail Siswa tetap menyediakan pilihan/membuat Orang Tua. Detail Kelas juga menyediakan Buat siswa baru dengan kelas awal terisi. Keberhasilan kembali memuat workspace asal; kegagalan mempertahankan isian dan tidak meninggalkan akun setengah jadi.

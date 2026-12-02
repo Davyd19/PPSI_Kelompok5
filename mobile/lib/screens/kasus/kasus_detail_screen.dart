@@ -234,6 +234,45 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
     ],
   );
 
+  Future<void> _linkReport() async {
+    try {
+      final rows = await widget.api.laporanTersedia(widget.kasusId);
+      if (!mounted) return;
+      if (rows.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Belum ada laporan terverifikasi yang dapat dihubungkan.',
+            ),
+          ),
+        );
+        return;
+      }
+      final selected = await showDialog<int>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: const Text('Hubungkan laporan siswa'),
+          children: [
+            for (final row in rows)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, row['id'] as int),
+                child: Text('#${row['id']} · ${row['uraian']}'),
+              ),
+          ],
+        ),
+      );
+      if (selected == null || !mounted) return;
+      await widget.api.hubungkanLaporan(widget.kasusId, selected);
+      if (mounted) await _reload();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
   // ━━━━━━━━━━━━━ GURU BK ACTIONS ━━━━━━━━━━━━━
 
   List<Widget> _guruBkActions(Kasus k) => [
@@ -244,6 +283,14 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (k.sumber == 'PENANGANAN' &&
+              k.status != StatusKasus.selesaiDitutup)
+            _actionButton(
+              'Hubungkan laporan pelanggaran',
+              Icons.link,
+              sectionBlue,
+              _linkReport,
+            ),
           // 1. Verifikasi (hanya jika status Menunggu Verifikasi)
           if (k.status == StatusKasus.menungguVerifikasi)
             _actionButton(

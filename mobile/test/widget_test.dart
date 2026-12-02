@@ -57,6 +57,19 @@ void main() {
           expect(body['kata_sandi'], 'Contoh123!');
           return jsonResponse({'data': tokens('session-refresh')});
         }
+        if (request.url.path.endsWith('/student/dashboard')) {
+          return jsonResponse({'data': <String, dynamic>{}});
+        }
+        if (request.url.path.endsWith('/student/notifications')) {
+          return jsonResponse({
+            'data': {'unread_count': 0, 'groups': [], 'filter_tabs': []},
+          });
+        }
+        if (request.url.path.endsWith('/student/ekskul-tugas')) {
+          return jsonResponse({
+            'data': {'pertemuan': [], 'pendaftaran': []},
+          });
+        }
         expect(request.url.path, endsWith('/student/badges'));
         expect(request.headers['Authorization'], 'Bearer access');
         return jsonResponse({
@@ -88,7 +101,8 @@ void main() {
     await press(tester, 'Masuk ke SIM Kesiswaan');
     expect(find.text('Beranda Siswa'), findsOneWidget);
     expect(storage.value, isNot(contains('Contoh123!')));
-    await tester.tap(find.text('Badge'));
+    await tester.ensureVisible(find.text('Koleksi Badge'));
+    await tester.tap(find.text('Koleksi Badge'));
     await tester.pumpAndSettle();
     expect(find.text('Rajin · Perunggu'), findsOneWidget);
     expect(find.text('3 / 5 · Progres sementara'), findsOneWidget);
@@ -254,6 +268,39 @@ void main() {
       expect(await api.restore(), isNull);
       expect((jsonDecode(storage.value!) as Map)['refresh'], isNull);
       api.close();
+    },
+  );
+
+  test(
+    'PATCH dikirim sebagai PATCH (buka/tutup pendaftaran Pembina)',
+    () async {
+      final methods = <String>[];
+      final storage = MemoryStorage()
+        ..value = jsonEncode({'refresh': 'old', 'logout': []});
+      final api = AuthApi(
+        storage: storage,
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/refresh')) {
+            return jsonResponse({'data': tokens('rotated')});
+          }
+          if (request.url.path.endsWith('/me')) {
+            return jsonResponse({'data': profile});
+          }
+          methods.add('${request.method} ${request.url.path}');
+          return jsonResponse({
+            'data': {'id': 7, 'status_pendaftaran': 'DITUTUP'},
+          });
+        }),
+      );
+      addTearDown(api.close);
+      await api.restore();
+      final saved = await api.pembinaSend(
+        '/kegiatan/7',
+        method: 'PATCH',
+        body: {'status_pendaftaran': 'DITUTUP'},
+      );
+      expect(methods, ['PATCH /api/v1/pembina/kegiatan/7']);
+      expect((saved as Map)['status_pendaftaran'], 'DITUTUP');
     },
   );
 

@@ -133,6 +133,14 @@ void main() {
             );
             return _json({'id': 1});
           }
+          if (request.url.path.endsWith('/pembina/kegiatan')) {
+            return _json({
+              'activities': [
+                {'id': 1, 'nama': 'Pramuka', 'tahun_ajaran': '2026/2027'},
+              ],
+              'sessions_today': [],
+            });
+          }
           return _json([]);
         }),
       );
@@ -147,6 +155,8 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(Tab, 'Pertemuan'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FloatingActionButton, 'Pertemuan'));
       await tester.pumpAndSettle();

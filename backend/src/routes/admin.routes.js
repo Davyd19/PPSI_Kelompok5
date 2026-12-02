@@ -14,6 +14,7 @@ router.get('/overview', workspace.overview);
 router.get('/:resource/:id/workspace', workspace.workspace);
 router.post('/workflows/student', workspace.student);
 router.post('/workflows/parent-link', workspace.parent);
+router.post('/workflows/child-link', workspace.child);
 router.post('/workflows/badge', workspace.badge);
 router.get('/metadata', admin.metadata);
 router.get('/summary', admin.summary);

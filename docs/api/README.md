@@ -23,3 +23,16 @@ Nama route rinci mengikuti berkas `backend/src/routes`. Jangan menganggap semua 
 `POST /api/v1/auth/keep-alive` memakai Bearer token sesi web yang masih berlaku. Respons `data.access_token` dan `data.expires_in` (1800 detik). Endpoint menolak sesi mobile (403) dan sesi kedaluwarsa/dicabut (401); tidak menerbitkan refresh token untuk web. Panggil hanya jika ada interaksi pengguna. Aktivitas web memperbarui sesi maksimal sekali per menit; setelah 30 menit diam web keluar. Token mobile tetap 900 detik.
 
 - [Delegasi tugas ekskul kepada anggota](EKSKUL_DELEGATION.md): migrasi, penugasan, rekomendasi dan presensi siswa terdelegasi.
+
+### Laporan Sekolah Kepala Sekolah
+
+Semua route memakai sesi web Kepala Sekolah serta query opsional `mulai` dan `sampai` (YYYY-MM-DD, maksimal 367 hari; bawaan 30 hari terakhir). Isi laporan hanya angka agregat tanpa nama siswa, NISN, atau isi konseling.
+
+- `GET /kepala-sekolah/laporan`: `data.judul`, `data.sekolah`, `data.periode` (`mulai`, `sampai`, `teks`), `data.dibuat`, dan `data.bagian` berupa daftar tabel `{ judul, kolom[], baris[][] }` untuk laporan lengkap (ringkasan utama, kehadiran per status, tren harian, laporan pelanggaran per status, pelanggaran per kategori, kasus per status, usia kasus aktif, ekstrakurikuler per kegiatan, prestasi per tingkat); terima juga query `bagian` seperti di bawah.
+- `GET /kepala-sekolah/laporan.pdf`, `GET /kepala-sekolah/laporan.xlsx`, `GET /kepala-sekolah/laporan.csv`: unduhan dengan isi tabel yang sama. Query `bagian` memilih isi sesuai halaman: `ringkasan` (Ringkasan Eksekutif), `kasus` (Kasus & Penanganan), `ekskul` (Ekstrakurikuler), atau `lengkap` (bawaan, halaman Laporan Sekolah); nilai lain ditolak 422. Nama berkas `<ringkasan-eksekutif|kasus-penanganan|ekstrakurikuler|laporan-sekolah>-<mulai>_<sampai>.<ext>`. CSV memberi awalan kutip tunggal pada nilai yang diawali `= + - @`.
+
+### Status pendaftaran ekskul oleh Pembina
+
+`PATCH /pembina/kegiatan/:id` (sesi mobile Pembina dengan penugasan aktif) menerima `status_pendaftaran` (`DIBUKA`/`DITUTUP`), `kapasitas` (1–1000, tidak boleh di bawah jumlah anggota aktif) dan `deskripsi`. Respons `data`: `id`, `status_pendaftaran`, `kapasitas`. `GET /pembina/kegiatan` menyertakan `pendaftaran_mulai` dan `pendaftaran_selesai`; rentang tanggal ini diatur Admin. Siswa hanya dapat mengajukan pendaftaran jika status DIBUKA dan tanggal berada dalam rentang (bila diisi). Kapasitas diperiksa saat guru menerima pendaftar; keputusan terima/tolak tetap oleh guru.
+
+- [Notifikasi dan pendampingan terintegrasi](NOTIFICATIONS.md)

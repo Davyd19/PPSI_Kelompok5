@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import Icon from '../../components/Icon';
@@ -15,9 +16,17 @@ const sectionInfo = {
   dashboard: ['Ringkasan Eksekutif', 'Gambaran kehadiran, kasus, dan kegiatan siswa pada periode terpilih.'],
   kasus: ['Kasus & Penanganan', 'Jumlah dan status penanganan. Isi konseling dan identitas siswa tidak ditampilkan.'],
   ekskul: ['Ekstrakurikuler', 'Keanggotaan, pertemuan, kehadiran, dan prestasi kegiatan tahun ajaran aktif.'],
-  laporan: ['Laporan Sekolah', 'Unduh ringkasan agregat untuk rapat atau arsip pimpinan.'],
+  laporan: ['Laporan Sekolah', 'Rekap angka agregat per bagian untuk rapat atau arsip pimpinan, siap diunduh sebagai PDF, Excel, atau CSV.'],
 };
-const endpoints = { dashboard: 'dashboard', laporan: 'dashboard', kasus: 'kasus', ekskul: 'ekskul' };
+const endpoints = { dashboard: 'dashboard', laporan: 'laporan', kasus: 'kasus', ekskul: 'ekskul' };
+// Unduhan berisi tabel halaman yang sedang dibuka; halaman Laporan Sekolah mengunduh semuanya.
+const exportScope = { dashboard: ['ringkasan', 'ringkasan-eksekutif'], kasus: ['kasus', 'kasus-penanganan'], ekskul: ['ekskul', 'ekstrakurikuler'], laporan: ['lengkap', 'laporan-sekolah'] };
+// Format unduhan laporan; isi tabelnya sama dengan yang tampil di halaman Laporan Sekolah.
+const formats = [
+  ['pdf', 'PDF', 'Siap cetak dan dibagikan'],
+  ['xlsx', 'Excel', 'Untuk diolah di spreadsheet'],
+  ['csv', 'CSV', 'Data mentah, dipisah koma'],
+];
 const palette = ['navy', 'teal', 'amber', 'green', 'heather', 'brick'];
 const paletteHex = { navy: '#26476f', teal: '#2b7c86', amber: '#b3842f', green: '#3f7f5f', heather: '#77679a', brick: '#b0584f' };
 const caseTone = { TERBUKA: 'brick', DALAM_PENANGANAN: 'amber', SELESAI: 'green', DITUTUP: 'navy' };
@@ -184,13 +193,81 @@ function Clubs({ data }) {
   </section>;
 }
 
+/**
+ * Tombol unduh dengan pilihan format (PDF, Excel, CSV).
+ * Menu dirender ke document.body agar tidak terpotong kotak judul (overflow tersembunyi) dan
+ * ditempatkan tepat di bawah tombol; tertutup saat klik di luar, tekan Esc, gulir, atau ubah ukuran.
+ */
+function DownloadMenu({ onDownload, disabled, primary = false, what }) {
+  const [anchor, setAnchor] = useState(null);
+  const button = useRef(null), menu = useRef(null);
+  const open = Boolean(anchor);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = () => setAnchor(null);
+    const onDown = event => { if (!button.current?.contains(event.target) && !menu.current?.contains(event.target)) close(); };
+    const onKey = event => { if (event.key === 'Escape') { close(); button.current?.focus(); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    menu.current?.querySelector('button')?.focus();
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [open]);
+  const toggle = () => {
+    if (open) return setAnchor(null);
+    const r = button.current.getBoundingClientRect();
+    // Rata kiri dengan tombol; bila tidak muat di layar, rata kanan.
+    const fitsLeft = r.left + 260 <= window.innerWidth - 8;
+    setAnchor(fitsLeft ? { top: r.bottom + 8, left: r.left } : { top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+  };
+  return <>
+    <button ref={button} type="button" className={primary ? 'ks-primary' : ''} disabled={disabled} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+      <Icon name="download" size={16}/> Unduh laporan <span className={`kp-caret ${open ? 'up' : ''}`} aria-hidden="true"/>
+    </button>
+    {open && createPortal(<ul ref={menu} className="kp-download-menu" role="menu" style={anchor} aria-label={`Unduh ${what}`}>
+      {what && <li role="presentation" className="kp-download-what">Unduh: {what}</li>}
+      {formats.map(([ext, name, hint]) => <li key={ext} role="none">
+        <button type="button" role="menuitem" onClick={() => { setAnchor(null); onDownload(ext); }}>
+          <span className={`kp-format kp-format-${ext}`}>{name}</span><span><b>{name}</b><small>{hint}</small></span>
+        </button>
+      </li>)}
+    </ul>, document.body)}
+  </>;
+}
+
+const reportCell = (value, column) => value == null || value === '' ? '–'
+  : column.includes('(%)') ? percent(value)
+  : typeof value === 'number' ? value.toLocaleString('id-ID')
+  : /^\d{4}-\d{2}-\d{2}$/.test(value) ? longDate(value) : value;
+// Tabel lebar (banyak kolom atau banyak baris) dibuat selebar halaman; sisanya dua kolom.
+const wideTable = b => b.kolom.length > 3 || b.baris.length > 8;
+
+function ReportTable({ section }) {
+  return <section className={`ks-panel ks-table-panel kp-report-table ${wideTable(section) ? 'kp-wide' : ''}`}>
+    <div className="ks-panel-heading"><div><h2>{section.judul}</h2></div><span className="ks-chip">{section.baris.length} baris</span></div>
+    {section.baris.length ? <TableFrame label={section.judul} className="ks-table-scroll"><table>
+      <thead><tr>{section.kolom.map((k, i) => <th key={k} scope="col" className={i ? 'sim-number' : ''}>{k}</th>)}</tr></thead>
+      <tbody>{section.baris.map((row, r) => <tr key={r}>{row.map((v, i) => i
+        ? <td key={i} className="sim-number">{reportCell(v, section.kolom[i])}</td>
+        : <td key={i}>{reportCell(v, section.kolom[i])}</td>)}</tr>)}</tbody>
+    </table></TableFrame> : <p className="ks-empty">Belum ada data pada periode ini.</p>}
+  </section>;
+}
+
 function Report({ data, onDownload }) {
-  const items = [['calendar', 'Kehadiran', 'Persentase hari ini dan jumlah per status kehadiran.'], ['shield', 'Pelanggaran & kasus', 'Laporan terverifikasi per kategori serta kasus aktif dan selesai.'],
-    ['activity', 'Ekstrakurikuler', 'Siswa unik, persentase partisipasi, dan anggota per kegiatan.'], ['badge', 'Prestasi', 'Jumlah prestasi dan sebarannya per tingkat.']];
-  return <Panel title="Isi ringkasan eksekutif" note={`${longDate(data.periode.mulai)} – ${longDate(data.periode.sampai)} · hanya angka agregat, tanpa data pribadi`}
-    aside={<button className="ks-primary" onClick={onDownload}><Icon name="download" size={16}/> Unduh CSV</button>}>
-    <ul className="kp-report">{items.map(([icon, t, d], i) => <li key={t} className={`c-${palette[i]}`}><i><Icon name={icon} size={18}/></i><div><b>{t}</b><span>{d}</span></div></li>)}</ul>
-  </Panel>;
+  return <>
+    <section className="ks-panel kp-report-head">
+      <div><h2>{data.judul}</h2><p>{data.sekolah} · {data.periode.teks} · hanya angka agregat, tanpa data pribadi</p></div>
+      <DownloadMenu onDownload={onDownload} primary what="Laporan lengkap"/>
+    </section>
+    <div className="kp-report-grid">{data.bagian.map(b => <ReportTable key={b.judul} section={b}/>)}</div>
+  </>;
 }
 
 export default function KepalaSekolahPage({ profile, onLogout }) {
@@ -202,14 +279,16 @@ export default function KepalaSekolahPage({ profile, onLogout }) {
   const { loading, error, data, retry } = useData(`${base}/${endpoints[section] ?? 'dashboard'}${query}`);
   const invalid = range.mulai > range.sampai;
   const preset = [7, 30, 90].find(d => { const r = rangeOf(d); return r.mulai === range.mulai && r.sampai === range.sampai; });
-  const download = useCallback(async () => {
+  const download = useCallback(async (ext = 'pdf') => {
     setNotice('');
     try {
-      const blob = await apiRequest(`${base}/laporan.csv${query}`, { responseType: 'blob' });
+      const [scope, slug] = exportScope[section] ?? exportScope.laporan;
+      const blob = await apiRequest(`${base}/laporan.${ext}${query}&bagian=${scope}`, { responseType: 'blob' });
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = `ringkasan-eksekutif-${range.mulai}_${range.sampai}.csv`; a.click(); URL.revokeObjectURL(url);
+      a.href = url; a.download = `${slug}-${range.mulai}_${range.sampai}.${ext}`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) { setNotice(e.message); }
-  }, [query, range]);
+  }, [query, range, section]);
   useEffect(() => {
     const previous = document.title;
     document.title = 'Kepala Sekolah · SIM Kesiswaan';
@@ -227,7 +306,7 @@ export default function KepalaSekolahPage({ profile, onLogout }) {
             <button key={d} className={preset === d ? 'on' : ''} aria-pressed={preset === d} onClick={() => setRange(rangeOf(d))}>{d} hari</button>)}</div>
           <label className="ks-field">Dari<input type="date" value={range.mulai} max={range.sampai} onChange={e => setRange(r => ({ ...r, mulai: e.target.value }))}/></label>
           <label className="ks-field">Sampai<input type="date" value={range.sampai} min={range.mulai} onChange={e => setRange(r => ({ ...r, sampai: e.target.value }))}/></label>
-          {section !== 'laporan' && <button onClick={download} disabled={invalid}><Icon name="download" size={16}/> Unduh CSV</button>}
+          {section !== 'laporan' && <DownloadMenu onDownload={download} disabled={invalid} what={sectionInfo[section][0]}/>}
         </div>
       </div>
       {notice && <p className="ks-error" role="alert">{notice}</p>}

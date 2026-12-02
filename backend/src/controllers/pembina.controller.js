@@ -58,7 +58,7 @@ exports.activities = async (req, res) => {
   const periods = await assignedPeriods(req.user.id);
   if (!periods.length) return send(res, { activities: [], sessions_today: [] });
   const activities = await select(`SELECT p.id, e.id AS id_ekskul, e.nama, e.deskripsi, t.nama AS tahun_ajaran,
-      p.kapasitas, p.status_pendaftaran, p.status_kegiatan,
+      p.kapasitas, p.status_pendaftaran, p.status_kegiatan, p.pendaftaran_mulai, p.pendaftaran_selesai,
       (SELECT COUNT(*) FROM keanggotaan_ekstrakurikuler k JOIN masa_keanggotaan m ON m.id_keanggotaan_ekstrakurikuler=k.id
         WHERE k.id_periode_ekstrakurikuler=p.id AND m.tanggal_selesai IS NULL) AS anggota_aktif,
       (SELECT COUNT(*) FROM pendaftaran_ekstrakurikuler d WHERE d.id_periode_ekstrakurikuler=p.id
@@ -78,6 +78,7 @@ exports.updateActivity = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const body = req.body || {};
   const patchEkskul = {}, patchPeriode = {};
+  if (body.nama !== undefined) patchEkskul.nama = string(body.nama, 'Nama ekskul', 191);
   if (body.deskripsi !== undefined) patchEkskul.deskripsi = string(body.deskripsi, 'Deskripsi', 10000, true);
   if (body.kapasitas !== undefined) {
     if (!Number.isInteger(body.kapasitas) || body.kapasitas < 1 || body.kapasitas > 1000) throw invalid('Kapasitas tidak valid.');
@@ -97,6 +98,7 @@ exports.updateActivity = async (req, res) => {
         WHERE k.id_periode_ekstrakurikuler=:periodId AND m.tanggal_selesai IS NULL`, { periodId });
       if (patchPeriode.kapasitas < Number(n)) throw conflict('Kapasitas lebih kecil dari jumlah anggota aktif.');
     }
+    if (patchEkskul.nama && await models.ekskul.findOne({where:{nama:patchEkskul.nama,id:{[Op.ne]:club.id}},transaction:t})) throw conflict('Nama ekstrakurikuler sudah digunakan.');
     if (Object.keys(patchEkskul).length) {
       const before = club.toJSON();
       await club.update(patchEkskul, { transaction: t });
@@ -107,7 +109,8 @@ exports.updateActivity = async (req, res) => {
       await period.update(patchPeriode, { transaction: t });
       await audit(req, 'periode_ekskul', period.id, before, period.toJSON(), 'UBAH_PERIODE_EKSKUL', t);
     }
-    return { id: period.id };
+    // Status terbaru dikirim balik agar aplikasi langsung menampilkan hasil buka/tutup pendaftaran.
+    return { id: period.id, status_pendaftaran: period.status_pendaftaran, kapasitas: period.kapasitas };
   });
   send(res, saved);
 };
@@ -142,7 +145,10 @@ exports.decideRegistration = async (req, res) => {
       let member = await models.anggota.findOne({ where: { id_siswa: reg.id_siswa, id_periode_ekstrakurikuler: period.id }, transaction: t, lock: t.LOCK.UPDATE });
       if (!member) member = await models.anggota.create({ id_siswa: reg.id_siswa, id_periode_ekstrakurikuler: period.id }, { transaction: t });
       const open = await models.masa.count({ where: { id_keanggotaan_ekstrakurikuler: member.id, tanggal_selesai: null }, transaction: t });
-      if (!open) await models.masa.create({ id_keanggotaan_ekstrakurikuler: member.id, tanggal_mulai: today() }, { transaction: t });
+      if (!open) {
+        if (await models.masa.count({where:{id_keanggotaan_ekstrakurikuler:member.id,tanggal_mulai:today()},transaction:t})) throw conflict('Masa keanggotaan pada tanggal ini sudah tercatat. Penerimaan masa baru dapat dilakukan mulai hari berikutnya.');
+        await models.masa.create({ id_keanggotaan_ekstrakurikuler: member.id, tanggal_mulai: today() }, { transaction: t });
+      }
     }
     const before = reg.toJSON();
     await reg.update({ status_keputusan: decision === 'TERIMA' ? 'DITERIMA' : 'DITOLAK', id_guru_pemeriksa: req.user.id,

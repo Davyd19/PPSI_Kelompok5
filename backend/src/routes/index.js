@@ -27,7 +27,6 @@ router.use('/guru-bk', require('./pendampingan.routes')('GURU_BK'));
 router.use('/wali-kelas', require('./pendampingan.routes')('WALI_KELAS'));
 router.use('/guru', require('./guru.routes'));
 router.use('/kesiswaan', require('./kesiswaan.routes'));
-router.use('/siswa', require('./siswa-ekskul.routes'));
 router.use('/pembina', require('./pembina.routes'));
 router.use('/kepala-sekolah', require('./kepsek.routes'));
 router.use('/admin', require('./admin.routes'));

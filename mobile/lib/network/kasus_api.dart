@@ -18,6 +18,28 @@ class KasusApi {
   final AuthApi _api;
   final String role;
 
+  Future<List<Map<String, dynamic>>> siswa({String query = ''}) async =>
+      (await _send('/guru-bk/siswa?q=${Uri.encodeComponent(query)}') as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
+  Future<Map<String, dynamic>> bukaPenanganan(
+    Map<String, dynamic> body,
+  ) async => Map<String, dynamic>.from(
+    await _send('/guru-bk/kasus', body: body) as Map,
+  );
+  Future<List<Map<String, dynamic>>> laporanTersedia(int id) async =>
+      (await forHandling()._send('/guru-bk/kasus/$id/laporan-tersedia') as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
+  Future<void> hubungkanLaporan(int handlingId, int reportId) async {
+    await forHandling()._send(
+      '/guru-bk/kasus/$handlingId/laporan',
+      body: {'id_laporan': reportId},
+    );
+  }
+
+  KasusApi forHandling() => KasusApi(_api, role: role, sumber: 'PENANGANAN');
+
   // ─── Daftar & Detail Kasus ───
 
   /// Ambil daftar kasus dari backend.
@@ -72,10 +94,12 @@ class KasusApi {
     required String bentukKegiatan,
     required DateTime jadwal,
     required String rencanaTindakLanjut,
+    bool dibagikanKeOrangTua = false,
   }) async {
     await _send(
       '/guru-bk/kasus/$idKasus/rencana-konseling',
       body: {
+        'dibagikan_ke_orang_tua': dibagikanKeOrangTua,
         'tujuan': tujuan,
         'bentuk_kegiatan': bentukKegiatan,
         'jadwal': jadwal.toUtc().toIso8601String(),

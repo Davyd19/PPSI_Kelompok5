@@ -59,7 +59,7 @@ async function context(req, transaction, lock = false) {
   await mayReadStudent(req, (handling || report).id_siswa, transaction);
   return { report, handling };
 }
-const closed = ctx => ctx.handling ? ['SELESAI', 'DITUTUP', 'NONAKTIF'].includes(ctx.handling.status) : ctx.report.status_verifikasi === 'DITOLAK' || ctx.report.status_tindak_lanjut === 'SELESAI';
+const closed = ctx => ctx.handling ? ['SELESAI', 'DITUTUP', 'SELESAI_DITUTUP', 'NONAKTIF'].includes(ctx.handling.status) : ctx.report.status_verifikasi === 'DITOLAK' || ctx.report.status_tindak_lanjut === 'SELESAI';
 function writable(ctx) {
   if (closed(ctx)) throw conflict('Penanganan atau laporan sudah selesai.');
   if (ctx.report && ctx.report.status_verifikasi !== 'TERVERIFIKASI') throw conflict('Laporan harus diverifikasi sebelum ditindaklanjuti.');
@@ -151,7 +151,8 @@ exports.verify = async (req, res) => {
 };
 exports.savePlan = async (req, res) => {
   const body = req.body || {};
-  const values = { tujuan: text(body.tujuan, 'Tujuan'), bentuk_kegiatan: text(body.bentuk_kegiatan, 'Bentuk kegiatan', 191), jadwal: instant(body.jadwal, 'Jadwal'), rencana_tindak_lanjut: text(body.rencana_tindak_lanjut, 'Rencana tindak lanjut', 10000, true) };
+  if (body.dibagikan_ke_orang_tua !== undefined && typeof body.dibagikan_ke_orang_tua !== 'boolean') throw invalid('Pilihan berbagi jadwal tidak valid.');
+  const values = { tujuan: text(body.tujuan, 'Tujuan'), bentuk_kegiatan: text(body.bentuk_kegiatan, 'Bentuk kegiatan', 191), jadwal: instant(body.jadwal, 'Jadwal'), rencana_tindak_lanjut: text(body.rencana_tindak_lanjut, 'Rencana tindak lanjut', 10000, true), ...(body.dibagikan_ke_orang_tua !== undefined ? { dibagikan_ke_orang_tua: body.dibagikan_ke_orang_tua } : {}) };
   await sequelize.transaction(async t => {
     const ctx = await context(req, t, true); writable(ctx);
     await ensureHandling(req, ctx, t);
@@ -160,7 +161,7 @@ exports.savePlan = async (req, res) => {
     if (row) await row.update(values, { transaction: t });
     else row = await models.rencana.create({ ...values, id_penanganan_siswa: ctx.handling.id, id_guru_penyusun: req.user.id, status: 'DIRENCANAKAN' }, { transaction: t });
     await audit(req, 'rencana', row.id, before, row.toJSON(), before ? 'UBAH_RENCANA' : 'TAMBAH_RENCANA', t);
-    await history(req, ctx, { jenis: 'RENCANA_KONSELING', id_rencana_konseling: row.id, isi_internal: 'Rencana konseling disimpan.', ringkasan_diizinkan: 'Jadwal pendampingan telah disusun.' }, t);
+    await history(req, ctx, { jenis: 'RENCANA_KONSELING', id_rencana_konseling: row.id, isi_internal: 'Rencana konseling disimpan.', ringkasan_diizinkan: row.dibagikan_ke_orang_tua ? 'Jadwal pendampingan: ' + new Date(row.jadwal).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB. Silakan berkoordinasi dengan Guru BK.' : null }, t);
   });
   res.json({ data: { tersimpan: true } });
 };
@@ -227,4 +228,41 @@ exports.record = action => async (req, res) => {
     return row;
   });
   res.json({ data: { tersimpan: true } });
+};
+
+exports.students = async (req,res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0,100) : '';
+  const students = await models.siswa.findAll({ where:{ status_siswa:'AKTIF', ...(q ? { [Op.or]:[{nama:{[Op.like]:'%'+q+'%'}},{nisn:{[Op.like]:'%'+q+'%'}}] } : {}) }, attributes:['id','nama','nisn'],limit:50,order:[['nama','ASC']] });
+  res.json({data:students});
+};
+exports.openHandling = async (req,res) => {
+  const body=req.body||{};
+  const studentId=id(body.id_siswa), reason=text(body.alasan_pembukaan,'Alasan pembukaan',191);
+  if (!['KONSELING','RUJUKAN_WALI_KELAS','LAINNYA'].includes(body.sumber_pengajuan)) throw invalid('Sumber pengajuan tidak valid.');
+  const row=await sequelize.transaction(async t=>{
+    const student=await models.siswa.findByPk(studentId,{transaction:t,lock:t.LOCK.UPDATE});
+    if (!student || student.status_siswa!=='AKTIF') throw invalid('Siswa aktif tidak ditemukan.');
+    const handling=await models.penanganan.create({id_siswa:studentId,id_guru_bk_penanggung_jawab:req.user.id,tanggal_dibuka:today(),sumber_pengajuan:body.sumber_pengajuan,alasan_pembukaan:reason,status:'TERBUKA'},{transaction:t});
+    await audit(req,'penanganan',handling.id,null,handling.toJSON(),'BUKA_PENANGANAN',t);
+    return handling;
+  });
+  res.status(201).json({data:{id:row.id,sumber:'PENANGANAN'}});
+};
+exports.linkReport = async (req,res) => {
+  if (source(req)!=='PENANGANAN') throw invalid('Buka detail penanganan untuk menautkan laporan.');
+  await sequelize.transaction(async t=>{
+    const ctx=await context(req,t,true);writable(ctx);
+    const report=await models.laporan.findByPk(id(req.body.id_laporan),{transaction:t,lock:t.LOCK.UPDATE});
+    if (!report || report.id_siswa!==ctx.handling.id_siswa || report.status_verifikasi!=='TERVERIFIKASI' || report.status_tindak_lanjut==='SELESAI') throw invalid('Pilih laporan terverifikasi milik siswa yang sama.');
+    if(report.id_penanganan_siswa) throw conflict('Laporan sudah terhubung dengan penanganan.');
+    const before=report.toJSON();await report.update({id_penanganan_siswa:ctx.handling.id,status_tindak_lanjut:'DALAM_PENANGANAN'},{transaction:t});
+    await audit(req,'laporan',report.id,before,report.toJSON(),'HUBUNGKAN_PENANGANAN',t);
+  });
+  res.json({data:{tersimpan:true}});
+};
+
+exports.availableReports = async (req,res) => {
+  const ctx=await context(req);if(!ctx.handling) throw invalid('Buka penanganan terlebih dahulu.');
+  const rows=await models.laporan.findAll({where:{id_siswa:ctx.handling.id_siswa,id_penanganan_siswa:null,status_verifikasi:'TERVERIFIKASI',status_tindak_lanjut:{[Op.ne]:'SELESAI'}},attributes:['id','waktu_kejadian','uraian'],order:[['id','DESC']],limit:100});
+  res.json({data:rows});
 };

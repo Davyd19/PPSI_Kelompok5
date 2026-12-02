@@ -1,8 +1,22 @@
 'use strict';
 const { Op } = require('sequelize');
-const { models } = require('../../models');
+const { models, sequelize } = require('../../models');
+const audit = require('../../utils/audit');
+const { today } = require('../auth.controller');
+const activeMasa = () => ({ tanggal_mulai:{[Op.lte]:today()}, [Op.or]:[{tanggal_selesai:null},{tanggal_selesai:{[Op.gt]:today()}},{tanggal_selesai:today(),alasan_berakhir:null}] });
+async function activeMember(member, transaction) { return member && await models.masa.count({where:{id_keanggotaan_ekstrakurikuler:member.id,...activeMasa()},transaction})>0; }
+const validId = value => { if(!/^[1-9]\d*$/.test(String(value))||!Number.isSafeInteger(Number(value)))throw fail(422,'VALIDATION_ERROR','ID ekstrakurikuler tidak valid.');return Number(value); };
 const fail = require('../../utils/api-error');
 const { ensureStudent } = require('./helpers');
+// Nilai status di database adalah DIBUKA/DITUTUP (sama dengan Admin dan Pembina).
+// Rentang pendaftaran dari Admin (datetime) ikut berlaku bila diisi.
+function registrationState(period, now = new Date()) {
+  if (!['AKTIF','BERJALAN'].includes(period.status_kegiatan) || (period.ekstrakurikuler && period.ekstrakurikuler.status !== 'AKTIF') || period.status_pendaftaran !== 'DIBUKA') return 'closed';
+  const start = period.pendaftaran_mulai ? new Date(period.pendaftaran_mulai) : null;
+  const end = period.pendaftaran_selesai ? new Date(period.pendaftaran_selesai) : null;
+  if ((start && now < start) || (end && now > end)) return 'outside';
+  return 'open';
+}
 
 exports.extracurriculars = async (req, res) => {
   ensureStudent(req);
@@ -20,7 +34,8 @@ exports.extracurriculars = async (req, res) => {
   }
 
   const memberships = await models.anggota.findAll({ where: { id_siswa: req.user.id } });
-  const memberPeriodIds = new Set(memberships.map((m) => m.id_periode_ekstrakurikuler));
+  const activeMemberships=(await Promise.all(memberships.map(async m=>await activeMember(m)?m:null))).filter(Boolean);
+  const memberPeriodIds = new Set(activeMemberships.map(m=>m.id_periode_ekstrakurikuler));
 
   const pendingRegs = await models.pendaftaran.findAll({
     where: { id_siswa: req.user.id, status_keputusan: 'MENUNGGU' },
@@ -28,7 +43,7 @@ exports.extracurriculars = async (req, res) => {
   const pendingPeriodIds = new Set(pendingRegs.map((r) => r.id_periode_ekstrakurikuler));
 
   const coaches = await models.pembina.findAll({
-    where: { id_periode_ekstrakurikuler: { [Op.in]: periods.map((p) => p.id) }, tanggal_selesai: null },
+    where: { id_periode_ekstrakurikuler: { [Op.in]: periods.map((p) => p.id) }, tanggal_mulai:{[Op.lte]:today()},[Op.or]:[{tanggal_selesai:null},{tanggal_selesai:{[Op.gte]:today()}}] },
     include: [{ model: models.guru, as: 'guru', required: false }],
   });
   const coachByPeriod = {};
@@ -81,7 +96,7 @@ exports.extracurriculars = async (req, res) => {
       tag,
       remaining_seats: remaining,
       capacity: p.kapasitas ?? null,
-      registration_open: p.status_pendaftaran === 'BUKA',
+      registration_open: registrationState(p) === 'open',
       category_color: categoryColors[ekskul.status] ?? '#64748B',
     };
   });
@@ -102,7 +117,7 @@ exports.extracurriculars = async (req, res) => {
 
 exports.extracurricularDetail = async (req, res) => {
   ensureStudent(req);
-  const periodeId = parseInt(req.params.id, 10);
+  const periodeId = validId(req.params.id);
 
   const period = await models.periode_ekskul.findByPk(periodeId, {
     include: [{ model: models.ekskul, as: 'ekstrakurikuler', required: true }],
@@ -110,10 +125,12 @@ exports.extracurricularDetail = async (req, res) => {
   if (!period) throw fail(404, 'NOT_FOUND', 'Ekstrakurikuler tidak ditemukan.');
 
   const ekskul = period.ekstrakurikuler;
-  const memberships = await models.anggota.count({ where: { id_periode_ekstrakurikuler: periodeId } });
+  const allMembers=await models.anggota.findAll({where:{id_periode_ekstrakurikuler:periodeId}});
+  const memberships=(await Promise.all(allMembers.map(m=>activeMember(m)))).filter(Boolean).length;
   const myMembership = await models.anggota.findOne({
     where: { id_siswa: req.user.id, id_periode_ekstrakurikuler: periodeId },
   });
+  const isActive = !!(await activeMember(myMembership));
   const myPending = await models.pendaftaran.findOne({
     where: { id_siswa: req.user.id, id_periode_ekstrakurikuler: periodeId, status_keputusan: 'MENUNGGU' },
   });
@@ -124,11 +141,11 @@ exports.extracurricularDetail = async (req, res) => {
   });
 
   const remaining = period.kapasitas != null ? Math.max(0, period.kapasitas - memberships) : null;
-  const regStatus = myMembership
+  const regStatus = isActive
     ? 'Sudah Terdaftar'
     : myPending
       ? 'Menunggu Persetujuan'
-      : period.status_pendaftaran === 'BUKA'
+      : registrationState(period) === 'open'
         ? 'Pendaftaran Terbuka'
         : 'Pendaftaran Tutup';
 
@@ -150,11 +167,11 @@ exports.extracurricularDetail = async (req, res) => {
       schedule_place: { days_time: null, location: null },
       requirements: [
         'Siswa/i aktif SMAN 12 Padang.',
-        'Komitmen presensi minimal 80% per semester.',
+        'Mengikuti agenda pertemuan yang ditetapkan pembina.',
       ],
       remaining_quota: remaining,
       registration_status: regStatus,
-      is_registered: !!myMembership,
+      is_registered: isActive,
       is_pending: !!myPending,
     },
   });
@@ -162,30 +179,21 @@ exports.extracurricularDetail = async (req, res) => {
 
 exports.registerExtracurricular = async (req, res) => {
   ensureStudent(req);
-  const periodeId = parseInt(req.params.id, 10);
+  const periodeId = validId(req.params.id);
 
-  const period = await models.periode_ekskul.findByPk(periodeId);
-  if (!period) throw fail(404, 'NOT_FOUND', 'Ekstrakurikuler tidak ditemukan.');
-
-  if (period.status_pendaftaran !== 'BUKA') {
-    throw fail(422, 'REG_CLOSED', 'Pendaftaran ekstrakurikuler ini saat ini tidak dibuka.');
-  }
-
-  const existing = await models.anggota.findOne({
-    where: { id_siswa: req.user.id, id_periode_ekstrakurikuler: periodeId },
-  });
-  if (existing) throw fail(409, 'ALREADY_ENROLLED', 'Anda sudah terdaftar di ekstrakurikuler ini.');
-
-  const pending = await models.pendaftaran.findOne({
-    where: { id_siswa: req.user.id, id_periode_ekstrakurikuler: periodeId, status_keputusan: 'MENUNGGU' },
-  });
-  if (pending) throw fail(409, 'ALREADY_PENDING', 'Pengajuan Anda sedang menunggu persetujuan.');
-
-  await models.pendaftaran.create({
-    id_siswa: req.user.id,
-    id_periode_ekstrakurikuler: periodeId,
-    tanggal_daftar: new Date(),
-    status_keputusan: 'MENUNGGU',
+  await sequelize.transaction(async t=>{
+    const period=await models.periode_ekskul.findByPk(periodeId,{transaction:t,lock:t.LOCK.UPDATE});
+    if(!period)throw fail(404,'NOT_FOUND','Ekstrakurikuler tidak ditemukan.');
+    const club=await models.ekskul.findByPk(period.id_ekstrakurikuler,{transaction:t});
+    if(!club||club.status!=='AKTIF')throw fail(422,'REG_CLOSED','Ekstrakurikuler tidak aktif.');
+    const state=registrationState(period);
+    if(state!=='open')throw fail(422,'REG_CLOSED',state==='outside'?'Hari ini di luar masa pendaftaran.':'Pendaftaran ekstrakurikuler tidak dibuka.');
+    const existing=await models.anggota.findOne({where:{id_siswa:req.user.id,id_periode_ekstrakurikuler:periodeId},transaction:t});
+    if(await activeMember(existing,t))throw fail(409,'ALREADY_ENROLLED','Anda masih menjadi anggota aktif.');
+    const pending=await models.pendaftaran.findOne({where:{id_siswa:req.user.id,id_periode_ekstrakurikuler:periodeId,status_keputusan:'MENUNGGU'},transaction:t,lock:t.LOCK.UPDATE});
+    if(pending)throw fail(409,'ALREADY_PENDING','Pengajuan Anda sedang menunggu persetujuan.');
+    const row=await models.pendaftaran.create({id_siswa:req.user.id,id_periode_ekstrakurikuler:periodeId,tanggal_daftar:new Date(),status_keputusan:'MENUNGGU'},{transaction:t});
+    await audit(req,'pendaftaran',row.id,null,row.toJSON(),'DAFTAR_EKSKUL',t);
   });
 
   res.set('Cache-Control', 'no-store').json({

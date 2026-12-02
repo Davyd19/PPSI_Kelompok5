@@ -9,11 +9,13 @@ class ParentCounselingScreen extends StatefulWidget {
     super.key,
     this.api,
     this.childId,
+    this.initialCaseId,
     this.onBack,
   });
 
   final AuthApi? api;
   final int? childId;
+  final int? initialCaseId;
   final VoidCallback? onBack;
 
   @override
@@ -22,6 +24,7 @@ class ParentCounselingScreen extends StatefulWidget {
 
 class _ParentCounselingScreenState extends State<ParentCounselingScreen> {
   bool _loading = true;
+  bool _openedInitial = false;
   String? _error;
   Map<String, dynamic>? _data;
 
@@ -321,6 +324,16 @@ class _ParentCounselingScreenState extends State<ParentCounselingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_loading &&
+        _error == null &&
+        !_openedInitial &&
+        widget.initialCaseId != null) {
+      _openedInitial = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCaseDetail({'id': widget.initialCaseId});
+      });
+    }
+
     final child = _data?['child'] as Map<String, dynamic>?;
     final items =
         (_data?['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];

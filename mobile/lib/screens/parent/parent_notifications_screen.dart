@@ -1,3 +1,4 @@
+import '../../widgets/notification_target.dart';
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 import '../../network/auth_api.dart';
@@ -23,8 +24,11 @@ class ParentNotificationsScreen extends StatefulWidget {
 
 class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
   bool _loading = true;
+  int _loadSequence = 0;
   String? _error;
   String _activeFilter = 'all';
+  int? _childId;
+  bool _marking = false;
   String _query = '';
 
   /// Notifikasi tampil bila cocok dengan tab aktif dan kata pencarian
@@ -43,20 +47,20 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
   @override
   void initState() {
     super.initState();
+    _childId = widget.childId;
     _loadNotifications();
   }
 
   Future<void> _loadNotifications() async {
+    final ticket = ++_loadSequence;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       if (widget.api != null) {
-        final res = await widget.api!.parentNotifications(
-          childId: widget.childId,
-        );
-        if (mounted) {
+        final res = await widget.api!.parentNotifications(childId: _childId);
+        if (mounted && ticket == _loadSequence) {
           final tabs = (res['filter_tabs'] as List?) ?? [];
           final keys = tabs.map((t) => t['key']?.toString()).toSet();
           setState(() {
@@ -65,7 +69,7 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
           });
         }
       } else {
-        if (mounted) {
+        if (mounted && ticket == _loadSequence) {
           setState(() {
             _data = {
               'unread_count': 0,
@@ -78,21 +82,23 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && ticket == _loadSequence) {
         setState(() {
           _error = e.toString();
           _data = null;
         });
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && ticket == _loadSequence) setState(() => _loading = false);
     }
   }
 
   Future<void> _markAllRead() async {
+    if (_marking) return;
+    setState(() => _marking = true);
     try {
       if (widget.api != null) {
-        await widget.api!.parentMarkNotificationsRead();
+        await widget.api!.parentMarkNotificationsRead(childId: _childId);
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -106,6 +112,8 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
           context,
         ).showSnackBar(SnackBar(content: Text('Gagal menandai dibaca: $e')));
       }
+    } finally {
+      if (mounted) setState(() => _marking = false);
     }
   }
 
@@ -172,6 +180,34 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                     children: [
+                      if (widget.childId == null &&
+                          ((_data?['children'] as List?) ?? []).isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: DropdownButtonFormField<int>(
+                            initialValue: _childId,
+                            decoration: const InputDecoration(
+                              labelText: 'Informasi anak',
+                            ),
+                            items: [
+                              const DropdownMenuItem<int>(
+                                value: null,
+                                child: Text('Semua anak'),
+                              ),
+                              for (final child in (_data!['children'] as List))
+                                DropdownMenuItem<int>(
+                                  value: (child['id'] as num).toInt(),
+                                  child: Text(child['name'].toString()),
+                                ),
+                            ],
+                            onChanged: _loading
+                                ? null
+                                : (value) {
+                                    setState(() => _childId = value);
+                                    _loadNotifications();
+                                  },
+                          ),
+                        ),
                       // Pencarian selalu di paling atas halaman.
                       SchoolSearchField(
                         hint: 'Cari notifikasi atau nama anak',
@@ -204,7 +240,7 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
                             ],
                           ),
                           InkWell(
-                            onTap: _markAllRead,
+                            onTap: _marking ? null : _markAllRead,
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -548,6 +584,11 @@ class _ParentNotificationDetailScreenState
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   children: [
+                    NotificationTarget(
+                      api: widget.api,
+                      target: _data?['target'],
+                      parent: true,
+                    ),
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(

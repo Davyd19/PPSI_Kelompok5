@@ -137,6 +137,7 @@ class RencanaKonseling {
     required this.bentukKegiatan,
     required this.jadwal,
     required this.rencanaTindakLanjut,
+    this.dibagikanKeOrangTua = false,
   });
 
   factory RencanaKonseling.fromJson(Map<String, dynamic> json) =>
@@ -149,6 +150,7 @@ class RencanaKonseling {
             DateTime.tryParse(json['jadwal'] as String? ?? '')?.toLocal() ??
             DateTime.now(),
         rencanaTindakLanjut: json['rencana_tindak_lanjut'] as String? ?? '',
+        dibagikanKeOrangTua: json['dibagikan_ke_orang_tua'] == true,
       );
 
   final int id;
@@ -157,4 +159,5 @@ class RencanaKonseling {
   final String bentukKegiatan;
   final DateTime jadwal;
   final String rencanaTindakLanjut;
+  final bool dibagikanKeOrangTua;
 }
