@@ -15,6 +15,7 @@ const attendanceStatusColors = {
   'SAKIT': Color(0xFF6A4BB2),
   'ALFA': Color(0xFFC62828),
   'PENGECUALIAN_SAH': Color(0xFF546E7A),
+  'TIDAK_SALAT': Color(0xFFC62828),
   'BELUM_DIISI': muted,
 };
 

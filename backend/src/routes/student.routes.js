@@ -9,6 +9,8 @@ router.use(authenticate);
 // Student Dashboard data
 router.get('/dashboard', student.dashboard);
 
+router.get('/attendance/zuhur', student.zuhurToday);
+router.post('/attendance/zuhur/:id/berhalangan', student.declareExcused);
 // Attendance routes
 router.post('/attendance/scan', student.scanAttendance);
 router.get('/attendance/history', student.attendanceHistory);

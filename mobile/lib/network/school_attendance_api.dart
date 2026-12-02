@@ -6,7 +6,8 @@ const manualAttendanceStatuses = {
   'IZIN': 'Izin',
   'SAKIT': 'Sakit',
   'ALFA': 'Alfa',
-  'PENGECUALIAN_SAH': 'Pengecualian Sah',
+  'PENGECUALIAN_SAH': 'Berhalangan',
+  'TIDAK_SALAT': 'Tidak Salat',
 };
 
 /// Pilihan dropdown pada tabel input manual per kelas.

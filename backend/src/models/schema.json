@@ -146,6 +146,34 @@
           "AKTIF",
           "NONAKTIF"
         ]
+      },
+      {
+        "name": "jenis_kelamin",
+        "label": "Jenis kelamin",
+        "type": "string",
+        "logicalType": "Teks",
+        "nullable": true,
+        "options": [
+          "L",
+          "P"
+        ]
+      },
+      {
+        "name": "agama",
+        "label": "Agama",
+        "type": "string",
+        "logicalType": "Teks",
+        "nullable": true,
+        "options": [
+          "ISLAM",
+          "KRISTEN",
+          "KATOLIK",
+          "HINDU",
+          "BUDDHA",
+          "KHONGHUCU",
+          "KEPERCAYAAN",
+          "LAINNYA"
+        ]
       }
     ],
     "unique": [
@@ -657,6 +685,19 @@
         "nullable": true,
         "logicalType": "Waktu",
         "type": "datetime"
+      },
+      {
+        "name": "aturan_zuhur_baru",
+        "label": "Aturan Zuhur baru",
+        "type": "boolean",
+        "nullable": false,
+        "defaultValue": false
+      },
+      {
+        "name": "zuhur_finalisasi_pada",
+        "label": "Finalisasi Zuhur",
+        "type": "datetime",
+        "nullable": true
       }
     ],
     "unique": [
@@ -707,7 +748,8 @@
           "IZIN",
           "SAKIT",
           "ALFA",
-          "PENGECUALIAN_SAH"
+          "PENGECUALIAN_SAH",
+          "TIDAK_SALAT"
         ]
       },
       {
@@ -2514,5 +2556,32 @@
       }
     ],
     "unique": []
+  },
+  "peserta_zuhur": {
+    "name": "PesertaSesiZuhur",
+    "table": "peserta_sesi_zuhur",
+    "label": "Peserta sesi Zuhur",
+    "fields": [
+      {
+        "name": "id_sesi_presensi_sekolah",
+        "label": "Sesi",
+        "type": "id",
+        "ref": "sesi",
+        "nullable": false
+      },
+      {
+        "name": "id_siswa",
+        "label": "Siswa",
+        "type": "id",
+        "ref": "siswa",
+        "nullable": false
+      }
+    ],
+    "unique": [
+      [
+        "id_sesi_presensi_sekolah",
+        "id_siswa"
+      ]
+    ]
   }
 }

@@ -121,7 +121,9 @@ AuthApi _api() => AuthApi(
       );
     }
     Object? data;
-    if (path.endsWith('/auth/login')) {
+    if (path.endsWith('/student/attendance/zuhur')) {
+      data = {'can_declare': false};
+    } else if (path.endsWith('/auth/login')) {
       data = {
         'access_token': 'test-access',
         'refresh_token': 'test-refresh',
@@ -184,12 +186,12 @@ AuthApi _api() => AuthApi(
     } else if (path.contains('/pembina/')) {
       data = [];
     } else {
-      // Exercise the real retry state for screens whose business data belongs to another module.
+      // Unsupported fixture endpoints are absent (404), not transient server failures.
       return http.Response(
         jsonEncode({
           'error': {'message': 'Data pengujian belum tersedia. Coba kembali.'},
         }),
-        503,
+        404,
         headers: {'content-type': 'application/json'},
       );
     }

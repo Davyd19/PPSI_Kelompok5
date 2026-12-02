@@ -96,7 +96,8 @@ async function resolveChildContext(req) {
     });
   }
 
-  const requestedId = req.query.child_id ? parseInt(req.query.child_id, 10) : null;
+  if(req.query.child_id!==undefined&&!/^[1-9]\d*$/.test(String(req.query.child_id)))throw fail(422,'VALIDATION_ERROR','Pilihan anak tidak valid.');
+  const requestedId = req.query.child_id ? Number(req.query.child_id) : null;
   let child = children[0] ?? null;
   if (requestedId) {
     const match = children.find((c) => c.id === requestedId);

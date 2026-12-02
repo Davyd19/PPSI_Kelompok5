@@ -120,7 +120,22 @@ class AuthApi {
     String method = 'POST',
     bool envelope = false,
     _Upload? upload,
+    int attempt = 0,
   }) async {
+    Future<dynamic> retryRead() async {
+      await Future<void>.delayed(Duration(seconds: attempt + 1));
+      return _request(
+        path,
+        body: body,
+        access: access,
+        method: method,
+        envelope: envelope,
+        upload: upload,
+        attempt: attempt + 1,
+      );
+    }
+
+    final canRetry = body == null && upload == null && attempt < 2;
     final uri = Uri.parse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}$path');
     final headers = {
       if (body != null) 'Content-Type': 'application/json',
@@ -145,9 +160,14 @@ class AuthApi {
                   : _client.post(uri, headers: headers, body: jsonEncode(body)))
               .timeout(Duration(seconds: upload == null ? 15 : 60));
     } on TimeoutException {
+      if (canRetry) return retryRead();
       throw const AuthError('Server tidak merespons. Coba lagi.');
     } on Exception {
+      if (canRetry) return retryRead();
       throw const AuthError('Server tidak dapat dihubungi. Periksa koneksi.');
+    }
+    if (canRetry && [500, 502, 503, 504].contains(response.statusCode)) {
+      return retryRead();
     }
     if (response.statusCode == 204) return null;
     Map<String, dynamic>? payload;
@@ -336,17 +356,24 @@ class AuthApi {
   }
 
   Future<Map<String, dynamic>> studentScanAttendance({
-    String? qrCode,
-    String? manualCode,
+    required String qrCode,
   }) async {
     final res = await _authenticated(
       '/student/attendance/scan',
-      body: {
-        'qr_code': qrCode ?? 'SMAN12-PRESENSI-GERBANG-UTAMA',
-        if (manualCode != null) 'manual_code': manualCode,
-      },
+      body: {'qr_code': qrCode},
     );
     return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<Map<String, dynamic>> studentZuhur() async =>
+      Map<String, dynamic>.from(
+        await _authenticated('/student/attendance/zuhur') as Map,
+      );
+  Future<void> declareZuhurExcused(int id) async {
+    await _authenticated(
+      '/student/attendance/zuhur/$id/berhalangan',
+      body: {'konfirmasi': true},
+    );
   }
 
   Future<Map<String, dynamic>> studentAttendanceHistory({

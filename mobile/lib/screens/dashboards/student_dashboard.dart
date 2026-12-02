@@ -10,6 +10,7 @@ import '../student/counseling_status_screen.dart';
 import '../student/extracurricular_list_screen.dart';
 import '../student/notifications_screen.dart';
 import '../student/scan_qr_screen.dart';
+import '../../widgets/zuhur_declaration.dart';
 
 class StudentDashboard extends StatefulWidget {
   const StudentDashboard({
@@ -60,10 +61,16 @@ class _StudentDashboardState extends State<StudentDashboard> {
     }
   }
 
-  void _openScanQr() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => ScanQrScreen(api: widget.api)))
-        .then((_) => _fetchDashboard());
+  Future<void> _openScanQr() async {
+    final recorded = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ScanQrScreen(api: widget.api)),
+    );
+    if (!mounted) return;
+    if (recorded == true) {
+      _openHistory();
+    } else {
+      _fetchDashboard();
+    }
   }
 
   void _openHistory() {
@@ -273,6 +280,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 ),
                 const SizedBox(height: 12),
               ],
+              if (widget.api != null)
+                ZuhurDeclaration(api: widget.api!, onRecorded: _openHistory),
               SchoolGreeting(
                 name: displayName,
                 first: (

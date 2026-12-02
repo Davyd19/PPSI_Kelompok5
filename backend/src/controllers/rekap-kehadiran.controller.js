@@ -7,7 +7,7 @@ const { id, date, string, invalid, missing } = require('./kesiswaan.controller')
 
 const PAGE_SIZE = 50;
 const select = (sql, replacements = {}) => sequelize.query(sql, { type: QueryTypes.SELECT, replacements });
-const COUNTS = ['hadir', 'terlambat', 'izin', 'sakit', 'alfa', 'pengecualian_sah', 'belum_diisi', 'total_sesi'];
+const COUNTS = ['hadir', 'terlambat', 'izin', 'sakit', 'alfa', 'pengecualian_sah', 'tidak_salat', 'belum_diisi', 'total_sesi'];
 
 function shiftDay(value, days) {
   const d = new Date(value);
@@ -45,6 +45,7 @@ const baseSql = (extraJoin = '') => `FROM sesi_presensi_sekolah ss
   LEFT JOIN presensi_sekolah p ON p.id_sesi_presensi_sekolah=ss.id AND p.id_siswa=s.id
   ${extraJoin}
   WHERE ss.tanggal BETWEEN :start AND :end
+    AND ${require('../utils/zuhur-attendance').eligibility('ss','s.id')}
     AND (:jenis IS NULL OR ss.jenis_sesi=:jenis)
     AND (:kelas IS NULL OR c.id=:kelas)
     AND (:q IS NULL OR s.nama LIKE :q OR s.nisn LIKE :q OR s.nis LIKE :q)`;
@@ -54,6 +55,7 @@ const countSql = `SUM(p.status_kehadiran='HADIR') AS hadir,
   SUM(p.status_kehadiran='SAKIT') AS sakit,
   SUM(p.status_kehadiran='ALFA') AS alfa,
   SUM(p.status_kehadiran='PENGECUALIAN_SAH') AS pengecualian_sah,
+  SUM(p.status_kehadiran='TIDAK_SALAT') AS tidak_salat,
   SUM(p.id IS NULL) AS belum_diisi,
   COUNT(*) AS total_sesi`;
 const numbers = row => ({ ...row, ...Object.fromEntries(COUNTS.map(k => [k, Number(row[k] ?? 0)])) });

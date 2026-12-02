@@ -619,7 +619,8 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
             }),
       items: [
         for (final e in classAttendanceOptions.entries)
-          if (e.key != 'PENGECUALIAN_SAH' || widget.session.type == 'ZUHUR')
+          if (!['PENGECUALIAN_SAH', 'TIDAK_SALAT'].contains(e.key) ||
+              widget.session.type == 'ZUHUR')
             DropdownMenuItem(
               value: e.key,
               child: Text(

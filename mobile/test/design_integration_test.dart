@@ -89,7 +89,7 @@ AuthApi _api(String primary, List<String> duties) => AuthApi(
       jsonEncode({
         'error': {'message': 'Belum ada data pengujian.'},
       }),
-      503,
+      404,
       headers: {'content-type': 'application/json'},
     );
   }),

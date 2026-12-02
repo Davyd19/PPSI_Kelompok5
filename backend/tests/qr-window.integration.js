@@ -61,11 +61,11 @@ test('schedule, server scan boundary, manual after expiry, editing and historic 
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/qr/tutup`,teacher,{})).status,200);
  assert.equal((await models.sesi.findByPk(session.id)).status,'AKTIF');
  assert.equal(JSON.stringify((await models.level.findAll({order:[['id','ASC']]})).map(r=>r.toJSON())),badgeRules);
- // A second session proves expiry still permits a NEW manual record.
+ // Zuhur expiry now fills automatic absence; teacher corrects that record.
  const z=await request('/guru/presensi/sesi',teacher,{jenis_sesi:'ZUHUR',berlaku_menit:15});assert.equal(z.status,201,JSON.stringify(z));
  await models.sesi.update({token_kedaluwarsa:new Date(Date.now()-1)},{where:{id:z.data.sesi.id}});
- const saved=await request(`/guru/presensi/sesi/${z.data.sesi.id}/manual`,teacher,{id_siswa:child.id,status_kehadiran:'PENGECUALIAN_SAH',alasan:'Pengecualian sah Zuhur QA'});
- assert.equal(saved.status,201,JSON.stringify(saved));
+ const saved=await request(`/guru/presensi/sesi/${z.data.sesi.id}/koreksi`,teacher,{id_siswa:child.id,status_kehadiran:'PENGECUALIAN_SAH',alasan:'Pengecualian sah Zuhur QA'});
+ assert.equal(saved.status,200,JSON.stringify(saved));
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/tutup`,teacher,{})).status,200);
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/qr/berlaku`,bk,{berlaku_menit:15})).status,409);
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/qr`,teacher)).status,409);

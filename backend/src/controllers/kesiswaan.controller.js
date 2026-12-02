@@ -11,7 +11,7 @@ const send = (res, data, status = 200) => res.status(status).json({ data });
 const select = (sql, replacements = {}) => sequelize.query(sql, { type: QueryTypes.SELECT, replacements });
 const proposalTypes = ['USULAN_ESKALASI', 'USULAN_RUJUKAN'];
 const verification = ['MENUNGGU', 'TERVERIFIKASI', 'DITOLAK'];
-const presence = ['HADIR', 'TERLAMBAT', 'IZIN', 'SAKIT', 'ALFA', 'PENGECUALIAN_SAH', 'PENGECUALIAN_SAH_ZUHUR', 'BELUM_DIISI'];
+const presence = ['HADIR', 'TERLAMBAT', 'IZIN', 'SAKIT', 'ALFA', 'TIDAK_SALAT', 'PENGECUALIAN_SAH', 'PENGECUALIAN_SAH_ZUHUR', 'BELUM_DIISI'];
 
 function string(value, label, max, optional = false) {
   if (optional && (value == null || value === '')) return null;
@@ -79,7 +79,7 @@ function attendanceSql() {
       AND (r.tanggal_selesai IS NULL OR r.tanggal_selesai>=ss.tanggal)
     JOIN siswa s ON s.id=r.id_siswa
     LEFT JOIN presensi_sekolah p ON p.id_sesi_presensi_sekolah=ss.id AND p.id_siswa=s.id
-    WHERE ss.tanggal BETWEEN :start AND :end AND ss.status='DITUTUP'
+    WHERE ss.tanggal BETWEEN :start AND :end AND (ss.status='DITUTUP' OR (ss.aturan_zuhur_baru=1 AND ss.zuhur_finalisasi_pada IS NOT NULL)) AND ${require('../utils/zuhur-attendance').eligibility('ss','s.id')}
       AND (:kelas IS NULL OR c.id=:kelas)
       AND (:status IS NULL OR COALESCE(p.status_kehadiran,'BELUM_DIISI')=:status)
       AND (:student IS NULL OR s.id=:student)

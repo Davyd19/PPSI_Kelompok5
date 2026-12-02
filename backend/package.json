@@ -17,7 +17,7 @@
     "db:seed:development": "node database/seed.js development",
     "test:integration": "node --test --test-concurrency=1 tests/admin.integration.js tests/lanjutan.integration.js tests/ekskul-kepsek.integration.js tests/modules-retained.integration.js tests/pendampingan.integration.js",
     "badge:recalculate": "node src/recalculate-badges.js",
-    "test:unit": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js",
+    "test:unit": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/demo-metadata.test.js",
     "test:qr": "node --test tests/qr-window.integration.js",
     "test:admin-workspace": "node --test tests/admin-workspace.integration.js",
     "test:kesiswaan-workspace": "node --test tests/kesiswaan-workspace.integration.js",
@@ -26,7 +26,9 @@
     "test:notifications-workspace": "node --test tests/notifications-workspace.integration.js",
     "db:seed:demo": "node database/seed-demo.js",
     "db:demo:reset": "node database/reset-demo.js",
-    "test:demo": "node --test tests/demo-seed.integration.js"
+    "test:demo": "node --test tests/demo-seed.integration.js",
+    "test:zuhur": "node --test tests/zuhur.integration.js",
+    "db:migrate:status": "sequelize-cli db:migrate:status"
   },
   "dependencies": {
     "cors": "^2.8.5",

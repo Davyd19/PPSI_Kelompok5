@@ -13,6 +13,7 @@ router.post('/auth/refresh', session.refresh);
 router.post('/auth/logout', session.logout);
 router.get('/auth/me', auth.authenticate, auth.me);
 router.post('/auth/keep-alive', auth.authenticate, session.keepAlive);
+router.use(['/student','/parent','/guru','/guru-bk','/wali-kelas','/kesiswaan','/kepala-sekolah'],auth.authenticate,async(req,res,next)=>{try{await require('../utils/zuhur-attendance').reconcile();next();}catch(e){next(e);}});
 router.use('/student/ekskul-tugas', require('./student-ekskul-tasks.routes'));
 router.use('/student', require('./student.routes'));
 router.use('/parent', require('./parent.routes'));

@@ -89,3 +89,7 @@ Navigasi bawah siswa: Beranda, Riwayat, Ekskul, Badge, Profil. Kartu Koleksi Bad
 ## Detail notifikasi
 
 Siswa dan orang tua memakai NotificationDetailBody bersama dalam Scaffold. Urutan isi: kategori, judul, waktu, konteks anak, isi dan tombol informasi terkait. Jangan menampilkan metadata pelanggaran/CCTV yang tidak berasal dari kontrak notifikasi. Tujuan badge yang dibuka sebagai rute harus memiliki Scaffold/AppBar; BadgeCollection tetap berupa komponen isi agar dapat dipakai pada tab tanpa Scaffold bertingkat. Seluruh tujuan memeriksa akses melalui API, kegagalan menyediakan retry atau kembali. Filter anak, kategori, dan pencarian dipertahankan ketika detail ditutup.
+
+## Presensi sekolah terbaru
+
+Pemindai siswa hanya kamera QR, tanpa PIN/kode manual atau data sukses simulasi. Setelah server berhasil menyimpan, tampilkan dialog jenis sesi dan waktu lalu buka tab Riwayat yang dimuat ulang. SchoolAttendanceHistory digunakan siswa/orang tua dengan kalender, rincian Masuk/Zuhur terpisah, status dan waktu nyata. Rekap orang tua menyediakan pemilih anak, mempertahankan bulan/filter; respons lama tidak mengganti anak baru. ZuhurDeclaration hanya menawarkan Berhalangan jika API mengizinkan. Header ekskul internal disembunyikan pada mode embedded. Retry GET maksimal dua kali (jeda 1/2 detik), tidak untuk 401/403/404 atau operasi simpan.

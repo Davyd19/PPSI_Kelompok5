@@ -14,7 +14,7 @@ function Fields({
   return <div className="admin-form-grid">{spec.fields.map(f => <label className="admin-field" key={f.name}>{f.label}{!f.nullable ? ' *' : ''}{f.options ? <select value={values[f.name] ?? ''} onChange={e => setValues(v => ({
         ...v,
         [f.name]: e.target.value
-      }))}><option value="">Pilih</option>{f.options.map(o => <option key={o}>{o}</option>)}</select> : <input type={f.name === 'email' ? 'email' : 'text'} value={values[f.name] ?? ''} onChange={e => setValues(v => ({
+      }))}><option value="">Pilih</option>{f.options.map(o => <option key={o} value={o}>{o === 'L' ? 'Laki-laki' : o === 'P' ? 'Perempuan' : o}</option>)}</select> : <input type={f.name === 'email' ? 'email' : 'text'} value={values[f.name] ?? ''} onChange={e => setValues(v => ({
         ...v,
         [f.name]: e.target.value
       }))} />}</label>)}<label className="admin-field">Kata sandi awal *<input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={values.kata_sandi ?? ''} onChange={e => setValues(v => ({

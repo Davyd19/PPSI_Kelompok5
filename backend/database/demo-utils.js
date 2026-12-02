@@ -39,11 +39,12 @@ async function backup(){
  await fs.writeFile(path.join(folder,'manifest.json'),JSON.stringify({database:database.database,created:new Date().toISOString(),sql:dump,uploads},null,2));
  console.log('Cadangan siap: '+folder);return folder;
 }
+function resettableTables(rows){return rows.map(r=>Object.values(r)[0]).filter(t=>!['sequelizemeta','sequelizedata'].includes(t.toLowerCase()));}
 async function truncate(connection){
- const [rows]=await connection.query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'");const tables=rows.map(r=>Object.values(r)[0]).filter(t=>t!=='SequelizeMeta');
+ const [rows]=await connection.query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'");const tables=resettableTables(rows);
  await connection.query('SET FOREIGN_KEY_CHECKS=0');
  try{for(const table of tables)await connection.query('TRUNCATE TABLE '+connection.escapeId(table));}finally{await connection.query('SET FOREIGN_KEY_CHECKS=1');}
 }
 async function empty(){const roles=await models.peran.findAll({attributes:['kode']});if(roles.some(r=>!['GURU','ADMIN','KESISWAAN','KEPALA_SEKOLAH','GURU_BK'].includes(r.kode)))throw Error('Peran tidak dikenal; seed dibatalkan.');for(const key of Object.keys(schema).filter(k=>k!=='peran'))if(await models[key].count())throw Error('Database berisi data. Gunakan db:demo:reset dengan target eksplisit; seed demo tidak menimpa data.');}
 async function counts(){const out={};for(const key of Object.keys(schema))out[key]=await models[key].count();return out;}
-module.exports={fs,path,database,models,sequelize,schema,PASSWORD,DAY,shift,at,asOf,assertEnvironment,connection,run,ensureOffline,backup,truncate,empty,counts};
+module.exports={fs,path,database,models,sequelize,schema,PASSWORD,DAY,shift,at,asOf,assertEnvironment,connection,run,ensureOffline,backup,truncate,resettableTables,empty,counts};

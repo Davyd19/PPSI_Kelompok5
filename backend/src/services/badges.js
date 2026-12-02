@@ -53,7 +53,7 @@ const school = `SELECT DISTINCT r.id_siswa, ss.id, ss.tanggal, ss.jenis_sesi, p.
   JOIN riwayat_kelas_siswa r ON r.id_kelas=c.id AND r.tanggal_mulai<=ss.tanggal
     AND (r.tanggal_selesai IS NULL OR r.tanggal_selesai>=ss.tanggal)
   LEFT JOIN presensi_sekolah p ON p.id_sesi_presensi_sekolah=ss.id AND p.id_siswa=r.id_siswa
-  WHERE ss.status='DITUTUP' AND ss.tanggal<=:day AND r.id_siswa IN (:students)
+  WHERE (ss.status='DITUTUP' OR (ss.aturan_zuhur_baru=1 AND ss.zuhur_finalisasi_pada IS NOT NULL)) AND ${require('../utils/zuhur-attendance').eligibility('ss','r.id_siswa')} AND ss.tanggal<=:day AND r.id_siswa IN (:students)
   ORDER BY ss.tanggal,ss.id`;
 const club = `SELECT DISTINCT m.id_siswa, e.id, e.tanggal, NULL AS jenis_sesi, ep.id_ekstrakurikuler, p.status_kehadiran AS status
   FROM pertemuan_ekstrakurikuler e JOIN periode_ekstrakurikuler ep ON ep.id=e.id_periode_ekstrakurikuler JOIN keanggotaan_ekstrakurikuler m ON m.id_periode_ekstrakurikuler=e.id_periode_ekstrakurikuler

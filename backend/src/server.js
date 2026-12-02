@@ -17,3 +17,8 @@ async function recalculateBadges() {
 }
 server.on('listening', recalculateBadges);
 setInterval(recalculateBadges, 300000).unref();
+
+let finishingZuhur=false;
+async function finalizeZuhur(){if(finishingZuhur)return;finishingZuhur=true;try{await require('./utils/zuhur-attendance').reconcile();}catch(e){console.error('Finalisasi Zuhur gagal. Jalankan migrasi dan periksa database.',e.original?.code||e.name);}finally{finishingZuhur=false;}}
+server.on('listening',finalizeZuhur);
+setInterval(finalizeZuhur,10000).unref();

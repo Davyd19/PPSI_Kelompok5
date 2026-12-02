@@ -33,7 +33,7 @@ const attendanceCte = `SELECT ss.id AS id_sesi, ss.tanggal, ss.jenis_sesi, c.tin
   JOIN riwayat_kelas_siswa r ON r.id_kelas=c.id AND r.tanggal_mulai<=ss.tanggal AND (r.tanggal_selesai IS NULL OR r.tanggal_selesai>=ss.tanggal)
   JOIN siswa s ON s.id=r.id_siswa
   LEFT JOIN presensi_sekolah p ON p.id_sesi_presensi_sekolah=ss.id AND p.id_siswa=s.id
-  WHERE ss.tanggal BETWEEN :start AND :end AND ss.status='DITUTUP' AND (:tingkat IS NULL OR c.tingkat=:tingkat)`;
+  WHERE ss.tanggal BETWEEN :start AND :end AND (ss.status='DITUTUP' OR (ss.aturan_zuhur_baru=1 AND ss.zuhur_finalisasi_pada IS NOT NULL)) AND ${require('../utils/zuhur-attendance').eligibility('ss','s.id')} AND (:tingkat IS NULL OR c.tingkat=:tingkat)`;
 const present = "status IN ('HADIR','TERLAMBAT')";
 
 async function snapshot(f) {

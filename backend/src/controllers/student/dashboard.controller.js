@@ -41,10 +41,10 @@ exports.dashboard = async (req, res) => {
       if (st === 'HADIR') stats.hadir++;
       else if (st === 'TERLAMBAT') stats.telat++;
       else if (st === 'IZIN' || st === 'SAKIT') stats.izin++;
-      else stats.alfa++;
+      else if(st==='ALFA')stats.alfa++;
     }
 
-    const todaySesi = await models.sesi.findOne({ where: { tanggal: today } });
+    const todaySesi = await models.sesi.findOne({ where: { tanggal: today,jenis_sesi:'PAGI' } });
     if (todaySesi) {
       todayPresensi = await models.presensi.findOne({
         where: { id_siswa: req.user.id, id_sesi_presensi_sekolah: todaySesi.id },
@@ -58,7 +58,7 @@ exports.dashboard = async (req, res) => {
     for (let i = 0; i < 5; i++) {
       const d = new Date(Date.UTC(ty, tm - 1, td + mondayOffset + i));
       const dStr = jakartaDate(d);
-      const s = await models.sesi.findOne({ where: { tanggal: dStr } });
+      const s = await models.sesi.findOne({ where: { tanggal: dStr,jenis_sesi:'PAGI' } });
       let status = null;
       if (s) {
         const p = await models.presensi.findOne({

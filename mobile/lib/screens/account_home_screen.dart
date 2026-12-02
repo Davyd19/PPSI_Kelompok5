@@ -269,7 +269,10 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
 
   // Isi tiap tab: layar siswa & orang tua dan TeacherHome dari tim, profil baru, dan scan QR sekolah.
   Widget _body(BuildContext context) => switch (_active) {
-    _Tab.activities => ExtracurricularListScreen(api: widget.api),
+    _Tab.activities => ExtracurricularListScreen(
+      api: widget.api,
+      embedded: true,
+    ),
     _Tab.history => AttendanceHistoryScreen(
       api: widget.api,
       onBack: () => _navigate(_Tab.home),
@@ -315,9 +318,12 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
       onCounseling: () => _navigate(_Tab.counseling),
       onPembina: () => showUnavailable(context, 'Ekskul Binaan'),
       // Tombol "Scan Presensi Sekolah": pindai QR yang ditampilkan pembina.
-      onScanQr: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ScanQrScreen(api: widget.api)),
-      ),
+      onScanQr: () async {
+        final recorded = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => ScanQrScreen(api: widget.api)),
+        );
+        if (mounted && recorded == true) _navigate(_Tab.history);
+      },
     ),
   };
 }

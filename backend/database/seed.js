@@ -97,7 +97,7 @@ async function main() {
     const siswa = await add('siswa', {
       identitas_login: 'contoh.siswa'
     }, {
-      nama: 'Siswa Contoh',
+      nama: 'Siswa Contoh', jenis_kelamin:'L', agama:'ISLAM',
       nisn: '0099990001',
       nis: '90001',
       hash_kata_sandi: hash,

@@ -12,6 +12,7 @@ const audit = require('../utils/audit');
 const fail = require('../utils/api-error');
 const { id, string, invalid, missing } = require('./kesiswaan.controller').validation;
 
+const zuhur = require('../utils/zuhur-attendance');
 const TYPES = ['PAGI', 'ZUHUR'];
 const DEFAULT_LIMIT = { PAGI: '07:15', ZUHUR: '12:45' };
 const QR_PREFIX = 'SIMK-PRESENSI';
@@ -19,7 +20,7 @@ const {
   schedule, state: qrState, MINUTES: QR_MINUTES, ROTATE_SECONDS, step: qrStep, stepEnd,
   rotatingToken, acceptedStep
 } = require('../utils/qr-window');
-const MANUAL_STATUS = ['HADIR', 'IZIN', 'SAKIT', 'ALFA', 'PENGECUALIAN_SAH'];
+const MANUAL_STATUS = ['HADIR', 'IZIN', 'SAKIT', 'ALFA', 'PENGECUALIAN_SAH', 'TIDAK_SALAT'];
 // Late records remain readable, but cannot be created by new attendance writes.
 const FILTER_STATUS = [...MANUAL_STATUS, 'TERLAMBAT', 'BELUM_DIISI'];
 
@@ -87,7 +88,7 @@ function rosterSql(extra = '') {
     JOIN siswa s ON s.id=r.id_siswa
     LEFT JOIN presensi_sekolah p ON p.id_sesi_presensi_sekolah=ss.id AND p.id_siswa=s.id
     LEFT JOIN guru g ON g.id=p.id_guru_pencatat
-    WHERE ss.id IN (:sessions) ${extra}`;
+    WHERE ss.id IN (:sessions) AND ${zuhur.eligibility('ss','s.id')} ${extra}`;
 }
 async function summaries(ids, transaction) {
   const result = Object.fromEntries(ids.map(i => [i, { total: 0, ...Object.fromEntries(FILTER_STATUS.map(s => [s, 0])) }]));
@@ -161,10 +162,11 @@ exports.open = async (req, res) => {
     }
     const row = await models.sesi.create({
       id_semester: semester.id, id_guru_pembuka: req.user.id, jenis_sesi: type, tanggal: day,
-      waktu_buka: new Date(), waktu_tutup: null, batas_tepat_waktu: wib(day, limit), status: 'AKTIF',
+      aturan_zuhur_baru: type === 'ZUHUR', waktu_buka: new Date(), waktu_tutup: null, batas_tepat_waktu: wib(day, limit), status: 'AKTIF',
       hash_token_qr: null, token_kedaluwarsa: null
     }, { transaction: t });
     await row.update({ ...window, hash_token_qr: digest(qrToken(row)) }, { transaction: t });
+    await zuhur.snapshot(row,t);
     await audit(req, 'sesi', row.id, null, plain(row), 'BUKA_SESI_PRESENSI', t);
     return { sesi: await sessionView(row, req.user, t), qr: qrView(row) };
   });
@@ -190,6 +192,7 @@ exports.closeQr = async (req, res) => {
     if (qrState(row) !== 'AKTIF') throw conflict('QR belum aktif atau sudah berakhir. Gunakan Ubah Jadwal QR.');
     const before = plain(row);
     await row.update({ token_kedaluwarsa: new Date() }, { transaction: t });
+    await zuhur.finalize(row,t,new Date(),true);
     await audit(req, 'sesi', row.id, before, plain(row), 'TUTUP_QR_PRESENSI', t);
     return qrView(row);
   });
@@ -202,7 +205,8 @@ exports.extendQr = async (req, res) => {
   const result = await sequelize.transaction(async t => {
     const row = await lockedQrSession(req, t);
     const before = plain(row);
-    await row.update(schedule(req.body, row.tanggal), { transaction: t });
+    await zuhur.finalize(row,t);
+    await row.update({...schedule(req.body, row.tanggal),zuhur_finalisasi_pada:null}, { transaction: t });
     await audit(req, 'sesi', row.id, before, plain(row), 'ATUR_BERLAKU_QR_PRESENSI', t);
     return qrView(row);
   });
@@ -215,6 +219,7 @@ exports.close = async (req, res) => {
     const row = await lockedSession(req, t);
     if (row.status !== 'AKTIF') throw conflict('Sesi sudah ditutup.');
     const before = plain(row);
+    await zuhur.finalize(row,t,new Date(),true);
     await row.update({ status: 'DITUTUP', waktu_tutup: new Date(), hash_token_qr: null, token_kedaluwarsa: null }, { transaction: t });
     await audit(req, 'sesi', row.id, before, plain(row), 'TUTUP_SESI_PRESENSI', t);
     return sessionView(row, req.user, t);
@@ -273,7 +278,7 @@ exports.manualBatch = async (req, res) => {
   const saved = await sequelize.transaction(async t => {
     const session = await lockedSession(req, t);
     if (session.status !== 'AKTIF') throw conflict('Sesi sudah ditutup. Gunakan fitur Ubah Presensi.');
-    if (session.jenis_sesi !== 'ZUHUR' && parsed.some(e => e.status === 'PENGECUALIAN_SAH')) throw invalid('Pengecualian sah hanya untuk sesi Zuhur.');
+    if (session.jenis_sesi !== 'ZUHUR' && parsed.some(e => ['PENGECUALIAN_SAH','TIDAK_SALAT'].includes(e.status))) throw invalid('Pengecualian sah hanya untuk sesi Zuhur.');
     const roster = await select(rosterSql('AND c.id=:kelas AND s.id IN (:students)'),
       { sessions: [session.id], kelas: classId, students: parsed.map(e => e.studentId) }, t);
     const byId = new Map(roster.map(r => [r.id_siswa, r]));
@@ -309,7 +314,7 @@ exports.manual = async (req, res) => {
   const saved = await sequelize.transaction(async t => {
     const session = await lockedSession(req, t);
     if (session.status !== 'AKTIF') throw conflict('Sesi sudah ditutup. Gunakan fitur Ubah Presensi.');
-    if (status === 'PENGECUALIAN_SAH' && session.jenis_sesi !== 'ZUHUR') throw invalid('Pengecualian sah hanya untuk sesi Zuhur.');
+    if (['PENGECUALIAN_SAH','TIDAK_SALAT'].includes(status) && session.jenis_sesi !== 'ZUHUR') throw invalid('Pengecualian sah hanya untuk sesi Zuhur.');
     const [enrolled] = await select(rosterSql('AND s.id=:student'), { sessions: [session.id], student: studentId }, t);
     if (!enrolled) throw invalid('Siswa tidak terdaftar di kelas aktif untuk sesi ini.');
     if (enrolled.status_kehadiran !== 'BELUM_DIISI') {
@@ -339,7 +344,7 @@ exports.correct = async (req, res) => {
   const saved = await sequelize.transaction(async t => {
     const session = await lockedSession(req, t);
     if (session.tanggal > today()) throw invalid('Sesi belum berlangsung.');
-    if (status === 'PENGECUALIAN_SAH' && session.jenis_sesi !== 'ZUHUR') throw invalid('Pengecualian sah hanya untuk sesi Zuhur.');
+    if (['PENGECUALIAN_SAH','TIDAK_SALAT'].includes(status) && session.jenis_sesi !== 'ZUHUR') throw invalid('Pengecualian sah hanya untuk sesi Zuhur.');
     const [enrolled] = await select(rosterSql('AND s.id=:student'), { sessions: [session.id], student: studentId }, t);
     if (!enrolled) throw invalid('Siswa tidak terdaftar di kelas aktif untuk sesi ini.');
     const row = await models.presensi.findOne({
@@ -391,13 +396,13 @@ exports.scan = async (req, res) => {
     const [enrolled] = await select(rosterSql("AND s.id=:student AND s.status_siswa='AKTIF'"),
       { sessions: [session.id], student: req.user.id }, t);
     if (!enrolled) throw fail(403, 'FORBIDDEN', 'Anda tidak terdaftar pada sesi presensi ini.');
-    if (enrolled.status_kehadiran !== 'BELUM_DIISI') throw conflict('Presensi Anda untuk sesi ini sudah tercatat.');
+    if (enrolled.status_kehadiran !== 'BELUM_DIISI' && !(enrolled.status_kehadiran==='TIDAK_SALAT' && enrolled.metode==='OTOMATIS_ZUHUR' && !enrolled.pencatat)) throw conflict('Presensi Anda untuk sesi ini sudah tercatat.');
     const status = 'HADIR';
-    const row = await models.presensi.create({
-      id_sesi_presensi_sekolah: session.id, id_siswa: req.user.id, id_guru_pencatat: null,
-      status_kehadiran: status, waktu_presensi: now, metode: 'QR', keterangan: null
-    }, { transaction: t });
-    await audit(req, 'presensi', row.id, null, row.toJSON(), 'PRESENSI_QR', t);
+    const old=await models.presensi.findOne({where:{id_sesi_presensi_sekolah:session.id,id_siswa:req.user.id},transaction:t});
+    const before=old?.toJSON()||null;
+    const values={id_sesi_presensi_sekolah:session.id,id_siswa:req.user.id,id_guru_pencatat:null,status_kehadiran:status,waktu_presensi:now,metode:'QR',keterangan:null};
+    const row=old?await old.update(values,{transaction:t}):await models.presensi.create(values,{transaction:t});
+    await audit(req, 'presensi', row.id, before, row.toJSON(), 'PRESENSI_QR', t);
     return { id: row.id, jenis_sesi: session.jenis_sesi, status_kehadiran: status, waktu_presensi: now };
   });
   res.status(201).json({ data: saved });

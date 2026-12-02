@@ -32,7 +32,7 @@ async function seed(){
   const changeDay=shift(start,45);
   for(let i=0;i<6;i++){if(i===0)await add('wali',{id_guru:teachers[16].id,id_kelas:classes[i].id,tanggal_mulai:yearStart,tanggal_selesai:shift(changeDay,-1)});await add('wali',{id_guru:teachers[6+i].id,id_kelas:classes[i].id,tanggal_mulai:i===0?changeDay:yearStart});accounts[6+i].detail='Wali kelas '+classes[i].nama;}
   const students=[];
-  for(let i=0;i<180;i++){const name=given[i%30]+' '+surnames[(Math.floor(i/30)+i%6)%6],login=identity(name);const row=await add('siswa',{nama:name,nisn:String(9900000001+i),nis:String(260001+i),identitas_login:login,hash_kata_sandi:hash,status_siswa:'AKTIF',status_akun:'AKTIF'});students.push(row);accounts.push({kind:'Siswa',name,login,role:'SISWA',platform:'Mobile',detail:classes[Math.floor(i/30)].nama});}
+  for(let i=0;i<180;i++){const name=given[i%30]+' '+surnames[(Math.floor(i/30)+i%6)%6],login=identity(name);const row=await add('siswa',{nama:name,jenis_kelamin:i%2?'P':'L',agama:i%15===14?'KRISTEN':'ISLAM',nisn:String(9900000001+i),nis:String(260001+i),identitas_login:login,hash_kata_sandi:hash,status_siswa:'AKTIF',status_akun:'AKTIF'});students.push(row);accounts.push({kind:'Siswa',name,login,role:'SISWA',platform:'Mobile',detail:classes[Math.floor(i/30)].nama});}
   const moved=new Set([0,30,60,90,120,150]);
   for(let i=0;i<180;i++){const ci=Math.floor(i/30);if(moved.has(i))await add('riwayat_kelas',{id_siswa:students[i].id,id_kelas:classes[ci^1].id,tanggal_mulai:yearStart,tanggal_selesai:shift(changeDay,-1)});await add('riwayat_kelas',{id_siswa:students[i].id,id_kelas:classes[ci].id,tanggal_mulai:moved.has(i)?changeDay:yearStart});}
   const familyForStudent=new Map(),parents=[];let childIndex=0;

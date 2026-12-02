@@ -6,7 +6,7 @@ import Icon from '../../components/Icon';
 import { badgeIconCodes } from '../../utils/badge-icons';
 import { Modal as Dialog } from '../../components/ManagementUi';
 import { sameValues } from '../../utils/management';
-const pretty = v => v == null || v === '' ? '—' : typeof v === 'boolean' ? v ? 'Ya' : 'Tidak' : (/^[A-Z][A-Z_]*$/.test(String(v)) ? String(v).toLowerCase().replace(/^./, c => c.toUpperCase()) : String(v)).replaceAll('_', ' ');
+const pretty = v => v === 'L' ? 'Laki-laki' : v === 'P' ? 'Perempuan' : v == null || v === '' ? '—' : typeof v === 'boolean' ? v ? 'Ya' : 'Tidak' : (/^[A-Z][A-Z_]*$/.test(String(v)) ? String(v).toLowerCase().replace(/^./, c => c.toUpperCase()) : String(v)).replaceAll('_', ' ');
 const temporal = ['guru_peran', 'hubungan', 'riwayat_kelas', 'wali', 'pembina'];
 function dateInput(v) {
   if (!v) return '';

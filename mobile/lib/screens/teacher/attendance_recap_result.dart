@@ -417,6 +417,7 @@ class _StudentTile extends StatelessWidget {
                       'T ${c.late}',
                       'I/S ${c.permit + c.sick}',
                       'A ${c.absent}',
+                      if (c.notPrayed > 0) 'Tidak Salat ${c.notPrayed}',
                     ].join(' • '),
                     style: const TextStyle(fontSize: 11, color: muted),
                   ),
@@ -751,7 +752,8 @@ class _CorrectionSheetState extends State<_CorrectionSheet> {
                 for (final MapEntry(key: s, value: label)
                     in manualAttendanceStatuses.entries)
                   if (s != e.status &&
-                      (s != 'PENGECUALIAN_SAH' || e.type == 'ZUHUR'))
+                      (!['PENGECUALIAN_SAH', 'TIDAK_SALAT'].contains(s) ||
+                          e.type == 'ZUHUR'))
                     ChoiceChip(
                       label: Text(label),
                       selected: _status == s,

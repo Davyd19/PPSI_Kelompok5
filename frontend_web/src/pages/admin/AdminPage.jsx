@@ -32,7 +32,7 @@ const tabs = {
   badge: [['badge', 'Katalog badge']]
 };
 const columns = {
-  siswa: ['nama', 'nisn', 'status_siswa', 'status_akun'],
+  siswa: ['nama', 'nisn', 'jenis_kelamin', 'agama', 'status_siswa', 'status_akun'],
   guru: ['nama', 'peran_utama', 'tugas_wali', 'tugas_pembina', 'status_akun'],
   orang_tua: ['nama', 'telepon', 'status_akun'],
   kelas: ['nama', 'tingkat', 'status'],
@@ -50,7 +50,7 @@ const columns = {
 };
 const labels = {
   nama: 'Nama',
-  nisn: 'NISN',
+  nisn: 'NISN',jenis_kelamin:'Jenis kelamin',agama:'Agama',
   status_siswa: 'Status siswa',
   status_akun: 'Akun',
   peran_utama: 'Peran utama',
@@ -104,7 +104,7 @@ export function DataTable({
     const target = linked ? field === 'periode_ekstrakurikuler' ? 'periode_ekskul' : field : resource;
     const selectedRow = linked ? row[field] : row;
     if (field === 'nama' || linked || index === 0 && field !== 'ikon') {
-      const supporting = field === 'nama' ? resource === 'siswa' ? row.nisn : row.identitas_login : null;
+      const supporting = field === 'nama' ? resource === 'siswa' ? row.nisn + (!row.agama || !row.jenis_kelamin ? ' · Lengkapi agama/jenis kelamin' : '') : row.identitas_login : null;
       return <TableIdentity title={<Cell name={field} value={row[field]}/>} subtitle={supporting} onOpen={() => onOpen(target, selectedRow)}/>;
     }
     return <Cell name={field} value={row[field]}/>;

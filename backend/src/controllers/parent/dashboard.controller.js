@@ -50,40 +50,10 @@ exports.dashboard = async (req, res) => {
     });
   }
 
-  const monthSessions = await models.sesi.findAll({
-    where: { tanggal: { [Op.between]: [startDate, endDate] } },
-    order: [['tanggal', 'ASC']],
-    raw: true,
-  });
-  const monthSessionIds = monthSessions.map((s) => s.id);
-  const monthPresensi = monthSessionIds.length > 0
-    ? await models.presensi.findAll({
-        where: { id_siswa: child.id, id_sesi_presensi_sekolah: { [Op.in]: monthSessionIds } },
-        raw: true,
-      })
-    : [];
-  const bySession = new Map();
-  for (const p of monthPresensi) bySession.set(p.id_sesi_presensi_sekolah, p);
-
-  const stats = { hadir: 0, izin: 0, terlambat: 0, alfa: 0 };
-  let countedSessions = 0;
-  for (const s of monthSessions) {
-    const p = bySession.get(s.id);
-    const tgl = typeof s.tanggal === 'string' ? s.tanggal.slice(0, 10) : jakartaDate(s.tanggal);
-    if (p) {
-      countedSessions++;
-      if (p.status_kehadiran === 'HADIR') stats.hadir++;
-      else if (p.status_kehadiran === 'TERLAMBAT') stats.terlambat++;
-      else if (p.status_kehadiran === 'IZIN' || p.status_kehadiran === 'SAKIT') stats.izin++;
-      else if (p.status_kehadiran === 'ALFA') stats.alfa++;
-    } else if (!(tgl === today && s.status !== 'DITUTUP')) {
-      countedSessions++;
-      stats.alfa++;
-    }
-  }
-  const ratePercentage = countedSessions > 0
-    ? Math.round(((stats.hadir + stats.terlambat) / countedSessions) * 1000) / 10
-    : 0;
+  const sharedHistory=await require('../../utils/attendance-history').history(child.id,{year:curYear,month:curMonth});
+  const stats={...sharedHistory.stats,terlambat:sharedHistory.stats.telat,izin:sharedHistory.stats.izin+sharedHistory.stats.sakit};
+  const countedSessions=sharedHistory.calendar_records.filter(r=>!['BELUM_DIISI','PENGECUALIAN_SAH'].includes(r.status)).length;
+  const ratePercentage=sharedHistory.stats.rate_percentage;
   const predicate = countedSessions === 0
     ? 'Belum Ada Data'
     : ratePercentage >= 90
@@ -121,7 +91,7 @@ exports.dashboard = async (req, res) => {
   if (latestPresensi) {
     const s = latestPresensi.sesi_presensi_sekolah;
     const statusLabel = latestPresensi.status_kehadiran === 'HADIR'
-      ? 'Tercatat hadir tepat waktu'
+      ? 'Tercatat hadir'
       : latestPresensi.status_kehadiran === 'TERLAMBAT'
         ? 'Tercatat terlambat'
         : `Status: ${latestPresensi.status_kehadiran}`;

@@ -18,6 +18,7 @@ class AttendanceCounts {
     required this.excused,
     required this.pending,
     required this.sessions,
+    this.notPrayed = 0,
   });
   factory AttendanceCounts.fromJson(Map<String, dynamic> j) => AttendanceCounts(
     present: _n(j['hadir']),
@@ -26,11 +27,20 @@ class AttendanceCounts {
     sick: _n(j['sakit']),
     absent: _n(j['alfa']),
     excused: _n(j['pengecualian_sah']),
+    notPrayed: _n(j['tidak_salat']),
     pending: _n(j['belum_diisi']),
     sessions: _n(j['total_sesi']),
   );
 
-  final int present, late, permit, sick, absent, excused, pending, sessions;
+  final int present,
+      late,
+      permit,
+      sick,
+      absent,
+      excused,
+      pending,
+      sessions,
+      notPrayed;
 
   /// Persentase kehadiran (Hadir + Terlambat) dari sesi yang sudah tercatat,
   /// tanpa menghitung Pengecualian Sah dan Belum Diisi (tidak otomatis Alfa).

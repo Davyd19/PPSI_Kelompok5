@@ -87,3 +87,5 @@ Detail Orang Tua menyediakan Hubungkan Anak: pilih siswa yang sudah ada atau bua
 Tabel Admin memakai satu tombol bertuliskan Detail. Tombol membuka halaman pengelolaan yang sama dengan tautan identitas; rincian relasi tampil dalam workspace induk dengan aksi Ubah, Ganti, Akhiri dan Hapus di dalam detail, bukan di baris tabel. Detail tidak langsung membuka modal editor. Formulir ubah pendek serta konfirmasi tetap dapat memakai dialog. Tahun/semester dikelola dalam panel halaman; agenda ekskul memiliki detail sebelum Ubah/Batalkan. Pertahankan filter, pagination dan konteks tahun ketika kembali.
 
 Pemilih ikon badge hanya menampilkan gambar dan status terpilih, tanpa nama kode ikon yang terlihat. Label pembaca layar tetap tersedia. Ikon hanya tampilan dan tidak menentukan sumber atau aturan badge.
+
+Data Master siswa menampilkan jenis kelamin dan agama dari metadata bersama. Nilai lama yang belum lengkap diberi penanda; label L/P pada formulir ditampilkan Laki-laki/Perempuan. Status Tidak Salat tersedia pada rekap Kesiswaan dengan warna semantik bahaya, terpisah dari Alfa dan Berhalangan.

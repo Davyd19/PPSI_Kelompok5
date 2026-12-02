@@ -66,7 +66,7 @@ AuthApi _api(String role) => AuthApi(
     }
     return _json({
       'error': {'message': 'Data pengujian belum tersedia.'},
-    }, 503);
+    }, 404);
   }),
 );
 

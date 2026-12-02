@@ -52,7 +52,8 @@ const labels = {
   IZIN: 'Izin',
   SAKIT: 'Sakit',
   ALFA: 'Alfa',
-  PENGECUALIAN_SAH: 'Pengecualian sah',
+  PENGECUALIAN_SAH: 'Berhalangan',
+  TIDAK_SALAT: 'Tidak Salat',
   PENGECUALIAN_SAH_ZUHUR: 'Pengecualian sah Zuhur',
   BELUM_DIISI: 'Belum diisi'
 };
@@ -464,7 +465,7 @@ function KesiswaanWorkspace({
             <Field title="Kelas"><select value={filter.kelas} onChange={e => changed('kelas', e.target.value)}><option value="">Semua kelas</option>
               {lookups.classes.map(c => <option key={c.id} value={c.id}>{c.nama}</option>)}</select></Field>
             {!['dashboard', 'students'].includes(section) && endpoint !== 'reports' && <Field title="Status"><select value={filter.status} onChange={e => changed('status', e.target.value)}><option value="">Semua status</option>
-              {(section === 'achievements' ? ['AKTIF', 'DIBATALKAN', 'SEMUA'] : endpoint === 'reports' ? ['MENUNGGU', 'TERVERIFIKASI', 'DITOLAK'] : ['HADIR', 'TERLAMBAT', 'IZIN', 'SAKIT', 'ALFA', 'PENGECUALIAN_SAH', 'PENGECUALIAN_SAH_ZUHUR', 'BELUM_DIISI']).map(s => <option key={s} value={s}>{label(s)}</option>)}</select></Field>}
+              {(section === 'achievements' ? ['AKTIF', 'DIBATALKAN', 'SEMUA'] : endpoint === 'reports' ? ['MENUNGGU', 'TERVERIFIKASI', 'DITOLAK'] : ['HADIR', 'TERLAMBAT', 'IZIN', 'SAKIT', 'ALFA', 'TIDAK_SALAT', 'PENGECUALIAN_SAH', 'PENGECUALIAN_SAH_ZUHUR', 'BELUM_DIISI']).map(s => <option key={s} value={s}>{label(s)}</option>)}</select></Field>}
           </div>
           {section !== 'students' && !filter.mulai && !filter.sampai && <small>Periode awal 30 hari terakhir</small>}
         </section>}

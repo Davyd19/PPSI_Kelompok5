@@ -6,8 +6,9 @@ import '../../widgets/shared.dart';
 import 'extracurricular_detail_screen.dart';
 
 class ExtracurricularListScreen extends StatefulWidget {
-  const ExtracurricularListScreen({super.key, this.api});
+  const ExtracurricularListScreen({super.key, this.api, this.embedded = false});
   final AuthApi? api;
+  final bool embedded;
 
   @override
   State<ExtracurricularListScreen> createState() =>
@@ -85,36 +86,38 @@ class _ExtracurricularListScreenState extends State<ExtracurricularListScreen> {
 
     return Scaffold(
       backgroundColor: canvas,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: navy,
-        elevation: 0,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const SchoolPageTitle(title: 'Ekstrakurikuler'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.help_outline, color: navy, size: 20),
-            onPressed: () {},
-          ),
-          Container(
-            margin: const EdgeInsets.only(right: 14),
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: line, width: 1.5),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: navy,
+              elevation: 0,
+              titleSpacing: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: const SchoolPageTitle(title: 'Ekstrakurikuler'),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.help_outline, color: navy, size: 20),
+                  onPressed: () {},
+                ),
+                Container(
+                  margin: const EdgeInsets.only(right: 14),
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: line, width: 1.5),
+                  ),
+                  child: const CircleAvatar(
+                    radius: 13,
+                    backgroundColor: Color(0xFFE0EAF8),
+                    child: Icon(Icons.person, size: 16, color: navy),
+                  ),
+                ),
+              ],
             ),
-            child: const CircleAvatar(
-              radius: 13,
-              backgroundColor: Color(0xFFE0EAF8),
-              child: Icon(Icons.person, size: 16, color: navy),
-            ),
-          ),
-        ],
-      ),
       body: _loading
           ? const SchoolLoading()
           : (_error != null && _data == null)

@@ -18,15 +18,15 @@ Tahun ajaran, semester, kelas dan riwayat kelas mempertahankan konteks tanggal. 
 
 ## Presensi sekolah
 
-- Sesi PAGI dan ZUHUR berlaku bagi seluruh sekolah, dengan roster siswa dari riwayat kelas pada tanggal sesi. Tidak ada cakupan kelas khusus sesi.
+- Sesi PAGI berlaku bagi seluruh siswa; sesi ZUHUR baru hanya untuk siswa Muslim. Roster mengikuti riwayat kelas dan snapshot kepesertaan Zuhur pada pembukaan sesi. Tidak ada cakupan kelas khusus sesi.
 - Satu sesi per tanggal dan jenis. Guru/Guru BK membuat satu QR untuk seluruh siswa. **Kode QR yang ditampilkan berganti setiap 20 detik** (diturunkan dari rahasia server dan nomor periode, tanpa penulisan database per pergantian) agar foto QR tidak dapat disebar. Server menerima kode periode sekarang dan satu periode sebelumnya (toleransi pergantian), sehingga satu kode berlaku paling lama ±40 detik. Kode statis lama dan kode yang lebih tua ditolak. Rahasia sesi tetap sama saat jadwal diedit. QR tidak dapat diunduh sebagai gambar.
 - Waktu QR ditetapkan dengan **jam mulai dan jam tutup WIB pada tanggal sesi**. Server menerima scan jika `mulai <= waktu_server < tutup`, sesi masih terbuka dan siswa berhak. Sebelum mulai dan pada/setelah tutup, scan ditolak.
 - Setiap scan yang diterima menghasilkan HADIR. Tidak ada TERLAMBAT untuk pencatatan atau koreksi baru. Data TERLAMBAT lama tetap terbaca dalam riwayat, rekap dan versi aturan lama; tidak dikonversi diam-diam.
-- Kedaluwarsa QR hanya menutup akses scan. Guru tetap dapat mencatat manual selama sesi AKTIF, sampai sesi ditutup secara eksplisit.
+- Kedaluwarsa QR menutup akses scan. Khusus sesi ZUHUR baru, peserta yang belum tercatat diisi TIDAK_SALAT otomatis. Guru tetap dapat mencatat/koreksi manual, termasuk setelah QR berakhir.
 - Guru/Guru BK aktif dapat mengubah jam mulai/tutup sesi hari ini yang masih terbuka, termasuk mengaktifkan QR kedaluwarsa. Tanggal dan jenis sesi tidak diubah. Sesi DITUTUP tidak dibuka ulang.
 - Perubahan jadwal mencatat pelaku serta nilai sebelum/sesudah dalam audit. Tidak mengubah presensi yang sudah tersimpan atau aturan badge lama.
-- Pilihan manual: HADIR, IZIN, SAKIT, ALFA, serta PENGECUALIAN_SAH khusus Zuhur. Koreksi memerlukan alasan dan audit.
-- Tidak ada catatan berarti BELUM_DIISI, bukan Alfa otomatis. Satu siswa maksimal satu catatan per sesi. Pengecualian sah Zuhur dipisahkan dari ketidakhadiran.
+- Pilihan manual: HADIR, IZIN, SAKIT, ALFA, serta PENGECUALIAN_SAH dan TIDAK_SALAT khusus Zuhur. Koreksi memerlukan alasan dan audit.
+- Tidak ada catatan berarti BELUM_DIISI, bukan Alfa otomatis; pengecualian eksplisit adalah pengisian TIDAK_SALAT ketika QR sesi ZUHUR baru berakhir. Satu siswa maksimal satu catatan per sesi. Pengecualian sah Zuhur dipisahkan dari ketidakhadiran.
 - Kolom batas_tepat_waktu dipertahankan sebagai data legacy, tidak menentukan status pencatatan baru.
 
 ## Ekstrakurikuler dan portofolio
@@ -122,3 +122,13 @@ Presensi dan sesi menyimpan tepat satu jenis pelaku untuk setiap tindakan: guru 
 - Notifikasi orang tua menyimpan siswa terkait. Penerima dan hubungan keluarga aktif diperiksa kembali saat membaca; notifikasi lama tanpa konteks anak tetap umum, tidak ditebak milik anak yang dipilih.
 - Navigasi bawah Siswa: Beranda, Riwayat, Ekskul, Profil. Badge dari Beranda dan notifikasi dari lonceng. Guru/BK/Wali/Pembina tetap empat tab Guru bersama, tanpa pemilih peran.
 - Admin dapat menautkan atau membuat anak dari Orang Tua, serta orang tua dari Siswa. Hubungan dan akun baru atomik, memakai validasi yang sama dari kedua arah.
+
+## Zuhur mandiri dan transisi data
+
+- Admin mengelola agama dan jenis_kelamin (L/P). Data lama yang belum lengkap ditandai, tidak ditebak atau diasumsikan Islam. Perubahan data tidak mengubah snapshot sesi sebelumnya.
+- Siswi Muslim dapat menyatakan Berhalangan pada sesi Zuhur hari ini yang jendela QR-nya terbuka, dengan konfirmasi tanpa verifikasi guru. Server memeriksa akun sendiri, agama, jenis kelamin, kepesertaan dan catatan sebelumnya. Satu catatan per siswa/sesi; tidak mengganti catatan yang sudah ada.
+- Pernyataan disimpan sebagai PENGECUALIAN_SAH, metode PERNYATAAN_SISWI; tanpa rincian kesehatan, diaudit, tidak dihitung Alfa dan dilewati dalam syarat kehadiran badge. Guru tetap dapat mengoreksi kedua jenis kelamin dengan alasan.
+- Finalisasi berjalan setiap 10 detik serta sebelum akses API presensi terkait. TIDAK_SALAT hanya mengisi peserta snapshot yang belum tercatat. Penyimpanan dikunci per sesi; tidak menimpa Hadir, Berhalangan atau koreksi guru.
+- Ketika QR diperpanjang, catatan otomatis TIDAK_SALAT boleh diganti oleh scan yang sah. Catatan yang sudah dikoreksi guru tidak dapat diganti siswa.
+- Sesi sebelum migrasi tetap legacy: tidak ada backfill ketidakhadiran otomatis. Implementasi ini tidak menyimpulkan keadaan ibadah sebenarnya dari data kosong; label Tidak Salat merupakan status administratif yang bisa dikoreksi guru.
+- Riwayat menampilkan Masuk dan Salat Zuhur terpisah, tanpa pulang, penilaian cepat/lambat atau tepat waktu pada pencatatan baru. Siswa non-Muslim tidak diwajibkan pada sesi Zuhur baru. Orang tua dapat memilih setiap anak yang hubungan keluarganya masih berlaku.
