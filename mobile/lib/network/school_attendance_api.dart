@@ -122,15 +122,18 @@ const qrDurationOptions = {
 };
 const defaultQrMinutes = 15;
 
-/// QR statis satu sesi: dibuat sekali saat sesi dibuka dan sama untuk seluruh
-/// siswa. Berlaku dalam rentang WIB pilihan guru, dapat ditutup lebih awal atau
-/// diaktifkan lagi (paling lambat akhir hari).
+/// QR satu sesi untuk seluruh siswa. Kode yang ditampilkan **berganti setiap
+/// [intervalSeconds] detik** (anti foto/sebar); layar guru mengambil kode baru
+/// saat [rotatesAt] tercapai. Berlaku dalam rentang WIB pilihan guru, dapat
+/// ditutup lebih awal atau diaktifkan lagi (paling lambat akhir hari).
 class QrToken {
   const QrToken(
     this.code,
     this.validUntil, {
     this.activeFrom,
     this.serverOffset = Duration.zero,
+    this.rotatesAt,
+    this.intervalSeconds = 20,
   });
   factory QrToken.fromJson(Map<String, dynamic> json) => QrToken(
     json['kode'] as String,
@@ -141,12 +144,28 @@ class QrToken {
             json['waktu_server'] as String,
           ).difference(DateTime.now())
         : Duration.zero,
+    rotatesAt: _date(json['kode_berganti_pada']),
+    intervalSeconds: (json['interval_detik'] as num?)?.toInt() ?? 20,
   );
   final String code;
   final DateTime validUntil;
   final DateTime? activeFrom;
   final Duration serverOffset;
+
+  /// Waktu server saat kode ini diganti kode berikutnya.
+  final DateTime? rotatesAt;
+  final int intervalSeconds;
   DateTime get _now => DateTime.now().add(serverOffset);
+
+  /// Sisa waktu sampai kode berganti (0 bila sudah waktunya mengambil kode baru).
+  Duration get untilRotate {
+    final at = rotatesAt;
+    if (at == null) return Duration.zero;
+    final left = at.difference(_now);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  bool get needsRotate => rotatesAt != null && untilRotate == Duration.zero;
   bool get isScheduled =>
       activeFrom != null &&
       _now.isBefore(activeFrom!) &&

@@ -11,7 +11,7 @@ const _red = profileRed;
 
 const _teacherGuide =
     '• Beranda: semua penugasan Anda tampil dalam satu halaman.\n'
-    '• Presensi: buat QR sesi pagi/Zuhur, atur waktu berlakunya, unduh QR, '
+    '• Presensi: buat QR sesi pagi/Zuhur (kode berganti tiap 20 detik), atur waktu berlakunya, '
     'dan input manual bila pemindaian gagal.\n'
     '• Rekap Kehadiran: lihat dan ubah presensi siswa bila ada kekeliruan.\n'
     '• Wali Kelas dan Pembina tersedia sesuai penugasan aktif dalam akun ini. Portal Kesiswaan memakai akun Kesiswaan.';

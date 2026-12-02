@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:gal/gal.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../network/school_attendance_api.dart';
@@ -477,9 +474,10 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-/// Layar QR sesi: satu QR per sesi untuk dibagikan ke seluruh siswa.
-/// Menampilkan sisa waktu berlaku, dan guru dapat menutup QR lebih awal,
-/// mengaktifkannya lagi dengan durasi baru, atau mengunduhnya sebagai gambar.
+/// Layar QR sesi: satu QR per sesi untuk seluruh siswa. Kode berganti setiap
+/// 20 detik (diambil otomatis dari server) agar foto QR tidak bisa disebar.
+/// Menampilkan sisa waktu berlaku; guru dapat menutup QR lebih awal atau
+/// mengubah jadwalnya.
 class _QrPage extends StatefulWidget {
   const _QrPage({required this.api, required this.session, this.initialToken});
   final SchoolAttendanceApi api;
@@ -491,11 +489,11 @@ class _QrPage extends StatefulWidget {
 }
 
 class _QrPageState extends State<_QrPage> {
-  final _qrKey = GlobalKey();
   QrToken? _token;
   AttendanceSummary? _summary;
   bool _loading = false;
   bool _busy = false;
+  bool _rotating = false;
   String? _error;
   Timer? _ticker;
 
@@ -504,9 +502,13 @@ class _QrPageState extends State<_QrPage> {
     super.initState();
     _summary = widget.session.summary;
     _token = widget.initialToken;
-    // Hitung mundur sisa waktu berlaku QR setiap detik.
+    // Setiap detik: perbarui hitung mundur, dan ambil kode baru saat kode
+    // lama berganti (setiap 20 detik).
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _token != null) setState(() {});
+      final token = _token;
+      if (!mounted || token == null) return;
+      if (token.isActive && token.needsRotate) _rotate();
+      setState(() {});
     });
     _refresh();
   }
@@ -536,6 +538,21 @@ class _QrPageState extends State<_QrPage> {
       if (mounted) setState(() => _error = error.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Ambil kode QR periode berikutnya (tanpa memuat ulang ringkasan).
+  Future<void> _rotate() async {
+    if (_rotating || _loading) return;
+    _rotating = true;
+    try {
+      final token = await widget.api.qr(widget.session.id);
+      if (mounted) setState(() => _token = token);
+    } catch (_) {
+      // Koneksi terputus: coba lagi pada detik berikutnya; kode lama tetap
+      // diterima server selama masa toleransi.
+    } finally {
+      _rotating = false;
     }
   }
 
@@ -604,43 +621,9 @@ class _QrPageState extends State<_QrPage> {
       );
       if (!mounted) return;
       setState(() => _token = token);
-      _toast(context, 'Jadwal QR diperbarui. Kode QR tetap sama.');
+      _toast(context, 'Jadwal QR diperbarui.');
     });
   }
-
-  /// Simpan kartu QR (beserta nama sesi & masa berlaku) ke galeri sebagai PNG.
-  Future<void> _download() => _run(() async {
-    final boundary =
-        _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return;
-    final image = await boundary.toImage(pixelRatio: 3);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    if (data == null) throw 'Gagal membuat gambar QR.';
-    try {
-      // Gal meminta izin galeri sendiri bila belum diberikan.
-      final type = widget.session.type == 'PAGI' ? 'Pagi' : 'Zuhur';
-      final opened = _wib(widget.session.openedAt ?? DateTime.now());
-      await Gal.putImageBytes(
-        data.buffer.asUint8List(),
-        album: 'SIM Kesiswaan',
-        name:
-            'QR_Presensi_${type}_${opened.year}${_two(opened.month)}'
-            '${_two(opened.day)}_${_two(DateTime.now().hour)}'
-            '${_two(DateTime.now().minute)}${_two(DateTime.now().second)}',
-      );
-    } on GalException catch (e) {
-      throw switch (e.type) {
-        GalExceptionType.permissionDenied =>
-          'Izin menyimpan ke galeri ditolak. Aktifkan di Pengaturan aplikasi.',
-        GalExceptionType.notEnoughSpace => 'Penyimpanan perangkat penuh.',
-        _ => 'Gagal menyimpan QR ke galeri.',
-      };
-    }
-    if (mounted) {
-      _toast(context, 'QR tersimpan di galeri (album SIM Kesiswaan).');
-    }
-  });
 
   @override
   Widget build(BuildContext context) {
@@ -654,11 +637,6 @@ class _QrPageState extends State<_QrPage> {
         foregroundColor: navy,
         title: SchoolPageTitle(title: 'QR ${widget.session.label}'),
         actions: [
-          IconButton(
-            tooltip: 'Unduh QR',
-            onPressed: token == null || _busy ? null : _download,
-            icon: const Icon(Icons.download_outlined),
-          ),
           IconButton(
             tooltip: 'Perbarui',
             onPressed: _loading ? null : _refresh,
@@ -683,11 +661,7 @@ class _QrPageState extends State<_QrPage> {
                 Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Bagian ini yang disimpan saat QR diunduh.
-                    RepaintBoundary(
-                      key: _qrKey,
-                      child: _QrCard(session: widget.session, token: token),
-                    ),
+                    _QrCard(session: widget.session, token: token),
                     if (token != null && !active)
                       Positioned.fill(
                         child: Container(
@@ -721,6 +695,10 @@ class _QrPageState extends State<_QrPage> {
                       ),
                   ],
                 ),
+                if (token != null && active) ...[
+                  const SizedBox(height: 10),
+                  _RotationIndicator(token: token),
+                ],
                 const SizedBox(height: 12),
                 if (token == null)
                   const Text(
@@ -735,12 +713,6 @@ class _QrPageState extends State<_QrPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      FilledButton.icon(
-                        onPressed: token == null || _busy ? null : _download,
-                        icon: const Icon(Icons.download_outlined),
-                        label: const Text('Unduh QR'),
-                      ),
-                      const SizedBox(height: 8),
                       Row(
                         children: [
                           Expanded(
@@ -804,8 +776,7 @@ class _QrPageState extends State<_QrPage> {
   }
 }
 
-/// Kartu QR yang ditampilkan sekaligus disimpan saat diunduh: identitas
-/// sekolah, nama sesi, tanggal, QR, dan batas berlaku.
+/// Kartu QR: identitas sekolah, nama sesi, tanggal, QR, dan batas berlaku.
 class _QrCard extends StatelessWidget {
   const _QrCard({required this.session, required this.token});
   final SchoolSession session;
@@ -869,6 +840,48 @@ class _QrCard extends StatelessWidget {
                 color: navy,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hitung mundur pergantian kode QR (setiap 20 detik).
+class _RotationIndicator extends StatelessWidget {
+  const _RotationIndicator({required this.token});
+  final QrToken token;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = token.intervalSeconds <= 0 ? 20 : token.intervalSeconds;
+    final left = token.untilRotate.inSeconds.clamp(0, total);
+    return SizedBox(
+      width: 304,
+      child: Column(
+        children: [
+          LinearProgressIndicator(
+            value: left / total,
+            minHeight: 5,
+            borderRadius: BorderRadius.circular(4),
+            backgroundColor: _soft,
+            color: _teal,
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.autorenew, size: 14, color: muted),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  left == 0
+                      ? 'Mengganti kode QR...'
+                      : 'Kode QR berganti dalam $left detik',
+                  style: const TextStyle(fontSize: 12, color: muted),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
