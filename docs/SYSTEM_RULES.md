@@ -19,7 +19,7 @@ Tahun ajaran, semester, kelas dan riwayat kelas mempertahankan konteks tanggal. 
 ## Presensi sekolah
 
 - Sesi PAGI dan ZUHUR berlaku bagi seluruh sekolah, dengan roster siswa dari riwayat kelas pada tanggal sesi. Tidak ada cakupan kelas khusus sesi.
-- Satu sesi per tanggal dan jenis. Guru/Guru BK membuat satu QR yang sama untuk seluruh siswa. Token tetap sama saat jadwal diedit.
+- Satu sesi per tanggal dan jenis. Guru/Guru BK membuat satu QR untuk seluruh siswa. **Kode QR yang ditampilkan berganti setiap 20 detik** (diturunkan dari rahasia server dan nomor periode, tanpa penulisan database per pergantian) agar foto QR tidak dapat disebar. Server menerima kode periode sekarang dan satu periode sebelumnya (toleransi pergantian), sehingga satu kode berlaku paling lama ±40 detik. Kode statis lama dan kode yang lebih tua ditolak. Rahasia sesi tetap sama saat jadwal diedit. QR tidak dapat diunduh sebagai gambar.
 - Waktu QR ditetapkan dengan **jam mulai dan jam tutup WIB pada tanggal sesi**. Server menerima scan jika `mulai <= waktu_server < tutup`, sesi masih terbuka dan siswa berhak. Sebelum mulai dan pada/setelah tutup, scan ditolak.
 - Setiap scan yang diterima menghasilkan HADIR. Tidak ada TERLAMBAT untuk pencatatan atau koreksi baru. Data TERLAMBAT lama tetap terbaca dalam riwayat, rekap dan versi aturan lama; tidak dikonversi diam-diam.
 - Kedaluwarsa QR hanya menutup akses scan. Guru tetap dapat mencatat manual selama sesi AKTIF, sampai sesi ditutup secara eksplisit.

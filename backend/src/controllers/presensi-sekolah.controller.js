@@ -1,6 +1,7 @@
 // Presensi sekolah utama (pagi & salat Zuhur) berbasis QR.
 // Guru pertama yang membuka sesi membuat SATU QR untuk sesi itu (sekali per hari per jenis);
-// QR tetap sama; waktu mulai/tutup WIB dapat diedit Guru/Guru BK selama sesi hari ini terbuka.
+// kode yang ditampilkan berganti setiap 20 detik (anti-foto/sebar), sedangkan rahasia sesi tetap;
+// waktu mulai/tutup WIB dapat diedit Guru/Guru BK selama sesi hari ini terbuka.
 // Kedaluwarsa QR hanya menolak scan; input manual tetap tersedia sampai sesi ditutup.
 // Bila pemindaian gagal, guru menginput manual dengan alasan wajib (berjejak).
 const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
@@ -14,7 +15,10 @@ const { id, string, invalid, missing } = require('./kesiswaan.controller').valid
 const TYPES = ['PAGI', 'ZUHUR'];
 const DEFAULT_LIMIT = { PAGI: '07:15', ZUHUR: '12:45' };
 const QR_PREFIX = 'SIMK-PRESENSI';
-const { schedule, state: qrState, MINUTES: QR_MINUTES } = require('../utils/qr-window');
+const {
+  schedule, state: qrState, MINUTES: QR_MINUTES, ROTATE_SECONDS, step: qrStep, stepEnd,
+  rotatingToken, acceptedStep
+} = require('../utils/qr-window');
 const MANUAL_STATUS = ['HADIR', 'IZIN', 'SAKIT', 'ALFA', 'PENGECUALIAN_SAH'];
 // Late records remain readable, but cannot be created by new attendance writes.
 const FILTER_STATUS = [...MANUAL_STATUS, 'TERLAMBAT', 'BELUM_DIISI'];
@@ -29,24 +33,31 @@ function plain(row) {
   const { hash_token_qr, ...rest } = row.toJSON();
   return rest;
 }
-// Token QR statis per sesi, diturunkan dari rahasia server sehingga QR yang sama dapat
-// ditampilkan ulang tanpa menyimpan token mentah di database (yang disimpan hanya hash-nya).
-function qrToken(session) {
+function qrSecret() {
   const secret = process.env.AUTH_SECRET;
   if (!secret || secret.length < 32) throw fail(503, 'AUTH_NOT_CONFIGURED', 'Konfigurasi autentikasi belum lengkap.');
-  return createHmac('sha256', secret)
+  return secret;
+}
+// Penanda QR sesi (hanya hash-nya yang disimpan di hash_token_qr). Kode yang dipindai siswa
+// adalah turunan berputar dari rahasia server + nomor periode 20 detik (lihat qr-window).
+function qrToken(session) {
+  return createHmac('sha256', qrSecret())
     .update(`presensi-qr:${session.id}:${session.tanggal}:${session.jenis_sesi}`)
     .digest('base64url');
 }
 function qrView(session) {
   const until = new Date(session.token_kedaluwarsa);
+  const now = new Date();
+  const n = qrStep(now);
   return {
-    kode: `${QR_PREFIX}:${session.id}:${qrToken(session)}`,
+    kode: `${QR_PREFIX}:${session.id}:${n}:${rotatingToken(qrSecret(), session, n)}`,
+    interval_detik: ROTATE_SECONDS,
+    kode_berganti_pada: stepEnd(n).toISOString(),
     jenis_sesi: session.jenis_sesi,
     tanggal: session.tanggal,
     berlaku_mulai: new Date(session.qr_aktif_mulai ?? session.waktu_buka).toISOString(),
     berlaku_sampai: until.toISOString(),
-    waktu_server: new Date().toISOString(),
+    waktu_server: now.toISOString(),
     status: qrState(session),
     aktif: qrState(session) === 'AKTIF',
     pilihan_menit: QR_MINUTES
@@ -357,22 +368,25 @@ exports.correct = async (req, res) => {
   res.json({ data: saved });
 };
 
-// POST /student/presensi/scan — QR sekolah statis, jendela waktu diperiksa oleh server.
+// POST /student/presensi/scan — QR sekolah berputar tiap 20 detik; server menerima kode periode
+// sekarang dan satu periode sebelumnya, serta memeriksa jendela waktu QR.
 exports.scan = async (req, res) => {
   if (req.authPlatform !== 'mobile' || req.user.kind !== 'siswa') {
     throw fail(403, 'FORBIDDEN', 'Pemindaian presensi hanya untuk siswa.');
   }
   const match = typeof req.body?.kode === 'string'
-    ? new RegExp(`^${QR_PREFIX}:(\\d{1,10}):([A-Za-z0-9_-]{43})$`).exec(req.body.kode.trim()) : null;
-  const rejected = () => fail(422, 'QR_INVALID', 'QR tidak valid, belum aktif, sudah berakhir, atau sesi sudah ditutup.');
+    ? new RegExp(`^${QR_PREFIX}:(\\d{1,10}):(\\d{1,15}):([A-Za-z0-9_-]{43})$`).exec(req.body.kode.trim()) : null;
+  const rejected = () => fail(422, 'QR_INVALID',
+    'QR tidak valid, sudah berganti, belum aktif, sudah berakhir, atau sesi sudah ditutup. Pindai QR terbaru di layar Guru.');
   if (!match) throw rejected();
+  const n = Number(match[2]);
   const saved = await sequelize.transaction(async t => {
     const session = await models.sesi.unscoped().findByPk(Number(match[1]), { transaction: t, lock: t.LOCK.UPDATE });
     const now = new Date();
     if (!session || session.status !== 'AKTIF' || session.tanggal !== today() || !session.hash_token_qr ||
-      qrState(session, now) !== 'AKTIF') throw rejected();
-    const expected = Buffer.from(session.hash_token_qr, 'hex');
-    const actual = Buffer.from(digest(match[2]), 'hex');
+      qrState(session, now) !== 'AKTIF' || !acceptedStep(n, now)) throw rejected();
+    const expected = Buffer.from(rotatingToken(qrSecret(), session, n));
+    const actual = Buffer.from(match[3]);
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) throw rejected();
     const [enrolled] = await select(rosterSql("AND s.id=:student AND s.status_siswa='AKTIF'"),
       { sessions: [session.id], student: req.user.id }, t);

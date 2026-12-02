@@ -30,4 +30,22 @@ function state(session, now = new Date()) {
   if (now >= end) return 'BERAKHIR';
   return now < start ? 'TERJADWAL' : 'AKTIF';
 }
-module.exports = { schedule, state, MINUTES };
+// QR berputar: kode yang ditampilkan berganti setiap ROTATE_SECONDS agar foto QR tidak bisa
+// disebar. Kode diturunkan dari rahasia server + nomor periode (seperti OTP), jadi tidak ada
+// penulisan database setiap pergantian. Server juga menerima periode sebelumnya (GRACE_STEPS)
+// supaya pemindaian tepat saat pergantian tidak gagal.
+const ROTATE_SECONDS = 20;
+const GRACE_STEPS = 1;
+const step = (now = new Date()) => Math.floor(now.getTime() / (ROTATE_SECONDS * 1000));
+const stepEnd = n => new Date((n + 1) * ROTATE_SECONDS * 1000);
+function rotatingToken(secret, session, n) {
+  return require('node:crypto').createHmac('sha256', secret)
+    .update(`presensi-qr:${session.id}:${session.tanggal}:${session.jenis_sesi}:${n}`)
+    .digest('base64url');
+}
+// Periode yang masih diterima saat scan: periode sekarang dan GRACE_STEPS sebelumnya.
+function acceptedStep(n, now = new Date()) {
+  const current = step(now);
+  return Number.isSafeInteger(n) && n <= current && n >= current - GRACE_STEPS;
+}
+module.exports = { schedule, state, MINUTES, ROTATE_SECONDS, GRACE_STEPS, step, stepEnd, rotatingToken, acceptedStep };

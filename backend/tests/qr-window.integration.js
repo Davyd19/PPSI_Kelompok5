@@ -2,6 +2,8 @@ const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const {models,sequelize}=require('../src/models');
 const {today}=require('../src/controllers/auth.controller');
+const {step,rotatingToken}=require('../src/utils/qr-window');
+const codePattern=id=>new RegExp(`^SIMK-PRESENSI:${id}:\\d+:[A-Za-z0-9_-]{43}$`);
 let server,base,teacher,bk,student,session,code,child;
 async function request(path,token,body) {
  const response=await fetch(base+path,{method:body?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
@@ -29,7 +31,15 @@ test('schedule, server scan boundary, manual after expiry, editing and historic 
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/manual-kelas`,teacher,{id_kelas:1,entri:[{id_siswa:child.id,status_kehadiran:'TERLAMBAT',alasan:'Status lama tidak ditulis'}]})).status,422);
  assert.equal((await request('/student/attendance/scan',student,{qr_code:code})).status,422);
  const edit=await request(`/guru/presensi/sesi/${session.id}/qr/berlaku`,bk,{qr_aktif_mulai:iso(-60000),qr_aktif_sampai:iso(60000)});
- assert.equal(edit.status,200,JSON.stringify(edit));assert.equal(edit.data.kode,code);assert.equal(edit.data.status,'AKTIF');
+ assert.equal(edit.status,200,JSON.stringify(edit));assert.match(edit.data.kode,codePattern(session.id));assert.equal(edit.data.status,'AKTIF');
+ assert.equal(edit.data.interval_detik,20);
+ // Rotating QR: a code from two periods ago (e.g. a shared photo) is rejected.
+ const row=await models.sesi.unscoped().findByPk(session.id);const old=step()-2;
+ const stale=`SIMK-PRESENSI:${session.id}:${old}:${rotatingToken(process.env.AUTH_SECRET,row,old)}`;
+ assert.equal((await request('/student/attendance/scan',student,{qr_code:stale})).status,422);
+ // Static legacy format (no period) is rejected too.
+ assert.equal((await request('/student/attendance/scan',student,{qr_code:`SIMK-PRESENSI:${session.id}:${'A'.repeat(43)}`})).status,422);
+ code=(await request(`/guru/presensi/sesi/${session.id}/qr`,teacher)).data.kode;
  // Old cutoff is deliberately before scan: it must no longer produce TERLAMBAT.
  await models.sesi.update({batas_tepat_waktu:new Date(Date.now()-120000)},{where:{id:session.id}});
  const results=await Promise.all([request('/student/attendance/scan',student,{qr_code:code}),request('/student/attendance/scan',student,{qr_code:code})]);
@@ -47,7 +57,7 @@ test('schedule, server scan boundary, manual after expiry, editing and historic 
  assert.equal(correction.status,422);
  assert.deepEqual((await attendance.reload()).toJSON(),snapshot);
  const again=await request(`/guru/presensi/sesi/${session.id}/qr/berlaku`,teacher,{qr_aktif_mulai:iso(-60000),qr_aktif_sampai:iso(60000)});
- assert.equal(again.status,200);assert.equal(again.data.kode,code);
+ assert.equal(again.status,200);assert.match(again.data.kode,codePattern(session.id));
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/qr/tutup`,teacher,{})).status,200);
  assert.equal((await models.sesi.findByPk(session.id)).status,'AKTIF');
  assert.equal(JSON.stringify((await models.level.findAll({order:[['id','ASC']]})).map(r=>r.toJSON())),badgeRules);
