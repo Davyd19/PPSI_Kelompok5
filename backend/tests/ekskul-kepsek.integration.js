@@ -39,6 +39,16 @@ test('Pembina: alur pertemuan, presensi manual, koreksi, rekap, dan prestasi',as
   const period = home.data.activities[0];
   assert.ok(period.anggota_aktif >= 1);
 
+  // Pembina membuka/menutup pendaftaran; rentang tanggal tetap dari Admin.
+  assert.ok('pendaftaran_mulai' in period && 'pendaftaran_selesai' in period);
+  const periodPath = '/pembina/kegiatan/' + period.id;
+  const closed = await request(periodPath,{method:'PATCH',token,body:{status_pendaftaran:'DITUTUP'}});
+  assert.equal(closed.status,200,JSON.stringify(closed));
+  assert.equal(closed.data.status_pendaftaran,'DITUTUP');
+  assert.equal((await request(periodPath,{method:'PATCH',token,body:{status_pendaftaran:'SETENGAH'}})).status,422);
+  const reopened = await request(periodPath,{method:'PATCH',token,body:{status_pendaftaran:period.status_pendaftaran}});
+  assert.equal(reopened.data.status_pendaftaran,period.status_pendaftaran);
+
   const created = await request(`/pembina/kegiatan/${period.id}/pertemuan`,{method:'POST',token,
     body:{tanggal:today(),jam_mulai:'15:00',jam_selesai:'16:30',lokasi:'Lapangan',agenda:'Uji'}});
   assert.equal(created.status,201,JSON.stringify(created));
@@ -98,23 +108,29 @@ test('Kepala Sekolah: dashboard agregat, ringkasan kasus tanpa data pribadi, eks
   assert.equal((await request('/kepala-sekolah/ekskul',{token})).status,200);
   const csv = await request('/kepala-sekolah/laporan.csv',{token});
   assert.equal(csv.status,200);
-  assert.match(csv.text,/Bagian,Indikator,Nilai|"Bagian","Indikator","Nilai"/);
-  assert.equal((await request('/kepala-sekolah/dashboard?tingkat=XIII',{token})).status,422);
-});
-
-test('Siswa: daftar ekskul, tidak bisa daftar ganda, dan hanya melihat presensi sendiri',async()=>{
-  const token = await login('contoh.siswa','mobile');
-  assert.equal((await request('/siswa/ekskul',{token:await login('contoh.siswa','web').catch(()=>null)})).status,401);
-  const catalog = await request('/siswa/ekskul',{token});
-  assert.equal(catalog.status,200,JSON.stringify(catalog));
-  const mine = await request('/siswa/ekskul/saya',{token});
-  assert.equal(mine.status,200);
-  const member = catalog.data.find(c=>c.anggota);
-  if (member) {
-    assert.equal((await request(`/siswa/ekskul/${member.id}/daftar`,{method:'POST',token,body:{}})).status,409);
-    assert.equal((await request(`/siswa/ekskul/${member.id}/presensi`,{token})).status,200);
+  assert.match(csv.text,/"Ringkasan utama"/);
+  // Laporan Sekolah: tabel yang sama untuk web, Excel, dan PDF.
+  const report = await request('/kepala-sekolah/laporan',{token});
+  assert.equal(report.status,200);
+  assert.ok(report.data.bagian.length >= 6);
+  for (const b of report.data.bagian) assert.ok(Array.isArray(b.kolom) && Array.isArray(b.baris), b.judul);
+  assert.ok(!JSON.stringify(report.data).match(/nisn|isi_internal|identitas_login/i),'laporan tanpa data pribadi');
+  // Unduhan per halaman: isi mengikuti halaman yang dibuka.
+  const titles = { ringkasan: 'Ringkasan utama', kasus: 'Usia kasus aktif', ekskul: 'Ekstrakurikuler per kegiatan' };
+  for (const [scope, title] of Object.entries(titles)) {
+    const page = await request('/kepala-sekolah/laporan.csv?bagian='+scope,{token});
+    assert.equal(page.status,200,scope);
+    assert.ok(page.text.includes(title), scope+' memuat '+title);
   }
-  assert.equal((await request('/siswa/ekskul',{token:await login('contoh.guru','mobile')})).status,403);
+  assert.ok(!(await request('/kepala-sekolah/laporan.csv?bagian=ekskul',{token})).text.includes('Usia kasus aktif'),'unduhan ekskul hanya berisi ekskul');
+  assert.equal((await request('/kepala-sekolah/laporan.pdf?bagian=semua',{token})).status,422);
+  for (const [ext, magic, type] of [['xlsx','PK','spreadsheetml'],['pdf','%PDF','application/pdf']]) {
+    const res = await fetch(base+'/kepala-sekolah/laporan.'+ext,{headers:{Authorization:'Bearer '+token}});
+    assert.equal(res.status,200,ext);
+    assert.match(res.headers.get('content-type'),new RegExp(type));
+    assert.equal(Buffer.from(await res.arrayBuffer()).subarray(0,magic.length).toString(),magic,ext+' valid');
+  }
+  assert.equal((await request('/kepala-sekolah/dashboard?tingkat=XIII',{token})).status,422);
 });
 
 test('QR ekskul tidak tersedia; menutup sesi mempertahankan Belum Diisi',async()=>{
@@ -132,6 +148,31 @@ test('QR ekskul tidak tersedia; menutup sesi mempertahankan Belum Diisi',async()
   assert.ok(list.data.anggota.every(row=>row.status_kehadiran===null));
   const member=list.data.anggota[0].id_keanggotaan;
   assert.equal((await request(`/pembina/pertemuan/${meeting}/presensi`,{method:'PUT',token:coach,body:{presensi:[{id_keanggotaan:member,status_kehadiran:'HADIR'}]}})).status,409);
+});
+
+test('Buka/tutup pendaftaran oleh Pembina terbaca di layar ekskul siswa',async()=>{
+  const coach = await login('contoh.guru','mobile');
+  const student = await login('contoh.siswa','mobile');
+  const period = (await request('/pembina/kegiatan',{token:coach})).data.activities[0];
+  const original = period.status_pendaftaran;
+  const setStatus = status => request('/pembina/kegiatan/'+period.id,{method:'PATCH',token:coach,body:{status_pendaftaran:status}});
+  const listed = async () => (await request('/student/extracurriculars',{token:student})).data.items.find(x=>x.id===period.id);
+  try {
+    assert.equal((await setStatus('DITUTUP')).status,200);
+    assert.equal((await listed()).registration_open,false);
+    const closed = await request('/student/extracurriculars/'+period.id+'/register',{method:'POST',token:student,body:{}});
+    assert.equal(closed.status,422);
+    assert.equal(closed.error.code,'REG_CLOSED');
+
+    assert.equal((await setStatus('DIBUKA')).status,200);
+    assert.equal((await listed()).registration_open,true,'status DIBUKA dari Pembina dianggap terbuka');
+    // contoh.siswa sudah anggota, jadi lolos cek pendaftaran lalu ditolak karena sudah terdaftar.
+    const open = await request('/student/extracurriculars/'+period.id+'/register',{method:'POST',token:student,body:{}});
+    assert.equal(open.status,409,JSON.stringify(open));
+    assert.equal(open.error.code,'ALREADY_ENROLLED');
+  } finally {
+    await setStatus(original);
+  }
 });
 
 test('Profil memuat data kontak dari database',async()=>{

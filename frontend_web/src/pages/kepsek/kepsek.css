@@ -79,17 +79,36 @@
 .kp-callout {margin-top:16px!important;padding:10px 12px;border-radius:10px;background:var(--c-brick-soft);color:#7d3530!important;font-size:.84rem}
 
 /* Laporan */
-.kp-report {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.kp-report li {display:flex;gap:12px;padding:14px;border:1px solid var(--ks-border);border-radius:12px}
-.kp-report i {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--c-soft);color:var(--c)}
-.kp-report b {display:block;color:var(--ks-navy)}
-.kp-report span {font-size:.84rem;color:var(--ks-muted)}
+/* Laporan Sekolah: tabel per bagian */
+.kp-report-head {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 20px}
+.kp-report-head p {font-size:.85rem}
+.kp-report-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.kp-report-grid .ks-panel {margin:0}
+.kp-report-table .sim-table-frame table {min-width:0}
+
+/* Kotak judul: clip (bukan hidden) agar dekorasi tetap terpotong tapi kotak tidak bisa tergulir ke samping. */
+.sim-theme.ks-layout.tone-kepsek .ks-heading {overflow:clip}
+
+/* Menu unduh (PDF, Excel, CSV). Dirender di document.body, jadi tidak memakai variabel .ks-layout. */
+.kp-caret {display:inline-block;width:0;height:0;margin-left:2px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;transition:transform .15s}
+.kp-caret.up {transform:rotate(180deg)}
+.kp-download-menu {position:fixed;z-index:1000;min-width:250px;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #e3e8f0;border-radius:12px;box-shadow:0 14px 34px #0e2a4729;font-family:inherit;animation:kp-pop .16s ease-out}
+.kp-download-menu button {display:flex;align-items:center;justify-content:flex-start;width:100%;gap:12px;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:#0e2a47;text-align:left;cursor:pointer;font:inherit}
+.kp-download-menu button:hover,.kp-download-menu button:focus-visible {background:#f1f4f9;outline:none}
+.kp-download-what {padding:6px 10px 8px;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5a6a7c}
+.kp-download-menu b {display:block;font-size:.9rem;color:#0e2a47}
+.kp-download-menu small {display:block;font-size:.76rem;color:#5a6a7c}
+.kp-format {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:9px;font-size:.66rem;font-weight:800;letter-spacing:.03em}
+.kp-format-pdf {background:#f8e6e3;color:#b0584f}
+.kp-format-xlsx {background:#e3f1e9;color:#3f7f5f}
+.kp-format-csv {background:#e5ebf4;color:#26476f}
+@keyframes kp-pop {from {opacity:0;transform:translateY(-4px)} to {opacity:1;transform:none}}
 
 @media (max-width:1100px) {
   .kp-grid {grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px) {
-  .kp-report {grid-template-columns:minmax(0,1fr)}
+  .kp-report-grid {grid-template-columns:minmax(0,1fr)}
   .kp-donut-wrap {grid-template-columns:minmax(0,1fr);justify-items:center}
   .kp-legend {width:100%}
   .kp-columns {padding-left:30px}

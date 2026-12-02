@@ -58,7 +58,7 @@ exports.activities = async (req, res) => {
   const periods = await assignedPeriods(req.user.id);
   if (!periods.length) return send(res, { activities: [], sessions_today: [] });
   const activities = await select(`SELECT p.id, e.id AS id_ekskul, e.nama, e.deskripsi, t.nama AS tahun_ajaran,
-      p.kapasitas, p.status_pendaftaran, p.status_kegiatan,
+      p.kapasitas, p.status_pendaftaran, p.status_kegiatan, p.pendaftaran_mulai, p.pendaftaran_selesai,
       (SELECT COUNT(*) FROM keanggotaan_ekstrakurikuler k JOIN masa_keanggotaan m ON m.id_keanggotaan_ekstrakurikuler=k.id
         WHERE k.id_periode_ekstrakurikuler=p.id AND m.tanggal_selesai IS NULL) AS anggota_aktif,
       (SELECT COUNT(*) FROM pendaftaran_ekstrakurikuler d WHERE d.id_periode_ekstrakurikuler=p.id
@@ -107,7 +107,8 @@ exports.updateActivity = async (req, res) => {
       await period.update(patchPeriode, { transaction: t });
       await audit(req, 'periode_ekskul', period.id, before, period.toJSON(), 'UBAH_PERIODE_EKSKUL', t);
     }
-    return { id: period.id };
+    // Status terbaru dikirim balik agar aplikasi langsung menampilkan hasil buka/tutup pendaftaran.
+    return { id: period.id, status_pendaftaran: period.status_pendaftaran, kapasitas: period.kapasitas };
   });
   send(res, saved);
 };

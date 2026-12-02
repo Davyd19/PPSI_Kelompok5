@@ -6,7 +6,6 @@ import 'teacher/teacher_workspace.dart';
 import '../theme.dart';
 import '../widgets/shared.dart';
 import 'account_dashboard.dart';
-import 'pembina_screen.dart' show StudentEkskul;
 import 'badge_collection.dart';
 import 'parent/parent_achievements_badges_screen.dart';
 import 'parent/parent_attendance_screen.dart';
@@ -25,7 +24,6 @@ enum _Tab {
   attendance('Presensi', Icons.fact_check_outlined, 'Presensi'),
   achievement('Prestasi', Icons.emoji_events_outlined, 'Prestasi Anak'),
   counseling('Konseling', Icons.support_agent_outlined, 'Konseling'),
-  activities('Ekskul', Icons.groups_outlined),
   profile('Profil', Icons.person_outline);
 
   const _Tab(this.label, this.icon, [this.feature]);
@@ -299,7 +297,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
       busy: _busy,
       onLogout: () => _run(widget.onLogout),
     ),
-    _Tab.activities => StudentEkskul(api: widget.api),
     _ => AccountDashboard(
       api: widget.api,
       name: widget.profile.name,
