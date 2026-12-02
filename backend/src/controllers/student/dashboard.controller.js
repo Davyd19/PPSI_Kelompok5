@@ -97,9 +97,7 @@ exports.dashboard = async (req, res) => {
     where: { id_siswa: req.user.id, status_tindak_lanjut: { [Op.notIn]: ['SELESAI', 'DIBATALKAN'] } },
   });
 
-  const unreadNotifs = await models.penerima.count({
-    where: { id_siswa: req.user.id, waktu_dibaca: null },
-  });
+  const unreadNotifs = (await require('../notifications.controller').visible(req, 'siswa')).rows.filter(r=>!r.waktu_dibaca).length;
 
   const recentPorts = await models.peserta.findAll({
     where: { id_siswa: req.user.id },

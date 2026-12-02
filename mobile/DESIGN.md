@@ -73,3 +73,11 @@ Pembina menunjuk/mengganti/mencabut Penanggung Jawab dari kartu pertemuan. Tab P
 Siswa tetap di workspace Siswa. Pintasan Tugas Ekskul muncul bila ada tugas, atau menyediakan akses pemeriksaan bila pemuatan tugas gagal. Daftar memisahkan Penanggung Jawab Pertemuan dan Pengurus Pendaftaran. Halaman presensi guru/siswa memakai EkskulAttendanceScreen bersama; mode siswa menonaktifkan koreksi sesi tertutup dan menghentikan kontrol bila kewenangan dicabut. Presensi diri sendiri diizinkan hanya dalam tugas pertemuan tersebut.
 
 EkskulAsync, showEkskulForm dan runEkskulAction pada widgets/ekskul_ui.dart menyediakan loading/error, formulir dan feedback bersama. Formulir rekomendasi mempertahankan isian jika gagal, menolak submit ganda, dan tidak menampilkan tombol keputusan guru. Tidak ada QR ekskul atau pemilih peran tambahan.
+
+## Navigasi dan alur terintegrasi
+
+Siswa memakai Beranda, Riwayat, Ekskul, Profil. Koleksi Badge tetap dari Beranda; lonceng membuka notifikasi beserta jumlah belum dibaca. Layar sekunder yang bukan tab tidak menandai Beranda sebagai tab aktif. Orang Tua memakai lonceng untuk kotak masuk dan dapat memfilter anak.
+
+Ekskul Binaan menampilkan satu kartu per identitas ekskul. Detail memuat Informasi, Pertemuan, Pendaftaran, Pengurus, Anggota, Rekap, Prestasi, dengan pemilih tahun ajaran untuk periode yang ditugaskan. Informasi klub bukan agenda pertemuan. Perubahan nama langsung memperbarui detail.
+
+BK dapat membuka penanganan tanpa pelanggaran, menghubungkan laporan terverifikasi melalui detail, dan memilih membagikan jadwal kepada orang tua. Pilihan berbagi tidak membuka catatan internal. Navigasi Guru bersama dan delegasi siswa tetap dipertahankan.

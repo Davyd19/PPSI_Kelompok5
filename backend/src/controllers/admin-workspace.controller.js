@@ -185,6 +185,23 @@ exports.parent = async (req, res) => {
     data: safe(row)
   });
 };
+exports.child = async (req, res) => {
+  const row = await sequelize.transaction(async t => {
+    await lock(t);
+    const parentId = identifier(req.body.id_orang_tua);
+    if (!(await models.orang_tua.findByPk(parentId, { transaction:t }))) throw invalid('Orang tua tidak ditemukan.');
+    if (Boolean(req.body.id_siswa) === Boolean(req.body.siswa)) throw invalid('Pilih siswa yang ada atau isi data siswa baru.');
+    const student = req.body.id_siswa ? await models.siswa.findByPk(identifier(req.body.id_siswa), { transaction:t }) : await insert(req,'siswa',req.body.siswa,t);
+    if (!student) throw invalid('Siswa tidak ditemukan.');
+    if (req.body.kelas) {
+      if (req.body.id_siswa) throw invalid('Perubahan kelas siswa yang ada dilakukan melalui riwayat kelas.');
+      await insert(req,'riwayat_kelas',{ ...req.body.kelas, id_siswa:student.id, tanggal_selesai:null },t);
+    }
+    return linkParent(req,student.id,{ id_orang_tua:parentId, jenis_hubungan:req.body.jenis_hubungan, tanggal_mulai:req.body.tanggal_mulai, tanggal_selesai:req.body.tanggal_selesai },t);
+  });
+  res.status(201).json({data:safe(row)});
+};
+
 exports.badge = async (req, res) => {
   const result = await sequelize.transaction(async t => {
     await lock(t);

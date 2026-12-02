@@ -25,6 +25,7 @@ function Fields({
 export function StudentForm({
   metadata,
   studentId,
+  initialClassId,
   onSaved,
   onClose
 }) {
@@ -40,7 +41,7 @@ export function StudentForm({
     }),
     [mode, setMode] = useState(studentId ? 'existing' : 'none'),
     [parentId, setParentId] = useState(''),
-    [classId, setClassId] = useState(''),
+    [classId, setClassId] = useState(initialClassId || ''),
     [date, setDate] = useState(today()),
     [relation, setRelation] = useState('WALI'),
     [error, setError] = useState(''),
@@ -122,6 +123,33 @@ export function StudentForm({
             label: 'Orang tua'
           }} value={parentId} onChange={setParentId} />} {mode === 'new' && <Fields spec={metadata.orang_tua} values={parent} setValues={setParent} />} {mode !== 'none' && <label className="admin-field">Hubungan<select value={relation} onChange={e => setRelation(e.target.value)}><option value="AYAH">Ayah</option><option value="IBU">Ibu</option><option value="WALI">Wali</option></select></label>}</div>}{step === 3 && <div className="admin-review"><Icon name="check" size={28} /><h3>Periksa sebelum menyimpan</h3><dl><dt>Siswa</dt><dd>{student.nama || 'Belum diisi'}</dd><dt>Identitas akun</dt><dd>{student.identitas_login || 'Belum diisi'}</dd><dt>Kelas</dt><dd>{classId ? 'Kelas dipilih' : 'Dilengkapi nanti'}</dd><dt>Orang tua</dt><dd>{mode === 'new' ? parent.nama : mode === 'existing' ? 'Menggunakan akun yang ada' : 'Dilengkapi nanti'}</dd></dl><p>Seluruh bagian disimpan dalam satu transaksi. Jika gagal, tidak ada akun atau hubungan setengah jadi.</p></div>}{(step === 1 || step === 2 || step === 3) && <label className="admin-field">Tanggal mulai kelas / hubungan<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>}</fieldset>{error && <p className="form-error" role="alert">{error}</p>}<div className="form-actions"><Button onClick={close} disabled={busy}>Batal</Button>{!studentId && step < 3 ? <Button key="next" type="button" className="primary" disabled={busy} onClick={() => setStep(step + 1)}>Lanjut</Button> : <Button key="save" name="save-workflow" className="primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Semua'}</Button>}</div></form></section>;
 }
+
+export function ChildLinkForm({ metadata, parentId, parentName, onSaved, onClose }) {
+  const confirm = useConfirm(), lock = useRef(false);
+  const [mode,setMode] = useState('existing'), [studentId,setStudentId] = useState(''),
+    [student,setStudent] = useState({status_siswa:'AKTIF',status_akun:'AKTIF'}),
+    [classId,setClassId] = useState(''), [date,setDate] = useState(today()), [relation,setRelation] = useState('WALI'),
+    [busy,setBusy] = useState(false), [error,setError] = useState('');
+  async function close() {
+    if (!busy && await confirm({title:'Tutup formulir?',message:'Isian yang belum disimpan akan dibuang.',accept:'Tutup Formulir'})) onClose();
+  }
+  async function save(e) {
+    e.preventDefault(); if (lock.current) return;
+    lock.current=true; setBusy(true); setError('');
+    try {
+      if (mode === 'existing' && !studentId) throw Error('Pilih siswa terlebih dahulu.');
+      await apiRequest('/admin/workflows/child-link',{method:'POST',body:{id_orang_tua:parentId,jenis_hubungan:relation,tanggal_mulai:date,
+        ...(mode === 'existing' ? {id_siswa:Number(studentId)} : {siswa:normalize(student),...(classId ? {kelas:{id_kelas:Number(classId),tanggal_mulai:date}} : {})})}});
+      onSaved('Anak dan hubungan keluarga berhasil disimpan.');
+    } catch(e) {setError(e.message);} finally { lock.current=false;setBusy(false); }
+  }
+  return <section className="card admin-editor-page"><div className="card-heading"><div><span className="eyebrow">HUBUNGAN KELUARGA</span><h2>Hubungkan Anak</h2><p>Orang tua: {parentName}</p></div><Button disabled={busy} onClick={close}>Tutup</Button></div>
+    <form onSubmit={save}><fieldset className="mg-form-fields" disabled={busy}><div className="admin-tabs">{[['existing','Pilih siswa'],['new','Buat siswa dan akun']].map(([key,label])=><Button key={key} type="button" className={mode===key?'selected':''} onClick={()=>setMode(key)}>{label}</Button>)}</div>
+    {mode==='existing'?<RelationField field={{ref:'siswa',label:'Anak / siswa'}} value={studentId} onChange={setStudentId}/>:<><Fields spec={metadata.siswa} values={student} setValues={setStudent}/><RelationField field={{ref:'kelas',label:'Kelas awal (opsional)'}} value={classId} onChange={setClassId}/></>}
+    <div className="admin-form-grid"><label className="admin-field">Hubungan<select value={relation} onChange={e=>setRelation(e.target.value)}>{['AYAH','IBU','WALI'].map(v=><option key={v}>{v}</option>)}</select></label><label className="admin-field">Berlaku mulai<input required type="date" value={date} onChange={e=>setDate(e.target.value)}/></label></div>
+    <p className="muted">Akun baru dan hubungan disimpan sekaligus. Gunakan siswa yang sudah ada agar tidak membuat identitas ganda.</p></fieldset>{error&&<p className="form-error" role="alert">{error}</p>}<div className="form-actions"><Button disabled={busy} onClick={close}>Batal</Button><Button className="primary" type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan hubungan'}</Button></div></form></section>;
+}
+
 export function BadgeForm({
   catalog,
   semesters,

@@ -31,10 +31,10 @@ exports.counseling = async (req, res) => {
       order: [['waktu', 'ASC']],
     });
     const rencana = await models.rencana.findOne({
-      where: { id_penanganan_siswa: p.id, status: { [Op.notIn]: ['SELESAI', 'DIBATALKAN'] } },
+      where: { id_penanganan_siswa: p.id, dibagikan_ke_orang_tua:true, status: { [Op.notIn]: ['SELESAI', 'DIBATALKAN'] } },
       order: [['jadwal', 'ASC']],
     });
-    const steps = riwayats.map((r) => ({
+    const steps = riwayats.filter(r=>r.ringkasan_diizinkan).map((r) => ({
       label: `${r.jenis}: ${fmtDate(r.waktu)}`,
       done: true,
     }));
@@ -46,7 +46,7 @@ exports.counseling = async (req, res) => {
       code: `Berkas #BK-${p.id}`,
       status: p.status,
       counselor: counselor ? { name: counselor.nama, role: 'Guru BK' } : null,
-      alasan: p.alasan_pembukaan ?? null,
+      alasan: p.ringkasan_diizinkan ?? 'Pendampingan siswa',
       progress_notes: p.ringkasan_diizinkan ?? null,
       progress_phase: {
         title: `Tahap ${Math.min(riwayats.length, steps.length)}: ${p.status}`,
@@ -56,7 +56,7 @@ exports.counseling = async (req, res) => {
       },
       upcoming_session: rencana
         ? {
-            type: rencana.bentuk_kegiatan,
+            type: 'Pendampingan siswa',
             date_formatted: fmtDateLong(rencana.jadwal),
             time: fmtTime(rencana.jadwal),
             location: null,

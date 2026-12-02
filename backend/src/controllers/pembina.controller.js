@@ -78,6 +78,7 @@ exports.updateActivity = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const body = req.body || {};
   const patchEkskul = {}, patchPeriode = {};
+  if (body.nama !== undefined) patchEkskul.nama = string(body.nama, 'Nama ekskul', 191);
   if (body.deskripsi !== undefined) patchEkskul.deskripsi = string(body.deskripsi, 'Deskripsi', 10000, true);
   if (body.kapasitas !== undefined) {
     if (!Number.isInteger(body.kapasitas) || body.kapasitas < 1 || body.kapasitas > 1000) throw invalid('Kapasitas tidak valid.');
@@ -97,6 +98,7 @@ exports.updateActivity = async (req, res) => {
         WHERE k.id_periode_ekstrakurikuler=:periodId AND m.tanggal_selesai IS NULL`, { periodId });
       if (patchPeriode.kapasitas < Number(n)) throw conflict('Kapasitas lebih kecil dari jumlah anggota aktif.');
     }
+    if (patchEkskul.nama && await models.ekskul.findOne({where:{nama:patchEkskul.nama,id:{[Op.ne]:club.id}},transaction:t})) throw conflict('Nama ekstrakurikuler sudah digunakan.');
     if (Object.keys(patchEkskul).length) {
       const before = club.toJSON();
       await club.update(patchEkskul, { transaction: t });
@@ -143,7 +145,10 @@ exports.decideRegistration = async (req, res) => {
       let member = await models.anggota.findOne({ where: { id_siswa: reg.id_siswa, id_periode_ekstrakurikuler: period.id }, transaction: t, lock: t.LOCK.UPDATE });
       if (!member) member = await models.anggota.create({ id_siswa: reg.id_siswa, id_periode_ekstrakurikuler: period.id }, { transaction: t });
       const open = await models.masa.count({ where: { id_keanggotaan_ekstrakurikuler: member.id, tanggal_selesai: null }, transaction: t });
-      if (!open) await models.masa.create({ id_keanggotaan_ekstrakurikuler: member.id, tanggal_mulai: today() }, { transaction: t });
+      if (!open) {
+        if (await models.masa.count({where:{id_keanggotaan_ekstrakurikuler:member.id,tanggal_mulai:today()},transaction:t})) throw conflict('Masa keanggotaan pada tanggal ini sudah tercatat. Penerimaan masa baru dapat dilakukan mulai hari berikutnya.');
+        await models.masa.create({ id_keanggotaan_ekstrakurikuler: member.id, tanggal_mulai: today() }, { transaction: t });
+      }
     }
     const before = reg.toJSON();
     await reg.update({ status_keputusan: decision === 'TERIMA' ? 'DITERIMA' : 'DITOLAK', id_guru_pemeriksa: req.user.id,

@@ -502,9 +502,9 @@ class AuthApi {
     return Map<String, dynamic>.from(res as Map);
   }
 
-  Future<void> parentMarkNotificationsRead({int? id}) async {
+  Future<void> parentMarkNotificationsRead({int? id, int? childId}) async {
     await _authenticated(
-      '/parent/notifications/read-all',
+      '/parent/notifications/read-all${_parentQuery(childId: childId)}',
       body: {if (id != null) 'id': id},
     );
   }

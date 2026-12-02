@@ -78,3 +78,7 @@ Pengubahan/pembatalan menolak HTTP 409 bila bukan TERJADWAL, status presensi buk
 Endpoint Pembina yang lama tetap tersedia. Pembuatan/pembatalan agenda menggunakan helper yang sama; tanggal di luar tahun ajaran juga ditolak pada mobile. Tidak ada perubahan skema maupun endpoint presensi Admin.
 
 Uji integrasi: atur DB_NAME ke database sim_admin_*_qa yang sudah dimigrasi dan di-seed, lalu jalankan npm run test:admin-ekskul. Database utama tidak di-reset.
+
+## Workflow anak dari Orang Tua
+
+POST /api/v1/admin/workflows/child-link menerima id_orang_tua, jenis_hubungan, tanggal_mulai, tanggal_selesai opsional, dan tepat satu dari id_siswa atau siswa (data identitas/akun baru). kelas opsional hanya untuk siswa baru. Semua pembuatan akun, kelas awal, hubungan dan audit berada dalam satu transaksi. Respons 201 berisi data hubungan. Validasi dan rentang masa berlaku sama dengan parent-link.

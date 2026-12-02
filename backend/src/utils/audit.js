@@ -30,5 +30,7 @@ async function audit(req, key, id, before, after, action, t) {
       transaction: t
     });
   }
+  await require('./business-notifications')({ key, id, before, after, action, eventId: row.id, transaction: t });
+  return row;
 }
 module.exports = audit;

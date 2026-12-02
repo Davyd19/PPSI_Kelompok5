@@ -23,9 +23,7 @@ exports.dashboard = async (req, res) => {
   const endDate = `${curYear}-${pad(curMonth)}-${pad(lastDay)}`;
   const monthName = `${ID_MONTHS_FULL[curMonth - 1]} ${curYear}`;
 
-  const unreadNotifs = await models.penerima.count({
-    where: { id_orang_tua: req.user.id, waktu_dibaca: null },
-  });
+  const unreadNotifs = (await require('../notifications.controller').visible(req, 'orang_tua')).rows.filter(r => !r.waktu_dibaca).length;
 
   if (!child) {
     return res.set('Cache-Control', 'no-store').json({

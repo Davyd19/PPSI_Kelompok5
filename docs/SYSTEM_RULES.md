@@ -112,3 +112,13 @@ Pengurus pendaftaran berlaku untuk keanggotaan pada periode ekskul tertentu, bol
 Akses diperiksa setiap permintaan: akun/siswa aktif, penugasan berlaku, ekskul/periode aktif, anggota aktif saat ini dan (untuk pertemuan) masa keanggotaan mencakup tanggal pertemuan. Pengakhiran keanggotaan mengakhiri tugas dalam transaksi yang sama; bergabung kembali tidak mengaktifkan tugas lama. Pencabutan tugas, keputusan pendaftaran dan presensi diserialisasi pada konteks terkait.
 
 Presensi dan sesi menyimpan tepat satu jenis pelaku untuk setiap tindakan: guru atau siswa. Tidak mengganti FK guru dengan ID siswa. Riwayat lama tetap utuh. Web Admin hanya membaca penanggung jawab; penunjukan anggota dilakukan guru Pembina.
+
+## Integrasi pendampingan dan notifikasi
+
+- Router BK/Wali tetap menggunakan satu controller pendampingan bersama. Penanganan dapat dibuka BK tanpa laporan, dan laporan terverifikasi siswa yang sama dapat dihubungkan secara eksplisit; laporan tidak dipindah diam-diam dari penanganan lain.
+- Rencana konseling memiliki pilihan dibagikan_ke_orang_tua, bawaan tidak dibagikan. Membagikan jadwal hanya membuka tanggal/waktu; tujuan, asesmen, alasan pembukaan, dan rencana internal tidak ikut dibagikan kepada orang tua atau siswa. Ringkasan yang diizinkan tetap terpisah.
+- Notifikasi tahap ini adalah kotak masuk aplikasi, bukan push. Orang tua menerima presensi sekolah, pelanggaran terverifikasi, jadwal yang dibagikan dan tindak lanjut yang diizinkan. Siswa menerima keputusan pendaftaran ekskul, penugasan ekskul, dan perubahan status badge.
+- Notifikasi dibentuk bersama audit dalam transaksi bisnis yang sama, bukan saat halaman dibuka. Kunci kejadian mencegah penerima ganda. Kejadian gagal/rollback tidak mengirim notifikasi.
+- Notifikasi orang tua menyimpan siswa terkait. Penerima dan hubungan keluarga aktif diperiksa kembali saat membaca; notifikasi lama tanpa konteks anak tetap umum, tidak ditebak milik anak yang dipilih.
+- Navigasi bawah Siswa: Beranda, Riwayat, Ekskul, Profil. Badge dari Beranda dan notifikasi dari lonceng. Guru/BK/Wali/Pembina tetap empat tab Guru bersama, tanpa pemilih peran.
+- Admin dapat menautkan atau membuat anak dari Orang Tua, serta orang tua dari Siswa. Hubungan dan akun baru atomik, memakai validasi yang sama dari kedua arah.

@@ -21,20 +21,20 @@ async function formatParentCounselingCase(p, semesterLabel) {
       raw: true,
     }),
     models.rencana.findOne({
-      where: { id_penanganan_siswa: p.id, status: { [Op.notIn]: ['SELESAI', 'DIBATALKAN'] } },
+      where: { id_penanganan_siswa: p.id, dibagikan_ke_orang_tua: true, status: { [Op.notIn]: ['SELESAI', 'DIBATALKAN'] } },
       order: [['jadwal', 'ASC']],
       raw: true,
     }),
   ]);
 
   // Privasi: JANGAN pernah menampilkan isi_internal, hanya ringkasan_diizinkan.
-  const permittedSteps = riwayats.map((r) => ({
+  const permittedSteps = riwayats.filter(r => r.ringkasan_diizinkan).map((r) => ({
     id: r.id,
     jenis: r.jenis,
     date: fmtDate(r.waktu),
     summary: r.ringkasan_diizinkan ?? null,
     parent_involved: Boolean(r.orang_tua_dilibatkan),
-    follow_up: r.arahan_tindak_lanjut ?? null,
+    follow_up: null,
   }));
 
   return {
@@ -43,16 +43,16 @@ async function formatParentCounselingCase(p, semesterLabel) {
     status: p.status,
     status_label: p.status === 'SELESAI' ? 'Selesai' : 'Dalam Pemantauan Positif',
     date_opened: fmtDate(p.tanggal_dibuka),
-    title: p.alasan_pembukaan ?? 'Pendampingan Bimbingan Konseling',
+    title: 'Pendampingan Bimbingan Konseling',
     counselor: counselor
       ? { name: counselor.nama, role: 'Guru Pembimbing / Konselor BK', telepon: counselor.telepon ?? null }
       : null,
     summary: p.ringkasan_diizinkan ?? null,
-    home_advice: rencana?.rencana_tindak_lanjut ?? null,
+    home_advice: null,
     upcoming_session: rencana
       ? {
-          type: rencana.bentuk_kegiatan,
-          goal: rencana.tujuan ?? null,
+          type: 'Pendampingan siswa',
+          goal: 'Jadwal pendampingan yang dibagikan Guru BK',
           date_formatted: fmtDateLong(rencana.jadwal),
           time: fmtTime(rencana.jadwal),
         }

@@ -1,3 +1,4 @@
+import 'open_handling_screen.dart';
 import '../../widgets/school_ui.dart';
 import '../../widgets/shared.dart';
 import 'package:flutter/material.dart';
@@ -124,6 +125,34 @@ class _KasusListScreenState extends State<KasusListScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
+            if (widget.role == 'GURU_BK')
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: const Text('Buka penanganan siswa'),
+                  onPressed: () async {
+                    final row = await Navigator.of(context)
+                        .push<Map<String, dynamic>>(
+                          MaterialPageRoute(
+                            builder: (_) => OpenHandlingScreen(api: widget.api),
+                          ),
+                        );
+                    if (row != null && mounted) {
+                      await Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => KasusDetailScreen(
+                            api: widget.api.forHandling(),
+                            kasusId: row['id'] as int,
+                            role: widget.role,
+                          ),
+                        ),
+                      );
+                      await _reload();
+                    }
+                  },
+                ),
+              ),
             // Pencarian selalu di paling atas halaman.
             SchoolSearchField(
               hint: 'Cari nama siswa, kelas, atau kategori',

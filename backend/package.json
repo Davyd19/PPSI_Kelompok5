@@ -22,7 +22,8 @@
     "test:admin-workspace": "node --test tests/admin-workspace.integration.js",
     "test:kesiswaan-workspace": "node --test tests/kesiswaan-workspace.integration.js",
     "test:admin-ekskul": "node --test tests/admin-ekskul.integration.js",
-    "test:ekskul-delegation": "node --test tests/ekskul-delegation.integration.js"
+    "test:ekskul-delegation": "node --test tests/ekskul-delegation.integration.js",
+    "test:notifications-workspace": "node --test tests/notifications-workspace.integration.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

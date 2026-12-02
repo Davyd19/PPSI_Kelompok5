@@ -57,6 +57,19 @@ void main() {
           expect(body['kata_sandi'], 'Contoh123!');
           return jsonResponse({'data': tokens('session-refresh')});
         }
+        if (request.url.path.endsWith('/student/dashboard')) {
+          return jsonResponse({'data': <String, dynamic>{}});
+        }
+        if (request.url.path.endsWith('/student/notifications')) {
+          return jsonResponse({
+            'data': {'unread_count': 0, 'groups': [], 'filter_tabs': []},
+          });
+        }
+        if (request.url.path.endsWith('/student/ekskul-tugas')) {
+          return jsonResponse({
+            'data': {'pertemuan': [], 'pendaftaran': []},
+          });
+        }
         expect(request.url.path, endsWith('/student/badges'));
         expect(request.headers['Authorization'], 'Bearer access');
         return jsonResponse({
@@ -88,7 +101,8 @@ void main() {
     await press(tester, 'Masuk ke SIM Kesiswaan');
     expect(find.text('Beranda Siswa'), findsOneWidget);
     expect(storage.value, isNot(contains('Contoh123!')));
-    await tester.tap(find.text('Badge'));
+    await tester.ensureVisible(find.text('Koleksi Badge'));
+    await tester.tap(find.text('Koleksi Badge'));
     await tester.pumpAndSettle();
     expect(find.text('Rajin · Perunggu'), findsOneWidget);
     expect(find.text('3 / 5 · Progres sementara'), findsOneWidget);

@@ -34,3 +34,5 @@ Semua route memakai sesi web Kepala Sekolah serta query opsional `mulai` dan `sa
 ### Status pendaftaran ekskul oleh Pembina
 
 `PATCH /pembina/kegiatan/:id` (sesi mobile Pembina dengan penugasan aktif) menerima `status_pendaftaran` (`DIBUKA`/`DITUTUP`), `kapasitas` (1–1000, tidak boleh di bawah jumlah anggota aktif) dan `deskripsi`. Respons `data`: `id`, `status_pendaftaran`, `kapasitas`. `GET /pembina/kegiatan` menyertakan `pendaftaran_mulai` dan `pendaftaran_selesai`; rentang tanggal ini diatur Admin. Siswa hanya dapat mengajukan pendaftaran jika status DIBUKA dan tanggal berada dalam rentang (bila diisi). Kapasitas diperiksa saat guru menerima pendaftar; keputusan terima/tolak tetap oleh guru.
+
+- [Notifikasi dan pendampingan terintegrasi](NOTIFICATIONS.md)

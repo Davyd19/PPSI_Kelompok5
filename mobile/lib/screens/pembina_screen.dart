@@ -27,14 +27,26 @@ class PembinaHome extends StatelessWidget {
       final data = Map<String, dynamic>.from(raw as Map);
       final activities = _list(data['activities']);
       final today = _list(data['sessions_today']);
-      final members = activities.fold<int>(
+      activities.sort(
+        (a, b) => _s(b['tahun_ajaran']).compareTo(_s(a['tahun_ajaran'])),
+      );
+      final clubs = <Map<String, dynamic>>[];
+      final seen = <String>{};
+      for (final row in activities) {
+        if (seen.add(_s(row['id_ekskul'] ?? row['id']))) clubs.add(row);
+      }
+      final members = clubs.fold<int>(
         0,
         (a, e) => a + (int.tryParse(_s(e['anggota_aktif'])) ?? 0),
       );
       Future<void> open(Map<String, dynamic> activity) async {
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => PembinaActivityScreen(api: api, activity: activity),
+            builder: (_) => PembinaActivityScreen(
+              api: api,
+              activity: activity,
+              periods: activities,
+            ),
           ),
         );
         await reload();
@@ -49,8 +61,8 @@ class PembinaHome extends StatelessWidget {
               name: name,
               first: (
                 icon: Icons.groups_outlined,
-                value: '${activities.length} ekskul',
-                label: 'Kegiatan dibina',
+                value: '${clubs.length} ekskul',
+                label: 'Ekskul dibina',
               ),
               second: (
                 icon: Icons.event_available_outlined,
@@ -62,9 +74,7 @@ class PembinaHome extends StatelessWidget {
             AppPanel(
               child: Row(
                 children: [
-                  Expanded(
-                    child: _Count('${activities.length}', 'Ekskul Dibina'),
-                  ),
+                  Expanded(child: _Count('${clubs.length}', 'Ekskul Dibina')),
                   Expanded(child: _Count('$members', 'Anggota Aktif')),
                   Expanded(child: _Count('${today.length}', 'Sesi Hari Ini')),
                 ],
@@ -99,7 +109,7 @@ class PembinaHome extends StatelessWidget {
             ],
             const SizedBox(height: 16),
             Text(
-              'Kegiatan yang Dibina',
+              'Ekstrakurikuler yang Dibina',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (activities.isEmpty)
@@ -107,7 +117,7 @@ class PembinaHome extends StatelessWidget {
                 padding: EdgeInsets.only(top: 8),
                 child: Text('Belum ada penugasan pembina yang aktif.'),
               ),
-            for (final a in activities)
+            for (final a in clubs)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: AppPanel(
@@ -154,26 +164,66 @@ class _Count extends StatelessWidget {
   );
 }
 
-class PembinaActivityScreen extends StatelessWidget {
+class PembinaActivityScreen extends StatefulWidget {
   const PembinaActivityScreen({
     super.key,
     required this.api,
     required this.activity,
+    this.periods = const [],
   });
   final AuthApi api;
   final Map<String, dynamic> activity;
+  final List<Map<String, dynamic>> periods;
+  @override
+  State<PembinaActivityScreen> createState() => _PembinaActivityScreenState();
+}
 
+class _PembinaActivityScreenState extends State<PembinaActivityScreen> {
+  late Map<String, dynamic> _activity = Map<String, dynamic>.from(
+    widget.activity,
+  );
+  Map<String, dynamic> get activity => _activity;
+  List<Map<String, dynamic>> get periods => widget.periods;
+  AuthApi get api => widget.api;
   @override
   Widget build(BuildContext context) {
     final id = _s(activity['id']);
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: Text(_s(activity['nama'])),
+          actions: [
+            if (periods
+                    .where((p) => p['id_ekskul'] == activity['id_ekskul'])
+                    .length >
+                1)
+              PopupMenuButton<Map<String, dynamic>>(
+                tooltip: 'Tahun ajaran ekskul',
+                icon: const Icon(Icons.date_range_outlined),
+                onSelected: (p) {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PembinaActivityScreen(
+                        api: api,
+                        activity: p,
+                        periods: periods,
+                      ),
+                    ),
+                  );
+                },
+                itemBuilder: (_) => [
+                  for (final p in periods.where(
+                    (p) => p['id_ekskul'] == activity['id_ekskul'],
+                  ))
+                    PopupMenuItem(value: p, child: Text(_s(p['tahun_ajaran']))),
+                ],
+              ),
+          ],
           bottom: const TabBar(
             isScrollable: true,
             tabs: [
+              Tab(text: 'Informasi'),
               Tab(text: 'Pertemuan'),
               Tab(text: 'Pendaftaran'),
               Tab(text: 'Pengurus'),
@@ -185,6 +235,11 @@ class PembinaActivityScreen extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
+            _ClubInformation(
+              api: api,
+              activity: activity,
+              onChanged: (row) => setState(() => _activity = row),
+            ),
             _Meetings(api: api, periodId: id),
             _Registrations(api: api, periodId: id, activity: activity),
             EkskulDelegationScreen(api: api, periodId: id, embedded: true),
@@ -1268,5 +1323,83 @@ class _StudentPickRow extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+class _ClubInformation extends StatelessWidget {
+  const _ClubInformation({
+    required this.api,
+    required this.activity,
+    required this.onChanged,
+  });
+  final void Function(Map<String, dynamic>) onChanged;
+  final AuthApi api;
+  final Map<String, dynamic> activity;
+  @override
+  Widget build(BuildContext context) => EkskulAsync(
+    load: () => api.pembinaGet('/kegiatan'),
+    builder: (context, raw, reload) {
+      final rows = _list((raw as Map)['activities']);
+      final found = rows.where((r) => _s(r['id']) == _s(activity['id']));
+      if (found.isEmpty) {
+        return const SchoolEmpty('Penugasan ekskul tidak lagi tersedia.');
+      }
+      final club = found.first;
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SchoolCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _s(club['nama']),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text('Tahun ajaran: ${_s(club['tahun_ajaran'])}'),
+                const SizedBox(height: 12),
+                Text(
+                  _s(club['deskripsi']).isEmpty
+                      ? 'Belum ada deskripsi.'
+                      : _s(club['deskripsi']),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Ubah informasi ekskul'),
+                  onPressed: () async {
+                    final ok = await showEkskulForm(
+                      context,
+                      'Informasi ekskul',
+                      ['Nama ekskul', 'Deskripsi (opsional)'],
+                      initial: [_s(club['nama']), _s(club['deskripsi'])],
+                      optional: {1},
+                      onSave: (values) async {
+                        await api.pembinaSend(
+                          '/kegiatan/${_s(club['id'])}',
+                          method: 'PATCH',
+                          body: {
+                            'nama': values[0],
+                            'deskripsi': values[1].isEmpty ? null : values[1],
+                          },
+                        );
+                      },
+                    );
+                    if (ok != null) {
+                      onChanged({...club, 'nama': ok[0], 'deskripsi': ok[1]});
+                      await reload();
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Kelola agenda bertanggal di Pertemuan. Penerimaan anggota dan buka/tutup pendaftaran ada di Pendaftaran.',
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    },
   );
 }

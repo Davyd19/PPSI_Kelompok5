@@ -1,3 +1,4 @@
+import '../../widgets/notification_target.dart';
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 import '../../network/auth_api.dart';
@@ -163,6 +164,10 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            NotificationTarget(
+                              api: widget.api,
+                              target: _data?['target'],
+                            ),
                             if (jenis != null && jenis.isNotEmpty) ...[
                               Container(
                                 padding: const EdgeInsets.symmetric(
