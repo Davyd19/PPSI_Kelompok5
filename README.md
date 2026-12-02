@@ -45,13 +45,13 @@ Setelah konfigurasi selesai:
 ```powershell
 npm run db:check
 npm run db:migrate
-npm run db:seed:development
+npm run db:seed:demo
 npm run dev
 ```
 
 Backend secara bawaan berjalan di **http://localhost:3000**. Pemeriksaan aplikasi tersedia melalui **http://localhost:3000/api/v1/health**.
 
-Seeder development menyiapkan data fiktif dan akun contoh, termasuk seed wajib. Daftar identitas, platform, dan kata sandi awal tersedia di [akun pengembangan](docs/development/EXAMPLE_ACCOUNTS.md). Seed ulang tidak mengganti kata sandi, status, atau peran akun yang sudah ada; tidak perlu menambahkan konfigurasi `SEED_*` ke `.env`.
+Seeder demo menyiapkan 180 siswa dan data sekolah fiktif yang terintegrasi. Daftar akun, kata sandi demo, dan prosedur reset dengan backup ada di [panduan demo sekolah](docs/development/DEMO_SCHOOL.md). Seed demo hanya mengisi database kosong; pada database yang sudah berisi data, cukup jalankan migrasi tambahan dan jangan jalankan reset kecuali memang ingin mengganti seluruh datanya. Seeder development untuk pengujian otomatis tetap tersedia terpisah melalui `npm run db:seed:development`; lihat [akun pengujian](docs/development/EXAMPLE_ACCOUNTS.md).
 
 ### 2. Jalankan web
 
@@ -124,3 +124,5 @@ Pengujian integrasi memakai database QA terpisah. Petunjuk pengujian dan kontrak
 - [Kerja tim dan penanganan masalah umum](docs/development/README.md).
 
 Kerjakan fitur pada branch sendiri dan ajukan pull request ke `main`. Jangan commit `.env`, dependency, atau hasil build. Saat menggunakan AI, minta membaca `AGENTS.md`, `docs/SYSTEM_RULES.md`, dan panduan desain platform terkait sebelum mengubah kode.
+
+Data presentasi sekolah: lihat [panduan demo dan akun](docs/development/DEMO_SCHOOL.md). Seeder demo terpisah dari akun pengujian `contoh.*`.

@@ -35,6 +35,15 @@ exports.extracurriculars = async (req, res) => {
 
   const memberships = await models.anggota.findAll({ where: { id_siswa: req.user.id } });
   const activeMemberships=(await Promise.all(memberships.map(async m=>await activeMember(m)?m:null))).filter(Boolean);
+  // Count every active member, independent of the student reading the catalog.
+  // A grouped query avoids one quota query per displayed extracurricular.
+  const counts = await models.anggota.findAll({
+    attributes: ['id_periode_ekstrakurikuler', [sequelize.fn('COUNT', sequelize.fn('DISTINCT', sequelize.col('KeanggotaanEkstrakurikuler.id'))), 'active_count']],
+    where: { id_periode_ekstrakurikuler: { [Op.in]: periods.map(p => p.id) } },
+    include: [{ model: models.masa, as: 'masa_id_keanggotaan_ekstrakurikuler', attributes: [], required: true, where: activeMasa() }],
+    group: ['id_periode_ekstrakurikuler'], raw: true,
+  });
+  const activeCounts = new Map(counts.map(row => [row.id_periode_ekstrakurikuler, Number(row.active_count)]));
   const memberPeriodIds = new Set(activeMemberships.map(m=>m.id_periode_ekstrakurikuler));
 
   const pendingRegs = await models.pendaftaran.findAll({
@@ -69,7 +78,7 @@ exports.extracurriculars = async (req, res) => {
     const isEnrolled = memberPeriodIds.has(p.id);
     const isPending = pendingPeriodIds.has(p.id);
 
-    const enrolled = memberships.filter((m) => m.id_periode_ekstrakurikuler === p.id).length;
+    const enrolled = activeCounts.get(p.id) || 0;
     const remaining = p.kapasitas != null ? Math.max(0, p.kapasitas - enrolled) : null;
 
     const tag = isEnrolled

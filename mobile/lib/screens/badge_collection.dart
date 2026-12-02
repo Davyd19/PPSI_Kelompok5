@@ -30,7 +30,9 @@ class _BadgeCollectionState extends State<BadgeCollection> {
 
   Future<void> _reload() {
     final result = widget.load();
-    setState(() => _result = result);
+    setState(() {
+      _result = result;
+    });
     return result.then((_) {}, onError: (_) {});
   }
 

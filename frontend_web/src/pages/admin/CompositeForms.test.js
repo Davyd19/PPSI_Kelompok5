@@ -22,4 +22,6 @@ test('badge icon choices and navigation never act as submit buttons', () => {
   for (const button of buttons) assert.match(button, /type="button"/);
   assert.doesNotMatch(html, /type="submit"/);
   assert.match(html, />Lanjut<\/button>/);
+  assert.doesNotMatch(html, /<small>(medal|star|trophy)<\/small>/);
+  assert.match(html, /Ikon hanya untuk tampilan/);
 });

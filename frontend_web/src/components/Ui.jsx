@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import Button from './Button';
 import Icon from './Icon';
-export function Identity() {return <div className="identity"><span className="school-mark"><Icon name="school" size={26}/></span><span><strong>SIM Kesiswaan</strong><small>SMAN 12 PADANG</small></span></div>;}
+import schoolLogo from '../assets/logo.png';
+export function Identity() {return <div className="identity"><span className="school-mark school-logo"><img src={schoolLogo} alt="Logo SMAN 12 Padang" width="32" height="32"/></span><span><strong>SIM Kesiswaan</strong><small>SMAN 12 PADANG</small></span></div>;}
 export function Feedback({loading,error,onRetry}) {return <div className={`feedback ${error?'error':''}`} role={error?'alert':'status'}>{loading ? 'Memuat informasi…' : <><p>{error || 'Belum ada informasi tersedia.'}</p>{onRetry && <Button onClick={onRetry}>Coba Lagi</Button>}</>}</div>;}
 export function Dialog({title,children,onClose}) {
  const close = useRef(null);

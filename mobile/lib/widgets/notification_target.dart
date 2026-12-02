@@ -21,8 +21,9 @@ class NotificationTarget extends StatelessWidget {
   Widget build(BuildContext context) {
     if (api == null || target is! Map) return const SizedBox.shrink();
     final kind = target['kind']?.toString();
-    final childId = (target['child_id'] as num?)?.toInt();
-    final id = (target['id'] as num?)?.toInt();
+    final childId = _positiveId(target['child_id']);
+    final id = _positiveId(target['id']);
+    if (parent && childId == null) return const SizedBox.shrink();
     final Widget? page = parent
         ? switch (kind) {
             'PRESENSI' => ParentAttendanceScreen(api: api, childId: childId),
@@ -34,10 +35,13 @@ class NotificationTarget extends StatelessWidget {
             _ => null,
           }
         : switch (kind) {
-            'BADGE' => BadgeCollection(load: api!.badges),
-            'EKSKUL' => ExtracurricularDetailScreen(
+            'BADGE' => Scaffold(
+              appBar: AppBar(title: const Text('Koleksi Badge')),
+              body: BadgeCollection(load: api!.badges),
+            ),
+            'EKSKUL' when id != null => ExtracurricularDetailScreen(
               api: api,
-              ekskulId: id ?? 0,
+              ekskulId: id,
             ),
             'TUGAS_EKSKUL' => StudentEkskulTasksScreen(api: api!),
             'PRESENSI' => AttendanceHistoryScreen(api: api),
@@ -55,4 +59,9 @@ class NotificationTarget extends StatelessWidget {
       ),
     );
   }
+}
+
+int? _positiveId(dynamic value) {
+  final parsed = int.tryParse(value?.toString() ?? '');
+  return parsed != null && parsed > 0 ? parsed : null;
 }

@@ -76,8 +76,16 @@ EkskulAsync, showEkskulForm dan runEkskulAction pada widgets/ekskul_ui.dart meny
 
 ## Navigasi dan alur terintegrasi
 
-Siswa memakai Beranda, Riwayat, Ekskul, Profil. Koleksi Badge tetap dari Beranda; lonceng membuka notifikasi beserta jumlah belum dibaca. Layar sekunder yang bukan tab tidak menandai Beranda sebagai tab aktif. Orang Tua memakai lonceng untuk kotak masuk dan dapat memfilter anak.
+Siswa memakai Beranda, Riwayat, Ekskul, Badge, Profil. Koleksi Badge juga tersedia dari Beranda; lonceng membuka notifikasi beserta jumlah belum dibaca. Layar sekunder yang bukan tab tidak menandai Beranda sebagai tab aktif. Orang Tua memakai lonceng untuk kotak masuk dan dapat memfilter anak.
 
 Ekskul Binaan menampilkan satu kartu per identitas ekskul. Detail memuat Informasi, Pertemuan, Pendaftaran, Pengurus, Anggota, Rekap, Prestasi, dengan pemilih tahun ajaran untuk periode yang ditugaskan. Informasi klub bukan agenda pertemuan. Perubahan nama langsung memperbarui detail.
 
 BK dapat membuka penanganan tanpa pelanggaran, menghubungkan laporan terverifikasi melalui detail, dan memilih membagikan jadwal kepada orang tua. Pilihan berbagi tidak membuka catatan internal. Navigasi Guru bersama dan delegasi siswa tetap dipertahankan.
+
+## Akses badge siswa
+
+Navigasi bawah siswa: Beranda, Riwayat, Ekskul, Badge, Profil. Kartu Koleksi Badge pada beranda membuka halaman yang sama dengan tab Badge. Navigasi bawah tetap tersedia saat koleksi dibuka; notifikasi siswa tetap melalui lonceng.
+
+## Detail notifikasi
+
+Siswa dan orang tua memakai NotificationDetailBody bersama dalam Scaffold. Urutan isi: kategori, judul, waktu, konteks anak, isi dan tombol informasi terkait. Jangan menampilkan metadata pelanggaran/CCTV yang tidak berasal dari kontrak notifikasi. Tujuan badge yang dibuka sebagai rute harus memiliki Scaffold/AppBar; BadgeCollection tetap berupa komponen isi agar dapat dipakai pada tab tanpa Scaffold bertingkat. Seluruh tujuan memeriksa akses melalui API, kegagalan menyediakan retry atau kembali. Filter anak, kategori, dan pencarian dipertahankan ketika detail ditutup.

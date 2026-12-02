@@ -23,7 +23,10 @@
     "test:kesiswaan-workspace": "node --test tests/kesiswaan-workspace.integration.js",
     "test:admin-ekskul": "node --test tests/admin-ekskul.integration.js",
     "test:ekskul-delegation": "node --test tests/ekskul-delegation.integration.js",
-    "test:notifications-workspace": "node --test tests/notifications-workspace.integration.js"
+    "test:notifications-workspace": "node --test tests/notifications-workspace.integration.js",
+    "db:seed:demo": "node database/seed-demo.js",
+    "db:demo:reset": "node database/reset-demo.js",
+    "test:demo": "node --test tests/demo-seed.integration.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

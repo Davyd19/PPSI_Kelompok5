@@ -16,6 +16,8 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _loading = true;
+  int _loadSequence = 0;
+  bool _marking = false;
   String? _error;
   String _activeFilter = 'all';
   String _query = '';
@@ -39,6 +41,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _loadNotifications() async {
+    if (!mounted) return;
+    final ticket = ++_loadSequence;
     setState(() {
       _loading = true;
       _error = null;
@@ -46,7 +50,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       if (widget.api != null) {
         final res = await widget.api!.studentNotifications();
-        if (mounted) {
+        if (mounted && ticket == _loadSequence) {
           final tabs = (res['filter_tabs'] as List?) ?? [];
           final keys = tabs.map((t) => t['key']?.toString()).toSet();
           setState(() {
@@ -57,7 +61,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           });
         }
       } else {
-        if (mounted) {
+        if (mounted && ticket == _loadSequence) {
           setState(() {
             _data = {
               'unread_count': 0,
@@ -70,18 +74,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && ticket == _loadSequence) {
         setState(() {
           _error = e.toString();
           _data = null;
         });
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && ticket == _loadSequence) setState(() => _loading = false);
     }
   }
 
   Future<void> _markAllRead() async {
+    if (_marking) return;
+    setState(() => _marking = true);
     try {
       if (widget.api != null) {
         await widget.api!.studentMarkNotificationsRead();
@@ -91,13 +97,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SnackBar(content: Text('Semua notifikasi ditandai dibaca')),
         );
       }
-      await _loadNotifications();
+      if (mounted) await _loadNotifications();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Gagal menandai dibaca: $e')));
       }
+    } finally {
+      if (mounted) setState(() => _marking = false);
     }
   }
 
@@ -202,7 +210,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ],
                           ),
                           InkWell(
-                            onTap: _markAllRead,
+                            onTap: _marking ? null : _markAllRead,
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -452,7 +460,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       onTap: () {
         final notifId = item['id'] as int?;
         if (notifId == null) return;
-        setState(() => item['unread'] = false);
         Navigator.of(context)
             .push(
               MaterialPageRoute(
@@ -462,7 +469,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
               ),
             )
-            .then((_) => _loadNotifications());
+            .then((_) {
+              if (mounted) _loadNotifications();
+            });
       },
       borderRadius: BorderRadius.circular(16),
       child: Container(

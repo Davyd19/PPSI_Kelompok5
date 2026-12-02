@@ -65,9 +65,10 @@ Future<void> mount(WidgetTester tester, Widget page) async {
 void main() {
   setUpAll(loadUiTestFonts);
   testWidgets(
-    'student navbar has four agreed destinations and notifications remain in the bell',
+    'student navbar has five destinations including badges and notifications remain in the bell',
     (tester) async {
       final api = await apiFor('SISWA', (req) async {
+        if (req.url.path.endsWith('/badges')) return json([]);
         if (req.url.path.endsWith('/notifications')) {
           return json({'unread_count': 2, 'filter_tabs': [], 'groups': []});
         }
@@ -97,7 +98,23 @@ void main() {
           .widgetList<NavigationDestination>(find.byType(NavigationDestination))
           .map((w) => w.label)
           .toList();
-      expect(tabs, ['Beranda', 'Riwayat', 'Ekskul', 'Profil']);
+      expect(tabs, ['Beranda', 'Riwayat', 'Ekskul', 'Badge', 'Profil']);
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Badge'));
+      await tester.pumpAndSettle();
+      expect(find.text('Belum ada badge untuk ditampilkan.'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        3,
+      );
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Beranda'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Koleksi Badge'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        3,
+      );
       expect(find.byTooltip('Notifikasi, 2 belum dibaca'), findsOneWidget);
       await tester.tap(find.widgetWithText(NavigationDestination, 'Ekskul'));
       await tester.pumpAndSettle();

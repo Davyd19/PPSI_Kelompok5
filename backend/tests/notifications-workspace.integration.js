@@ -129,3 +129,85 @@ test('student registration serializes duplicate requests and permits rejoining a
   assert.equal(await models.masa.count({where:{id_keanggotaan_ekstrakurikuler:member.id}}),2);
   const list=await api('/student/notifications',siswa);assert.ok(list.data.groups.flatMap(g=>g.items).some(i=>i.target?.kind==='EKSKUL'&&i.target.id===period.id));
 });
+
+test('catalog quota counts all active members and agrees with detail after exit, future membership and unlimited capacity', async()=>{
+  const year=await models.tahun.findOne({where:{aktif:true}});
+  const club=await models.ekskul.create({nama:'Kuota katalog QA '+suffix,status:'AKTIF'});
+  const period=await models.periode_ekskul.create({id_ekstrakurikuler:club.id,id_tahun_ajaran:year.id,kapasitas:1,status_pendaftaran:'DIBUKA',status_kegiatan:'AKTIF'});
+  const a=await login(children[0].identitas_login),b=await login(children[1].identitas_login);
+  const yesterday=new Date(Date.parse(today()+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+  const tomorrow=new Date(Date.parse(today()+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+  const member=await models.anggota.create({id_siswa:children[0].id,id_periode_ekstrakurikuler:period.id});
+  const span=await models.masa.create({id_keanggotaan_ekstrakurikuler:member.id,tanggal_mulai:yesterday});
+  async function check(token,remaining,enrolled){
+    const list=await api('/student/extracurriculars',token);assert.equal(list.status,200,JSON.stringify(list));
+    const item=list.data.items.find(x=>x.id===period.id);assert.equal(item.remaining_seats,remaining);assert.equal(item.is_enrolled,enrolled);
+    const detail=await api('/student/extracurriculars/'+period.id,token);assert.equal(detail.status,200);assert.equal(detail.data.remaining_quota,remaining);assert.equal(detail.data.is_registered,enrolled);
+  }
+  await check(b,0,false);await check(a,0,true);
+  await span.update({tanggal_selesai:today(),alasan_berakhir:'Keluar saat QA'});
+  await check(a,1,false);await check(b,1,false);
+  const next=await models.masa.create({id_keanggotaan_ekstrakurikuler:member.id,tanggal_mulai:tomorrow});
+  await check(a,1,false);
+  await next.update({tanggal_mulai:today()});await check(b,0,false);
+  await period.update({kapasitas:null});await check(a,null,true);await check(b,null,false);
+});
+
+test('notification IDs, authentication and repeat read are validated without modifying other recipients',async()=>{
+  const token=await login(children[0].identitas_login);
+  const inbox=await api('/student/notifications',token),item=inbox.data.groups.flatMap(g=>g.items)[0];assert.ok(item);
+  assert.equal((await api('/student/notifications')).status,401);
+  assert.equal((await api('/student/notifications','invalid-token')).status,401);
+  assert.equal((await api('/student/notifications',admin)).status,403);
+  for(const value of ['0','-1','abc','1.5','9007199254740992'])assert.equal((await api('/student/notifications/'+value,token)).status,422);
+  assert.equal((await api('/student/notifications/4294967295',token)).status,404);
+  for(let n=0;n<2;n++)assert.equal((await api('/student/notifications/'+item.id,token)).data.unread,false);
+  for(let n=0;n<2;n++)assert.equal((await api('/student/notifications/read-all',token,{})).status,200);
+  assert.equal((await api('/student/notifications',token)).data.unread_count,0);
+  assert.equal((await api('/student/notifications/read-all',token,{id:4294967295})).status,404);
+});
+
+test('one shared notification has independent recipient read state and empty inbox is valid',async()=>{
+  const n=await models.notifikasi.create({jenis:'BADGE',judul:'Pengumuman QA',isi:'Informasi umum',waktu_dibuat:new Date()});
+  const rows=await models.penerima.bulkCreate(children.map(c=>({id_notifikasi:n.id,id_siswa:c.id})));
+  const tokens=await Promise.all(children.map(c=>login(c.identitas_login)));
+  assert.equal((await api('/student/notifications/'+rows[0].id,tokens[0])).status,200);
+  assert.equal((await models.penerima.findByPk(rows[1].id)).waktu_dibaca,null);
+  assert.equal((await api('/student/notifications/'+rows[1].id,tokens[0])).status,404);
+  const other=await api('/admin/orang_tua',admin,{nama:'Kosong QA',identitas_login:'qa.empty.'+suffix,kata_sandi:password,status_akun:'AKTIF'});
+  assert.equal(other.status,201);
+  const empty=await api('/parent/notifications',await login(other.data.identitas_login));
+  assert.equal(empty.status,200);assert.equal(empty.data.unread_count,0);assert.deepEqual(empty.data.groups,[]);
+});
+
+test('attendance correction notifies active parent and preserves initial notice history',async()=>{
+  const row=await models.presensi.findOne({where:{id_siswa:children[0].id}});
+  const old=row.toJSON();
+  await sequelize.transaction(async t=>{await row.update({status_kehadiran:'IZIN'},{transaction:t});await audit({user:{kind:'guru',id:(await models.guru.findOne()).id}},'presensi',row.id,old,row.toJSON(),'KOREKSI_PRESENSI',t);});
+  const n=await models.notifikasi.findOne({where:{id_siswa_terkait:children[0].id,judul:'Koreksi presensi sekolah'},order:[['id','DESC']]});
+  assert.ok(n);assert.ok(n.isi.includes('IZIN'));assert.equal(n.tujuan,'PRESENSI');
+  assert.equal(await models.penerima.count({where:{id_notifikasi:n.id,id_orang_tua:parentRow.id}}),1);
+  assert.ok(await models.notifikasi.findByPk(noticeIds[0]));
+});
+
+test('badge revocation, reactivation and delegated registration duties notify only the student',async()=>{
+  const student=children[0],award=await models.pencapaian.findOne({where:{id_siswa:student.id}});
+  for(const [active,action] of [[false,'CABUT_BADGE'],[true,'AKTIFKAN_BADGE']]){
+    const old=award.toJSON();await sequelize.transaction(async t=>{await award.update({aktif:active},{transaction:t});await audit({},'pencapaian',award.id,old,award.toJSON(),action,t);});
+  }
+  const coach=await models.guru.findOne({where:{identitas_login:'contoh.pembina'}}),member=await models.anggota.findOne({where:{id_siswa:student.id}});
+  const duty=await models.pengurus_pendaftaran.create({id_keanggotaan_ekstrakurikuler:member.id,id_guru_pemberi:coach.id,waktu_mulai:new Date()});
+  for(const action of ['TUGASKAN_PENGURUS_PENDAFTARAN','AKHIRI_TUGAS_EKSKUL']){
+    await sequelize.transaction(async t=>{
+      const old=duty.toJSON();if(action==='AKHIRI_TUGAS_EKSKUL')await duty.update({waktu_berakhir:new Date()},{transaction:t});
+      await audit({user:{kind:'guru',id:coach.id}},'pengurus_pendaftaran',duty.id,action.startsWith('AKHIRI')?old:null,duty.toJSON(),action,t);
+    });
+  }
+  const list=await api('/student/notifications',await login(student.identitas_login));
+  const items=list.data.groups.flatMap(g=>g.items);
+  for(const title of ['Pencapaian badge diperbarui','Badge berhasil diperoleh','Penugasan ekskul baru','Tugas ekskul berakhir'])assert.ok(items.some(i=>i.title===title),title);
+  const task=items.find(i=>i.target?.kind==='TUGAS_EKSKUL');
+  assert.equal((await api('/student/notifications/'+task.id,await login(children[1].identitas_login))).status,404);
+  const recipients=await models.penerima.findAll({where:{id_notifikasi:task.notif_id}});
+  assert.equal(recipients.length,1);assert.equal(recipients[0].id_siswa,student.id);assert.equal(recipients[0].id_orang_tua,null);
+});

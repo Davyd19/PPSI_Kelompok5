@@ -71,7 +71,8 @@ body{background:var(--sim-canvas)}
 .sim-theme.ks-layout :is(.ks-heading,.page-heading) button:hover:not(:disabled){background:#ffffff26;border-color:#ffffff4d}
 .sim-theme.ks-layout :is(.ks-heading,.page-heading) :is(button.primary,button.ks-primary){background:var(--brand-sun);border-color:var(--brand-sun);color:var(--brand-deep);font-weight:700;box-shadow:0 4px 14px #f2c14e40}
 .sim-theme.ks-layout :is(.ks-heading,.page-heading) :is(button.primary,button.ks-primary):hover:not(:disabled){background:#f6cf6c;border-color:#f6cf6c}
-.sim-theme.ks-layout :is(.ks-heading,.page-heading) .ks-field{color:#ffffffd9}
+/* Labels on the dark page header must override shared form-label colors. */
+.sim-theme.ks-layout :is(.ks-heading,.page-heading) :is(label,.ks-field,.ks-field>span){color:#f1f5f9}
 .sim-theme.ks-layout :is(.ks-heading,.page-heading) :is(input,select){background:#fff;border-color:transparent;color:var(--sim-navy)}
 .sim-theme.ks-layout .kp-presets{background:#ffffff1a}
 .sim-theme.ks-layout .kp-presets button{background:transparent;border:0;color:#ffffffcc}
@@ -197,3 +198,8 @@ body{background:var(--sim-canvas)}
 .modal>button{background:var(--brand-mid);border-color:var(--brand-mid);color:#fff;border-radius:12px;min-width:110px}
 .modal>button:hover{background:var(--brand-deep)}
 @media (prefers-reduced-motion:reduce){.modal{animation:none}}
+
+/* Existing school artwork is shared by every portal brand. */
+.school-mark.school-logo{padding:4px;background:#fff}
+.school-mark.school-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.sim-theme.ks-layout .ks-brand .school-mark.school-logo{background:#fff;border-color:#fff;flex-shrink:0}

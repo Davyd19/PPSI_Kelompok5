@@ -31,3 +31,11 @@ Catatan internal dan alasan penanganan BK tidak disalin ke notifikasi. Jadwal ha
 ## Pengujian
 
 Gunakan DB_NAME dengan pola sim_admin_*_qa. Jalankan npm run test:notifications-workspace, npm run test:bk, npm run test:admin-workspace serta tes ekskul terkait. Jangan menjalankan tes kasus duplikat lama yang memakai data lokal tanpa guard QA. Build APK dilakukan pemilik proyek; push notification belum diimplementasikan.
+
+## Navigasi detail mobile
+
+Detail siswa dan orang tua menggunakan NotificationDetailBody bersama: kategori, judul, waktu, identitas anak bila relevan, isi, lalu aksi terkait. Filter anak saat ini diteruskan ke detail dan dipertahankan setelah kembali. Pencarian dan kategori daftar tidak dihapus saat kembali.
+
+Koleksi badge dari notifikasi dibuka dalam Scaffold dengan AppBar dan tombol kembali; tab Badge tetap memakai komponen koleksi yang sama dalam kerangka workspace. Tujuan tanpa konteks anak pada orang tua, jenis tidak dikenal, atau ID ekskul tidak valid tidak menampilkan tombol. Notifikasi tanpa tujuan tetap dapat dibaca. Tujuan yang sudah dihapus/tidak lagi diizinkan menampilkan error API dan pengguna dapat kembali. Tidak ada perubahan endpoint atau migrasi pada perbaikan ini.
+
+Status baca ditentukan oleh API, bukan langsung diubah ketika baris diketuk. Daftar dimuat ulang setelah detail ditutup, lonceng dimuat ulang saat kembali ke workspace. Kegagalan penandaan baca tidak menampilkan pesan sukses.

@@ -6,9 +6,7 @@ Map<String, dynamic> _json({required DateTime now, required int rotateIn}) => {
   'berlaku_mulai': now.subtract(const Duration(minutes: 1)).toIso8601String(),
   'berlaku_sampai': now.add(const Duration(minutes: 10)).toIso8601String(),
   'waktu_server': now.toIso8601String(),
-  'kode_berganti_pada': now
-      .add(Duration(seconds: rotateIn))
-      .toIso8601String(),
+  'kode_berganti_pada': now.add(Duration(seconds: rotateIn)).toIso8601String(),
   'interval_detik': 20,
 };
 

@@ -1,4 +1,4 @@
-import '../../widgets/notification_target.dart';
+import '../../widgets/notification_detail_body.dart';
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 import '../../network/auth_api.dart';
@@ -52,6 +52,7 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
   }
 
   Future<void> _loadNotifications() async {
+    if (!mounted) return;
     final ticket = ++_loadSequence;
     setState(() {
       _loading = true;
@@ -105,7 +106,7 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
           const SnackBar(content: Text('Semua notifikasi ditandai dibaca')),
         );
       }
-      await _loadNotifications();
+      if (mounted) await _loadNotifications();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -125,11 +126,11 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
         builder: (_) => ParentNotificationDetailScreen(
           api: widget.api,
           notificationId: id,
-          childId: widget.childId,
+          childId: _childId,
         ),
       ),
     );
-    _loadNotifications();
+    if (mounted) await _loadNotifications();
   }
 
   @override
@@ -550,123 +551,18 @@ class _ParentNotificationDetailScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
-    final jenis = _data?['jenis'] as String?;
-    final dateTime = _data?['date_time'] as String?;
-    final time = _data?['time'] as String?;
-    final timestamp = [
-      if (dateTime != null && dateTime.isNotEmpty) dateTime,
-      if (time != null && time.isNotEmpty) time,
-    ].join(' • ');
-
-    return Scaffold(
-      backgroundColor: canvas,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: navy,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Detail Notifikasi',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-      ),
-      body: _loading
-          ? const SchoolLoading()
-          : (_error != null && _data == null)
-          ? LoadErrorView(message: _error!, onRetry: _loadDetail)
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 540),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                  children: [
-                    NotificationTarget(
-                      api: widget.api,
-                      target: _data?['target'],
-                      parent: true,
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE7EDF5)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (jenis != null && jenis.isNotEmpty) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                jenis.toUpperCase(),
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1D4ED8),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-                          Text(
-                            _data?['title'] as String? ?? 'Notifikasi',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: navy,
-                            ),
-                          ),
-                          if (timestamp.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              timestamp,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: muted,
-                              ),
-                            ),
-                          ],
-                          if (_data?['child_name'] != null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Siswa: ${_data!['child_name']}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF0F766E),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 14),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                          const SizedBox(height: 14),
-                          Text(
-                            _data?['isi'] as String? ?? '',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF334155),
-                              height: 1.55,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: canvas,
+    appBar: AppBar(title: const Text('Detail Notifikasi')),
+    body: _loading
+        ? const SchoolLoading()
+        : _error != null
+        ? LoadErrorView(message: _error!, onRetry: _loadDetail)
+        : NotificationDetailBody(
+            data: _data ?? {},
+            api: widget.api,
+            onRefresh: _loadDetail,
+            parent: true,
+          ),
+  );
 }

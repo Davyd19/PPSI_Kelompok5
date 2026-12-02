@@ -41,6 +41,7 @@ List<_Tab> _tabsFor(List<String> roles) => [
   if (roles.contains('SISWA')) ...[
     _Tab.history,
     _Tab.activities,
+    _Tab.badge,
   ] else if (roles.contains('ORANG_TUA')) ...[
     _Tab.attendance,
     _Tab.achievement,
