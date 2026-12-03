@@ -10,8 +10,9 @@ class _MemorySeenStorage implements UrgentSeenStorage {
   final Map<String, Set<int>> _map = {};
 
   @override
-  Future<Set<int>> readSeenIds(String accountKey) async =>
-      {...?_map[accountKey]};
+  Future<Set<int>> readSeenIds(String accountKey) async => {
+    ...?_map[accountKey],
+  };
 
   @override
   Future<void> markSeenIds(String accountKey, Iterable<int> ids) async {

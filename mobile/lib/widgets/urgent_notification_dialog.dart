@@ -24,10 +24,8 @@ Future<UrgentDialogAction?> showUrgentNotificationDialog({
   return showDialog<UrgentDialogAction>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) => UrgentNotificationDialog(
-      items: items,
-      isParent: isParent,
-    ),
+    builder: (ctx) =>
+        UrgentNotificationDialog(items: items, isParent: isParent),
   );
 }
 
@@ -258,11 +256,7 @@ class _SingleUrgentContent extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             (item['description'] ?? item['isi'] ?? '').toString(),
-            style: const TextStyle(
-              color: navy,
-              fontSize: 13.5,
-              height: 1.5,
-            ),
+            style: const TextStyle(color: navy, fontSize: 13.5, height: 1.5),
           ),
         ],
       ),
