@@ -23,11 +23,23 @@ async function visible(req, kind) {
   const rows = await models.penerima.findAll({ where: context.where, include: context.include, order: [[{ model: models.notifikasi, as: 'notifikasi' }, 'waktu_dibuat', 'DESC'], ['id','DESC']] });
   return { ...context, rows };
 }
-function item(row, children) {
+function isUrgent(n, kind) {
+  const type = String(n.jenis || '').toUpperCase();
+  const title = String(n.judul || '');
+  const body = String(n.isi || '');
+  if (type === 'PRESENSI') return /\b(ALFA|TERLAMBAT)\b/i.test(body);
+  if (type === 'PENANGANAN') return true;
+  if (kind === 'siswa') {
+    if (type === 'EKSKUL') return true;
+    if (type === 'TUGAS_EKSKUL') return !/berakhir/i.test(title);
+  }
+  return false;
+}
+function item(row, children, kind) {
   const n = row.notifikasi;
   const child = children.find(c => c.id === n.id_siswa_terkait);
   return { id: row.id, notif_id: n.id, title: n.judul, description: n.isi, category: n.jenis.toUpperCase(), type: n.jenis,
-    child_id: n.id_siswa_terkait, child_name: child?.name || null, unread: !row.waktu_dibaca,
+    child_id: n.id_siswa_terkait, child_name: child?.name || null, unread: !row.waktu_dibaca, urgent: isUrgent(n, kind),
     time_ago: jakartaDate(n.waktu_dibuat) === jakartaDate() ? fmtTime(n.waktu_dibuat) : fmtDate(n.waktu_dibuat),
     target: n.tujuan ? { kind: n.tujuan, id: n.identitas_tujuan, child_id: n.id_siswa_terkait } : null };
 }
@@ -35,14 +47,18 @@ module.exports = kind => ({
   notifications: async (req, res) => {
     const { rows, children, selected } = await visible(req, kind);
     const groups = new Map(), types = new Map();
+    let urgentUnreadCount = 0;
     for (const row of rows) {
       const date = jakartaDate(row.notifikasi.waktu_dibuat);
       const label = date === jakartaDate() ? 'Hari Ini' : fmtDate(row.notifikasi.waktu_dibuat);
       if (!groups.has(date)) groups.set(date, { group_name: label, date_label: label, items: [] });
-      groups.get(date).items.push(item(row, children));
+      const mapped = item(row, children, kind);
+      if (mapped.unread && mapped.urgent) urgentUnreadCount += 1;
+      groups.get(date).items.push(mapped);
       types.set(row.notifikasi.jenis, (types.get(row.notifikasi.jenis) || 0) + 1);
     }
     res.set('Cache-Control','no-store').json({ data: { children, child_name: selected?.name || null, unread_count: rows.filter(r => !r.waktu_dibaca).length,
+      urgent_unread_count: urgentUnreadCount,
       filter_tabs: [{ key:'all',label:'Semua',count:rows.length }, ...[...types].map(([key,count]) => ({key,label:key.replaceAll('_',' '),count}))], groups:[...groups.values()] } });
   },
   notificationDetail: async (req, res) => {
@@ -51,7 +67,7 @@ module.exports = kind => ({
     if (!row) throw fail(404, 'NOT_FOUND', 'Notifikasi tidak tersedia dalam kewenangan Anda.');
     if (!row.waktu_dibaca) await row.update({ waktu_dibaca: new Date() });
     const n = row.notifikasi;
-    res.set('Cache-Control','no-store').json({ data: { ...item(row,s.children), jenis:n.jenis, isi:n.isi, date_time:fmtDateLong(n.waktu_dibuat), time:fmtTime(n.waktu_dibuat), unread:false } });
+    res.set('Cache-Control','no-store').json({ data: { ...item(row,s.children,kind), jenis:n.jenis, isi:n.isi, date_time:fmtDateLong(n.waktu_dibuat), time:fmtTime(n.waktu_dibuat), unread:false } });
   },
   markNotificationsRead: async (req, res) => {
     const { rows } = await visible(req, kind);
@@ -63,3 +79,4 @@ module.exports = kind => ({
   }
 });
 module.exports.visible = visible;
+module.exports.isUrgent = isUrgent;

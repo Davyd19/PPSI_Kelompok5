@@ -25,7 +25,7 @@ after(async()=>{if(server)await new Promise(r=>server.close(r));await sequelize.
 test('Admin links a new child atomically from the parent side and both workspaces agree',async()=>{
   for(let n=0;n<2;n++){
     const identity='qa.child.'+suffix+'.'+n;
-    const r=await api('/admin/workflows/child-link',admin,{id_orang_tua:parentRow.id,siswa:{nama:'Anak QA '+n,nisn:(Date.now()+n).toString().slice(-10),identitas_login:identity,kata_sandi:password,status_siswa:'AKTIF',status_akun:'AKTIF'},jenis_hubungan:'WALI',tanggal_mulai:today()});
+    const r=await api('/admin/workflows/child-link',admin,{id_orang_tua:parentRow.id,siswa:{nama:'Anak QA '+n,jenis_kelamin:n?'P':'L',agama:'ISLAM',nisn:(Date.now()+n).toString().slice(-10),identitas_login:identity,kata_sandi:password,status_siswa:'AKTIF',status_akun:'AKTIF'},jenis_hubungan:'WALI',tanggal_mulai:today()});
     assert.equal(r.status,201,JSON.stringify(r));children.push(await models.siswa.findOne({where:{identitas_login:identity}}));
   }
   const p=await api('/admin/orang_tua/'+parentRow.id+'/workspace',admin);assert.equal(p.data.relations.find(g=>g.resource==='hubungan').total,2);
@@ -82,6 +82,9 @@ test('BK creates counseling without violations, links same-student reports and e
   const notes=await api('/parent/notifications?child_id='+children[0].id,parent);const text=JSON.stringify(notes);assert.ok(text.includes('Jadwal pendampingan'));assert.ok(!text.includes('RAHASIA'));
   const shared=await api('/parent/counseling/'+handlingId+'?child_id='+children[0].id,parent);assert.equal(shared.status,200);assert.ok(!JSON.stringify(shared).includes('RAHASIA'));assert.ok(shared.data.upcoming_session);
   const siswa=await login(children[0].identitas_login);const studentData=await api('/student/counseling',siswa);assert.ok(!JSON.stringify(studentData).includes('RAHASIA'));
+  const studentNotes=await api('/student/notifications',siswa);const counselingItem=studentNotes.data.groups.flatMap(g=>g.items).find(i=>i.target?.kind==='PENANGANAN');
+  assert.ok(counselingItem);assert.equal(counselingItem.urgent,true);assert.ok(!JSON.stringify(counselingItem).includes('RAHASIA'));
+  assert.equal((await api('/student/notifications/'+counselingItem.id,siswa)).status,200);
   assert.equal((await api('/guru-bk/kasus',studentToken,{id_siswa:children[0].id,sumber_pengajuan:'KONSELING',alasan_pembukaan:'Tes'})).status,403);
 });
 

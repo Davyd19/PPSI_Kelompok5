@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../network/auth_api.dart';
+import '../services/urgent_notification_service.dart';
 import '../theme.dart';
 import 'notification_target.dart';
 import 'school_ui.dart';
@@ -23,6 +24,7 @@ class NotificationDetailBody extends StatelessWidget {
     final category = (data['jenis'] ?? data['category'] ?? '')
         .toString()
         .replaceAll('_', ' ');
+    final urgent = isUrgentNotificationItem(data, isParent: parent);
     final timestamp = [
       data['date_time'],
       data['time'],
@@ -40,14 +42,44 @@ class NotificationDetailBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (category.isNotEmpty) ...[
-                      Text(
-                        category.toUpperCase(),
-                        style: const TextStyle(
-                          color: schoolBlue,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    if (category.isNotEmpty || urgent) ...[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (category.isNotEmpty)
+                            Text(
+                              category.toUpperCase(),
+                              style: const TextStyle(
+                                color: schoolBlue,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          if (urgent)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: const Color(0xFFFECACA),
+                                ),
+                              ),
+                              child: const Text(
+                                'PENTING',
+                                style: TextStyle(
+                                  color: Color(0xFFDC2626),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                     ],

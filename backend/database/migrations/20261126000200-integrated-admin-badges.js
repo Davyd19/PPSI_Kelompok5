@@ -1,7 +1,13 @@
 module.exports = {
   async up(q, S) {
     const [checks] = await q.sequelize.query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='level_badge' AND CONSTRAINT_TYPE='CHECK' AND CONSTRAINT_NAME='level_CK_sumber_badge'");
-    if (checks.length) await q.sequelize.query('ALTER TABLE level_badge DROP CHECK `level_CK_sumber_badge`');
+    if (checks.length) {
+      try {
+        await q.sequelize.query('ALTER TABLE level_badge DROP CHECK `level_CK_sumber_badge`');
+      } catch {
+        await q.sequelize.query('ALTER TABLE level_badge DROP CONSTRAINT `level_CK_sumber_badge`');
+      }
+    }
     await q.changeColumn('level_badge', 'status_kehadiran_yang_dihitung', {
       type: S.STRING(191),
       allowNull: true
