@@ -1,6 +1,7 @@
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 import '../../network/auth_api.dart';
+import '../../services/urgent_notification_service.dart';
 import '../../theme.dart';
 import '../../widgets/shared.dart';
 import 'notification_detail_screen.dart';
@@ -451,8 +452,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _buildNotificationCard(Map<String, dynamic> item) {
     final unread = item['unread'] as bool? ?? false;
-    final color = item['color'] as Color? ?? const Color(0xFF0D9488);
-    final isViolation = item['is_violation'] as bool? ?? false;
+    final urgent = isUrgentNotificationItem(item, isParent: false);
+    final color = urgent
+        ? const Color(0xFFDC2626)
+        : (item['color'] as Color? ?? const Color(0xFF0D9488));
+    final isViolation = urgent || (item['is_violation'] as bool? ?? false);
     final tags = (item['tags'] as List?)?.cast<String>() ?? [];
     final badgeInfo = item['badge_info'] as Map<String, dynamic>?;
 
@@ -516,14 +520,43 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        item['category'] as String? ?? '',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: color,
-                          letterSpacing: 0.4,
-                        ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            item['category'] as String? ?? '',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          if (urgent)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFFECACA),
+                                ),
+                              ),
+                              child: const Text(
+                                'PENTING',
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFDC2626),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 1),
                       Text(

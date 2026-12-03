@@ -182,7 +182,7 @@ class SchoolCard extends StatelessWidget {
       // Kartu putih diberi bayangan lembut agar tidak terasa datar.
       boxShadow: color == Colors.white ? softShadow : null,
     ),
-    child: child,
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }
 

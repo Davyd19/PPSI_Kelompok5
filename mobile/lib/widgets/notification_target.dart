@@ -4,6 +4,7 @@ import '../screens/parent/parent_attendance_screen.dart';
 import '../screens/parent/parent_counseling_screen.dart';
 import '../screens/student/extracurricular_detail_screen.dart';
 import '../screens/student/attendance_history_screen.dart';
+import '../screens/student/counseling_status_screen.dart';
 import '../screens/badge_collection.dart';
 import '../screens/ekskul_delegation_screen.dart';
 
@@ -45,6 +46,7 @@ class NotificationTarget extends StatelessWidget {
             ),
             'TUGAS_EKSKUL' => StudentEkskulTasksScreen(api: api!),
             'PRESENSI' => AttendanceHistoryScreen(api: api),
+            'PENANGANAN' => CounselingStatusScreen(api: api),
             _ => null,
           };
     if (page == null) return const SizedBox.shrink();
