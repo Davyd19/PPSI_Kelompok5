@@ -36,6 +36,11 @@ module.exports = async function notifyChange({ key, id, before, after, action, e
     studentId = member.id_siswa; title = action.startsWith('AKHIRI_TUGAS') ? 'Tugas ekskul berakhir' : 'Penugasan ekskul baru';
     content = key === 'pj_pertemuan' ? 'Penugasan penanggung jawab pertemuan Anda telah diperbarui.' : 'Penugasan pengurus pendaftaran Anda telah diperbarui.';
     target = 'TUGAS_EKSKUL'; audience = 'student';
+  } else if (key === 'pengajuan_prestasi' && action === 'PUTUSKAN_PENGAJUAN_PRESTASI' && before?.status === 'MENUNGGU' && ['DITERIMA', 'DITOLAK'].includes(after?.status)) {
+    const row = await models.pengajuan_prestasi.findByPk(id, opts);
+    studentId = row.id_siswa; title = 'Hasil pengajuan prestasi';
+    content = 'Pengajuan prestasi Anda ' + (row.status === 'DITERIMA' ? 'diterima.' : 'ditolak. Lihat catatan pemeriksa pada pengajuan Anda.');
+    target = 'PENGAJUAN_PRESTASI'; audience = 'student';
   } else if (key === 'pencapaian' && ['BERI_BADGE','AKTIFKAN_BADGE','CABUT_BADGE'].includes(action)) {
     const row = await models.pencapaian.findByPk(id, opts);
     studentId = row.id_siswa; title = action === 'CABUT_BADGE' ? 'Pencapaian badge diperbarui' : 'Badge berhasil diperoleh';

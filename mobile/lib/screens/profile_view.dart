@@ -1,3 +1,4 @@
+import 'profile/account_profile_editor.dart';
 import 'package:flutter/material.dart';
 
 import '../network/auth_api.dart';
@@ -12,9 +13,11 @@ class ProfileView extends StatelessWidget {
     required this.profile,
     required this.busy,
     required this.onLogout,
+    this.api,
   });
 
   final AccountProfile profile;
+  final AuthApi? api;
   final bool busy;
   final VoidCallback onLogout;
 
@@ -62,6 +65,7 @@ class ProfileView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ProfileBody(data: _data, loggingOut: busy, onLogout: onLogout);
+  Widget build(BuildContext context) => api == null
+      ? ProfileBody(data: _data, loggingOut: busy, onLogout: onLogout)
+      : AccountProfileEditor(api: api!, onLogout: onLogout);
 }

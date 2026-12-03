@@ -1,0 +1,26 @@
+{
+  "name": "PengajuanPrestasi",
+  "table": "pengajuan_prestasi",
+  "label": "Pengajuan Prestasi",
+  "fields": [
+    { "name": "id_siswa", "label": "Pemohon", "type": "id", "nullable": false, "ref": "siswa" },
+    { "name": "client_request_id", "label": "Identitas permintaan", "type": "string", "nullable": false },
+    { "name": "judul", "label": "Judul", "type": "string", "nullable": false },
+    { "name": "tanggal", "label": "Tanggal prestasi", "type": "date", "nullable": false },
+    { "name": "deskripsi", "label": "Deskripsi", "type": "text", "nullable": true },
+    { "name": "tingkat_prestasi", "label": "Tingkat prestasi", "type": "string", "nullable": false },
+    { "name": "hasil_prestasi", "label": "Hasil prestasi", "type": "string", "nullable": false },
+    { "name": "status", "label": "Status", "type": "string", "nullable": false, "defaultValue": "DRAF", "options": ["DRAF", "MENUNGGU", "DITERIMA", "DITOLAK"] },
+    { "name": "waktu_dibuat", "label": "Dibuat", "type": "datetime", "nullable": false },
+    { "name": "waktu_diajukan", "label": "Diajukan", "type": "datetime", "nullable": true },
+    { "name": "nama_berkas", "label": "Nama bukti", "type": "string", "nullable": true },
+    { "name": "lokasi_berkas", "label": "Kunci bukti privat", "type": "string", "nullable": true, "private": true },
+    { "name": "jenis_berkas", "label": "Jenis bukti", "type": "string", "nullable": true },
+    { "name": "waktu_unggah", "label": "Diunggah", "type": "datetime", "nullable": true },
+    { "name": "id_guru_pemeriksa", "label": "Pemeriksa", "type": "id", "nullable": true, "ref": "guru" },
+    { "name": "waktu_keputusan", "label": "Waktu keputusan", "type": "datetime", "nullable": true },
+    { "name": "catatan_keputusan", "label": "Catatan keputusan", "type": "text", "nullable": true },
+    { "name": "id_portofolio", "label": "Prestasi resmi", "type": "id", "nullable": true, "ref": "portofolio" }
+  ],
+  "unique": [["id_siswa", "client_request_id"], ["id_portofolio"], ["lokasi_berkas"]]
+}

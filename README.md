@@ -2,6 +2,8 @@
 
 Sistem informasi untuk mengelola data siswa, presensi, ekstrakurikuler, pelanggaran, pendampingan, prestasi, dan badge otomatis. Portal web digunakan oleh Admin, Kesiswaan, dan Kepala Sekolah; aplikasi mobile digunakan oleh Siswa, Orang Tua, Guru, dan Guru BK, termasuk tugas tambahan Wali Kelas dan Pembina Ekstrakurikuler.
 
+Profil sendiri, foto, ganti sandi, impor Excel siswa, dan monitor aktivitas presensi dijelaskan di [panduan profil dan impor](docs/api/PROFILE_AND_IMPORT.md).
+
 ## Teknologi dan struktur proyek
 
 | Folder | Isi |
@@ -50,6 +52,8 @@ npm run dev
 ```
 
 Backend secara bawaan berjalan di **http://localhost:3000**. Pemeriksaan aplikasi tersedia melalui **http://localhost:3000/api/v1/health**.
+
+Akun Admin demo: **admin**, sandi **Sekolah2026!**.
 
 Seeder demo menyiapkan 180 siswa dan data sekolah fiktif yang terintegrasi. Daftar akun, kata sandi demo, dan prosedur reset dengan backup ada di [panduan demo sekolah](docs/development/DEMO_SCHOOL.md). Seed demo hanya mengisi database kosong; pada database yang sudah berisi data, cukup jalankan migrasi tambahan dan jangan jalankan reset kecuali memang ingin mengganti seluruh datanya. Seeder development untuk pengujian otomatis tetap tersedia terpisah melalui `npm run db:seed:development`; lihat [akun pengujian](docs/development/EXAMPLE_ACCOUNTS.md).
 

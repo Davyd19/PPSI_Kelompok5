@@ -109,7 +109,7 @@ Satu pertemuan memiliki maksimal satu penanggung jawab siswa aktif. Penugasan di
 
 Pengurus pendaftaran berlaku untuk keanggotaan pada periode ekskul tertentu, boleh beberapa siswa. Pengurus membaca pendaftar dan memberi rekomendasi TERIMA/TOLAK dengan catatan; keputusan akhir dan pembentukan keanggotaan tetap guru. Rekomendasi hanya selama MENUNGGU, bukan untuk pendaftaran sendiri, dan perubahannya berupa riwayat baru.
 
-Akses diperiksa setiap permintaan: akun/siswa aktif, penugasan berlaku, ekskul/periode aktif, anggota aktif saat ini dan (untuk pertemuan) masa keanggotaan mencakup tanggal pertemuan. Pengakhiran keanggotaan mengakhiri tugas dalam transaksi yang sama; bergabung kembali tidak mengaktifkan tugas lama. Pencabutan tugas, keputusan pendaftaran dan presensi diserialisasi pada konteks terkait.
+Akses diperiksa setiap permintaan: akun/siswa aktif, penugasan berlaku, ekskul/periode aktif untuk delegasi siswa serta pembukaan/pencatatan awal oleh guru, anggota aktif saat ini dan (untuk pertemuan) masa keanggotaan mencakup tanggal pertemuan. Guru dengan penugasan yang masih berlaku tetap boleh membaca riwayat, mengoreksi catatan yang sudah ada dengan alasan/audit, dan menutup sesi yang sudah terbuka pada konteks nonaktif. Tidak boleh membuka sesi atau menambah catatan baru; batch campuran ditolak atomik. Perubahan status konteks dan mutasi presensi diserialisasi melalui kunci periode/ekskul. Pengakhiran keanggotaan mengakhiri tugas dalam transaksi yang sama; bergabung kembali tidak mengaktifkan tugas lama. Pencabutan tugas, keputusan pendaftaran dan presensi diserialisasi pada konteks terkait.
 
 Presensi dan sesi menyimpan tepat satu jenis pelaku untuk setiap tindakan: guru atau siswa. Tidak mengganti FK guru dengan ID siswa. Riwayat lama tetap utuh. Web Admin hanya membaca penanggung jawab; penunjukan anggota dilakukan guru Pembina.
 
@@ -120,7 +120,7 @@ Presensi dan sesi menyimpan tepat satu jenis pelaku untuk setiap tindakan: guru 
 - Notifikasi tahap ini adalah kotak masuk aplikasi, bukan push. Orang tua menerima presensi sekolah, pelanggaran terverifikasi, jadwal yang dibagikan dan tindak lanjut yang diizinkan. Siswa menerima keputusan pendaftaran ekskul, penugasan ekskul, dan perubahan status badge.
 - Notifikasi dibentuk bersama audit dalam transaksi bisnis yang sama, bukan saat halaman dibuka. Kunci kejadian mencegah penerima ganda. Kejadian gagal/rollback tidak mengirim notifikasi.
 - Notifikasi orang tua menyimpan siswa terkait. Penerima dan hubungan keluarga aktif diperiksa kembali saat membaca; notifikasi lama tanpa konteks anak tetap umum, tidak ditebak milik anak yang dipilih.
-- Navigasi bawah Siswa: Beranda, Riwayat, Ekskul, Profil. Badge dari Beranda dan notifikasi dari lonceng. Guru/BK/Wali/Pembina tetap empat tab Guru bersama, tanpa pemilih peran.
+- Navigasi bawah Siswa: Beranda, Riwayat, Ekskul, Badge, Profil. Badge juga dari Beranda dan notifikasi dari lonceng. Guru/BK/Wali/Pembina tetap empat tab Guru bersama, tanpa pemilih peran.
 - Admin dapat menautkan atau membuat anak dari Orang Tua, serta orang tua dari Siswa. Hubungan dan akun baru atomik, memakai validasi yang sama dari kedua arah.
 
 ## Zuhur mandiri dan transisi data
@@ -132,3 +132,23 @@ Presensi dan sesi menyimpan tepat satu jenis pelaku untuk setiap tindakan: guru 
 - Ketika QR diperpanjang, catatan otomatis TIDAK_SALAT boleh diganti oleh scan yang sah. Catatan yang sudah dikoreksi guru tidak dapat diganti siswa.
 - Sesi sebelum migrasi tetap legacy: tidak ada backfill ketidakhadiran otomatis. Implementasi ini tidak menyimpulkan keadaan ibadah sebenarnya dari data kosong; label Tidak Salat merupakan status administratif yang bisa dikoreksi guru.
 - Riwayat menampilkan Masuk dan Salat Zuhur terpisah, tanpa pulang, penilaian cepat/lambat atau tepat waktu pada pencatatan baru. Siswa non-Muslim tidak diwajibkan pada sesi Zuhur baru. Orang tua dapat memilih setiap anak yang hubungan keluarganya masih berlaku.
+
+## Profil sendiri, impor siswa dan monitor presensi
+
+- Semua akun web/mobile mengubah kontak dan foto sendiri melalui API profil bersama. Identitas resmi, agama, jenis kelamin, kelas, status dan peran hanya Admin. Siswa baru wajib memiliki agama dan jenis kelamin; data lama yang kosong tidak ditebak.
+- Ganti sandi memerlukan sandi lama, sandi baru dan konfirmasi; seluruh sesi lama dicabut dalam transaksi yang sama. Perangkat saat ini menerima token pengganti. Foto JPEG/PNG maksimal 2 MB diproses dan disajikan lewat API berizin.
+- Impor Excel hanya untuk siswa dengan pratinjau. NISN menjadi identitas pencocokan; file sama dilewati; mode UPDATE menampilkan pembaruan, sedangkan konflik data yang sah pada mode ADD harus dipilih per baris: Lewati atau Gunakan perubahan dari file. Baris baru/pembaruan boleh dilewati. Baris tidak valid atau konflik identitas tetap wajib diperbaiki, tidak dapat dipaksa timpa. Tidak mengganti username/sandi lama, tidak mengosongkan kolom opsional yang kosong dan tidak memindahkan kelas. Batch atomik, berlaku 30 menit dan idempoten ketika commit diulang.
+- Guru membaca aktivitas pencatatan/koreksi terpisah dari input manual. Pembaruan snapshot Zuhur hanya menambahkan peserta yang memenuhi syarat sebelum QR berakhir; tidak menghapus presensi. Pembukaan sesi baru tanpa peserta ditolak.
+- Rincian kontrak dan batas validasi: [Profil dan impor](api/PROFILE_AND_IMPORT.md).
+
+## Pengajuan prestasi siswa dan pembatas keamanan
+
+- Siswa aktif dapat mengajukan prestasi **individu non-ekskul milik sendiri**. Tim dan prestasi ekskul tetap dicatat staf melalui alur yang sudah ada. Data pengajuan terpisah dari portofolio resmi.
+- Status pengajuan: DRAF, MENUNGGU, DITERIMA, DITOLAK. Wajib satu bukti JPEG/PNG maksimal 5 MB sebelum dikirim. Gambar diperiksa/diproses ulang dan disajikan privat hanya kepada pemohon serta Kesiswaan; Kesiswaan tidak membaca draf yang belum dikirim.
+- Siswa dapat melanjutkan/mengubah draf dan mengganti bukti. Setelah dikirim tidak dapat diedit; penolakan wajib beralasan dan siswa dapat membuat pengajuan baru. Identitas permintaan mencegah draf ganda akibat pengulangan permintaan.
+- Kesiswaan menerima/menolak satu per satu. Persetujuan membentuk tepat satu portofolio AKTIF dengan pemohon sebagai peserta dan Kesiswaan pelaku keputusan sebagai pencatat, beserta lampiran, audit dan notifikasi dalam transaksi sama. Pengulangan keputusan sama mengembalikan hasil tersimpan; keputusan berlawanan ditolak. Ini persetujuan prestasi, bukan pemberian/verifikasi badge manual.
+- Pengajuan draf/menunggu/ditolak tidak menjadi statistik prestasi, tidak berlabel terverifikasi, dan bukan sumber badge. Penghitungan badge baru dilakukan setelah persetujuan tersimpan; kegagalan perhitungan dinyatakan tertunda dan tidak membuat portofolio ulang.
+- Endpoint pengajuan lama dihentikan dengan CLIENT_UPDATE_REQUIRED. Prestasi lama tidak dibatalkan otomatis karena sumber pencatatannya tidak dapat ditentukan secara andal; peninjauan berwenang memakai pembatalan/koreksi yang ada.
+- Mobile mengikat request, retry dan penerapan hasil pada generasi sesi. Pergantian akun/logout/pengakhiran sesi membatalkan pemakaian hasil lama; retry setelah refresh hanya boleh dalam generasi yang sama. Operasi server yang sudah diterima sebelum logout tidak diasumsikan dapat dibatalkan.
+- Parser impor memakai byte dekompresi aktual, maksimum input 5 MB, agregat 25 MB, per-entry 10 MB dan 256 entry. Parser berjalan terpisah, maksimum satu pekerjaan per proses API tanpa antrean, deadline 15 detik dan V8 old-space 128 MiB (bukan batas seluruh RSS proses). Kegagalan/pembatalan tidak membuat batch impor.
+- Kontrak: [Pengajuan prestasi](api/ACHIEVEMENT_SUBMISSIONS.md).

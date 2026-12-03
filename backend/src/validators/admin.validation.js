@@ -58,6 +58,7 @@ function clean(key, body, creating) {
     if (f.name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.name] = 'Email tidak sah.';
     data[f.name] = v;
   }
+  if (creating && key === 'siswa') for (const n of ['jenis_kelamin', 'agama']) if (!data[n]) errors[n] = 'Wajib diisi untuk siswa baru.';
   if (Object.keys(errors).length) throw invalid('Periksa kembali isian formulir.', errors);
   return data;
 }

@@ -31,7 +31,7 @@ async function backup(){
  const dump=path.join(folder,'database.sql');
  await run(process.env.MYSQLDUMP_PATH||(process.platform==='win32'?'mysqldump.exe':'mysqldump'),['--host='+database.host,'--port='+database.port,'--user='+database.username,'--single-transaction','--no-tablespaces','--set-gtid-purged=OFF','--hex-blob','--result-file='+dump,database.database],{env:{...process.env,MYSQL_PWD:database.password}});
  const sql=await fs.readFile(dump,'utf8');if(sql.length<1000||!sql.includes('CREATE TABLE')||!sql.includes('Dump completed'))throw Error('Cadangan SQL tidak lengkap; reset dibatalkan.');
- const roots=[process.env.PRESTASI_UPLOAD_DIR||path.resolve(__dirname,'../storage/prestasi'),process.env.PELANGGARAN_UPLOAD_DIR||path.resolve(__dirname,'../storage/pelanggaran'),process.env.REPORT_UPLOAD_DIR||path.resolve(__dirname,'../storage/reports')];
+ const roots=[path.resolve(__dirname,'../storage/avatars'),process.env.PRESTASI_UPLOAD_DIR||path.resolve(__dirname,'../storage/prestasi'),process.env.PELANGGARAN_UPLOAD_DIR||path.resolve(__dirname,'../storage/pelanggaran'),process.env.REPORT_UPLOAD_DIR||path.resolve(__dirname,'../storage/reports')];
  const uploads=[];for(const [i,source]of roots.entries()){
   try{await fs.stat(source);}catch(e){if(e.code==='ENOENT')continue;throw e;}
   const dest=path.join(folder,'uploads-'+i);await fs.cp(source,dest,{recursive:true,errorOnExist:true,force:false});uploads.push({source:path.resolve(source),backup:dest});

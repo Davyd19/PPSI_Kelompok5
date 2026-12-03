@@ -1,5 +1,6 @@
 const path = require('node:path');
-require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
+// Tests use explicit dummy/QA configuration, never a developer's local credentials.
+if (process.env.NODE_ENV !== 'test') require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 function port(value, name) {
   const number = Number(value);
   if (!Number.isInteger(number) || number < 1 || number > 65535) throw new Error(`${name} harus berupa port 1–65535.`);

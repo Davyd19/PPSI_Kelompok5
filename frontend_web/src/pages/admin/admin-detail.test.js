@@ -28,3 +28,8 @@ test('Relation fallback opens an existing owner workspace, not an editor', () =>
   assert.deepEqual(relatedDestination('level',{id_versi_aturan_badge:4}),{resource:'versi_badge',id:4,view:'level'});
   assert.equal(relatedDestination('hubungan',{}),null);
 });
+
+test('management accounts show their own status and role without teaching assignment columns',()=>{
+ const html=renderToStaticMarkup(createElement(DataTable,{resource:'guru',managementAccount:true,rows:[{id:10,nama:'Admin QA',identitas_login:'qa.admin',peran_utama:{nama:'Admin'},status_akun:'AKTIF'}],onOpen(){}}));
+ assert.match(html,/Admin QA/);assert.match(html,/qa.admin/);assert.match(html,/Peran utama/);assert.doesNotMatch(html,/Kelas binaan|Ekskul binaan/);assert.match(html,/>Detail<\/button>/);
+});

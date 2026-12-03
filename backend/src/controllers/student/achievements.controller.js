@@ -82,30 +82,5 @@ exports.achievements = async (req, res) => {
 
 exports.submitAchievement = async (req, res) => {
   ensureStudent(req);
-  const { judul, deskripsi, tingkat_prestasi, hasil_prestasi, tanggal } = req.body ?? {};
-  if (!judul) throw fail(422, 'VALIDATION_ERROR', 'Judul prestasi wajib diisi.');
-
-  const guru = await models.guru.findOne({ where: { status_akun: 'AKTIF' }, order: [['id', 'ASC']] });
-  if (!guru) throw fail(503, 'NO_STAFF', 'Tidak ada staf aktif untuk mencatat pengajuan.');
-
-  const port = await models.portofolio.create({
-    id_guru_pencatat: guru.id,
-    jenis: 'PRESTASI',
-    judul,
-    tanggal: tanggal ? new Date(tanggal) : new Date(),
-    deskripsi: deskripsi ?? null,
-    tingkat_prestasi: tingkat_prestasi ?? null,
-    hasil_prestasi: hasil_prestasi ?? null,
-  });
-
-  await models.peserta.create({ id_portofolio: port.id, id_siswa: req.user.id });
-
-  res.set('Cache-Control', 'no-store').json({
-    data: {
-      status: 'success',
-      message: 'Berkas Prestasi Berhasil Diajukan',
-      description: 'Berkas prestasi telah diterima dan sedang dalam antrean verifikasi Kesiswaan.',
-      portofolio_id: port.id,
-    },
-  });
+  throw fail(410, 'CLIENT_UPDATE_REQUIRED', 'Perbarui aplikasi untuk mengajukan prestasi dengan bukti dan pemeriksaan Kesiswaan.');
 };

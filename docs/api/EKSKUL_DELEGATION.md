@@ -49,6 +49,12 @@ Daftar agenda Admin/Pembina ditambah `penanggung_jawab` (atau null) berisi ID pe
 
 ## Pemeriksaan
 
+### Konteks ekskul/periode nonaktif
+
+Guru dengan akun dan penugasan Pembina aktif tetap dapat membaca riwayat, menutup presensi yang sudah dibuka, serta mengoreksi baris presensi yang sudah ada dengan alasan dan audit. Pembukaan baru dan pengisian awal anggota yang belum tercatat ditolak `403 INACTIVE_CONTEXT`. Satu batch yang memuat pengisian awal terlarang dibatalkan seluruhnya. Siswa penerima delegasi tetap memerlukan ekskul dan periode aktif untuk seluruh akses tugas.
+
+Respons daftar pertemuan Pembina dan detail presensi menyertakan `konteks_aktif`. Pemeriksaan konteks dan mutasi memakai transaksi serta penguncian periode/ekskul; klien wajib menampilkan batasan ini, dan backend tetap menjadi penentu kewenangan.
+
 Gunakan database QA `sim_admin_*_qa` yang sudah dimigrasi dan di-seed:
 
 ```powershell

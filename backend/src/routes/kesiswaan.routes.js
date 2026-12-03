@@ -14,6 +14,11 @@ router.use(authenticate, (req,res,next) => {
   next();
 });
 const evidence = require('../controllers/report-evidence.controller');
+const submissions = require('../controllers/achievement-submissions.controller');
+router.get('/achievement-submissions', submissions.staffList);
+router.get('/achievement-submissions/:id', submissions.staffDetail);
+router.get('/achievement-submissions/:id/attachment', submissions.staffAttachment);
+router.post('/achievement-submissions/:id/decision', submissions.decide);
 router.get('/reports/:id/bukti',evidence.list);
 router.post('/reports/:id/bukti',express.raw({type:['application/pdf','image/jpeg','image/png'],limit:5*1024*1024}),evidence.upload);
 router.get('/bukti/:id',evidence.download);

@@ -39,9 +39,7 @@ async function ownPeriod(req, value) {
 async function ownMeeting(req, value, t) {
   const meeting = await models.pertemuan.findByPk(id(value), t ? { transaction: t, lock: t.LOCK.UPDATE } : {});
   if (!meeting) throw missing();
-  if (!(await assignedPeriods(req.user.id)).includes(meeting.id_periode_ekstrakurikuler)) {
-    throw fail(403, 'FORBIDDEN', 'Anda bukan pembina kegiatan ini.');
-  }
+  await delegationAccess.teacher(req, meeting.id_periode_ekstrakurikuler, t, false);
   return meeting;
 }
 
@@ -191,7 +189,8 @@ exports.meetings = async (req, res) => {
   const rows = await select(`SELECT m.*, (SELECT COUNT(*) FROM presensi_ekstrakurikuler p WHERE p.id_pertemuan_ekstrakurikuler=m.id) AS tercatat
     FROM pertemuan_ekstrakurikuler m WHERE m.id_periode_ekstrakurikuler=:periodId ORDER BY m.tanggal DESC, m.jam_mulai DESC LIMIT 100`, { periodId });
   const people = await delegationAccess.meetingResponsibles(rows.map(r => r.id));
-  send(res, rows.map(r => ({ ...r, penanggung_jawab: people.get(r.id) || null })));
+  const context = await delegationAccess.periodContext(periodId);
+  send(res, rows.map(r => ({ ...r, konteks_aktif: context.active, penanggung_jawab: people.get(r.id) || null })));
 };
 exports.createMeeting = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);

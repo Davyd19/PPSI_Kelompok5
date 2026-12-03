@@ -235,6 +235,23 @@ DateTime? _date(Object? value) =>
 class SchoolAttendanceApi {
   const SchoolAttendanceApi(this._api);
   final AuthApi _api;
+  Future<Map<String, dynamic>> zuhurReadiness() async =>
+      Map<String, dynamic>.from(
+        await _api.send('/guru/presensi/zuhur/peserta') as Map,
+      );
+  Future<Map<String, dynamic>> refreshParticipants(int id) async =>
+      Map<String, dynamic>.from(
+        await _api.send('/guru/presensi/sesi/$id/peserta/perbarui', body: {})
+            as Map,
+      );
+  Future<Map<String, dynamic>> activity(
+    int id, {
+    int page = 1,
+    int? classroom,
+    String? status,
+  }) => _api.sendWithMeta(
+    '/guru/presensi/sesi/$id/aktivitas?page=$page${classroom == null ? '' : '&kelas=$classroom'}${status == null ? '' : '&status=$status'}',
+  );
 
   Future<SchoolDay> today() async => SchoolDay.fromJson(
     await _api.send('/guru/presensi/sesi') as Map<String, dynamic>,

@@ -1,3 +1,4 @@
+import '../../widgets/attendance_activity.dart';
 import 'dart:async';
 
 import '../../widgets/school_ui.dart';
@@ -205,6 +206,40 @@ class _SchoolAttendanceScreenState extends State<SchoolAttendanceScreen> {
   }
 
   Future<void> _open(String type) async {
+    if (type == 'ZUHUR') {
+      try {
+        final readiness = await widget.api.zuhurReadiness();
+        if (!mounted) return;
+        final eligible = (readiness['eligible'] as num?)?.toInt() ?? 0,
+            incomplete = (readiness['incomplete'] as num?)?.toInt() ?? 0;
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Peserta Salat Zuhur'),
+            content: Text(
+              '$eligible siswa Muslim dapat mengikuti. $incomplete siswa memiliki data agama/jenis kelamin yang belum lengkap. Lengkapi melalui Admin. Peserta non-Muslim tidak diwajibkan.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Batal'),
+              ),
+              if (eligible > 0)
+                FilledButton(
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('Lanjutkan'),
+                ),
+            ],
+          ),
+        );
+        if (yes != true) return;
+      } catch (e) {
+        if (mounted) _toast(context, e);
+        return;
+      }
+    }
+
+    if (!mounted) return;
     final window = await _pickSchedule(
       context,
       title: 'Jadwal QR ${type == 'PAGI' ? 'Pagi' : 'Zuhur'}',
@@ -750,6 +785,13 @@ class _QrPageState extends State<_QrPage> {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 16),
+                AttendanceActivity(
+                  api: widget.api,
+                  session: widget.session,
+                  onParticipantsChanged: _refresh,
+                  canRefresh: active,
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 10),

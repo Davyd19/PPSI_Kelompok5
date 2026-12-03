@@ -387,7 +387,8 @@ class _Meetings extends StatelessWidget {
                               },
                             ),
                             if (m['status_pertemuan'] == 'TERJADWAL' &&
-                                m['status_presensi'] == 'BELUM_DIBUKA') ...[
+                                m['status_presensi'] == 'BELUM_DIBUKA' &&
+                                m['konteks_aktif'] != false) ...[
                               FilledButton(
                                 onPressed: () => run(
                                   () => api.pembinaSend(

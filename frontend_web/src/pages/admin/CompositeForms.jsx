@@ -11,7 +11,7 @@ function Fields({
   values,
   setValues
 }) {
-  return <div className="admin-form-grid">{spec.fields.map(f => <label className="admin-field" key={f.name}>{f.label}{!f.nullable ? ' *' : ''}{f.options ? <select value={values[f.name] ?? ''} onChange={e => setValues(v => ({
+  return <div className="admin-form-grid">{spec.fields.map(f => <label className="admin-field" key={f.name}>{f.label}{!f.nullable || ['jenis_kelamin','agama'].includes(f.name) ? ' *' : ''}{f.options ? <select value={values[f.name] ?? ''} onChange={e => setValues(v => ({
         ...v,
         [f.name]: e.target.value
       }))}><option value="">Pilih</option>{f.options.map(o => <option key={o} value={o}>{o === 'L' ? 'Laki-laki' : o === 'P' ? 'Perempuan' : o}</option>)}</select> : <input type={f.name === 'email' ? 'email' : 'text'} value={values[f.name] ?? ''} onChange={e => setValues(v => ({
@@ -62,7 +62,7 @@ export function StudentForm({
     setError('');
     try {
       if (!studentId) {
-        const missing = metadata.siswa.fields.find(f => !f.nullable && !student[f.name] && student[f.name] !== false);
+        const missing = metadata.siswa.fields.find(f => (!f.nullable || ['jenis_kelamin','agama'].includes(f.name)) && !student[f.name] && student[f.name] !== false);
         if (missing || !student.kata_sandi) {
           setStep(0);
           throw Error('Lengkapi ' + (missing?.label || 'kata sandi awal siswa') + '.');

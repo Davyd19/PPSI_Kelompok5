@@ -152,7 +152,8 @@ void main() {
           if (request.url.path.endsWith('/me')) {
             return jsonResponse({'data': staff});
           }
-          if (request.url.path.endsWith('/guru/profil')) {
+          if ((request.url.path.endsWith('/guru/profil') ||
+              request.url.path.endsWith('/auth/profile'))) {
             return jsonResponse({
               'data': {
                 'nama': staff['name'],
@@ -193,6 +194,8 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(logout);
+      await tester.pumpAndSettle();
       await tester.tap(logout);
       await tester.pumpAndSettle();
       expect(find.text('Keluar dari akun?'), findsOneWidget);

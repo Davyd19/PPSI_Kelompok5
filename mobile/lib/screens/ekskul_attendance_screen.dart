@@ -91,6 +91,7 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
       builder: (context, raw, reload) {
         final data = raw as Map;
         final members = _list(data['anggota']);
+        final contextActive = data['konteks_aktif'] != false;
         final writable =
             !_denied &&
             (!widget.delegated ||
@@ -107,6 +108,13 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
               'Presensi dicatat manual oleh guru atau anggota yang ditugaskan. Menutup sesi tidak mengubah Belum Diisi menjadi Alfa. Koreksi setelah ditutup hanya oleh guru.',
               style: TextStyle(fontSize: 11, color: muted),
             ),
+            if (!contextActive)
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(
+                  'Ekskul/periode nonaktif. Hanya catatan yang sudah ada yang dapat dikoreksi, dengan alasan.',
+                ),
+              ),
             for (final m in members)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -144,7 +152,10 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
                                   (_changes[_s(m['id_keanggotaan'])] ??
                                       m['status_kehadiran']) ==
                                   s,
-                              onSelected: !writable
+                              onSelected:
+                                  !writable ||
+                                      (!contextActive &&
+                                          m['status_kehadiran'] == null)
                                   ? null
                                   : (_) => setState(
                                       () =>

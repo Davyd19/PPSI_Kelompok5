@@ -89,3 +89,14 @@ Tabel Admin memakai satu tombol bertuliskan Detail. Tombol membuka halaman penge
 Pemilih ikon badge hanya menampilkan gambar dan status terpilih, tanpa nama kode ikon yang terlihat. Label pembaca layar tetap tersedia. Ikon hanya tampilan dan tidak menentukan sumber atau aturan badge.
 
 Data Master siswa menampilkan jenis kelamin dan agama dari metadata bersama. Nilai lama yang belum lengkap diberi penanda; label L/P pada formulir ditampilkan Laki-laki/Perempuan. Status Tidak Salat tersedia pada rekap Kesiswaan dengan warna semantik bahaya, terpisah dari Alfa dan Berhalangan.
+
+## Profil dan impor siswa
+
+Profil Saya memakai dialog bersama dari menu akun untuk kontak, foto dan ganti sandi; identitas resmi hanya dibaca. Impor Siswa berada di Data Master tab Siswa: template, mode, konteks tahun ajaran, pratinjau per baris, konfirmasi, dan hasil. Simpan dinonaktifkan saat ada baris bermasalah. Gunakan dialog dan tombol yang sama dengan pengelolaan lain; kesalahan tidak membuang isian.
+
+Data Master memisahkan tab Admin, Kesiswaan dan Kepala Sekolah dari Guru/Orang Tua/Siswa. Pemisahan adalah konteks tampilan berdasarkan satu peran utama, dengan detail dan formulir akun bersama. Tabel pengelola tidak memuat kolom kelas/ekskul binaan; tombol tambah menyebut jenis akun sesuai tab. Tidak menambahkan halaman akun duplikat di luar Data Master.
+
+Pratinjau impor siswa memakai dialog lebar dengan gulir horizontal hanya di tabel. Tiap konflik menampilkan nilai sebelum/sesudah dan pilihan Lewati baris/Gunakan perubahan dari file. Pilihan tetap tersimpan saat berpindah halaman; ringkasan dan konfirmasi mencakup seluruh file. Simpan dinonaktifkan selama ada konflik belum dipilih atau baris tidak valid. Tidak ada tombol Hapus siswa pada alur impor.
+## Pengajuan prestasi individu
+
+Halaman Prestasi memakai dua tab: Prestasi Resmi dan Pengajuan Siswa, tanpa menu sidebar baru. Antrean pengajuan memiliki pencarian judul/nama/NISN, filter status, pagination, detail dan unduhan bukti privat. Gunakan komponen tabel/modal/konfirmasi bersama. Keputusan Terima menjelaskan pembentukan prestasi resmi; Tolak wajib catatan. Kesalahan mempertahankan catatan; setelah sukses tampilkan pesan tersimpan, termasuk pembaruan badge tertunda bila relevan. Kesiswaan tidak membaca draf siswa.

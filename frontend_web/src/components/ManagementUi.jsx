@@ -9,7 +9,7 @@ import '../styles/management.css';
 let openPanels = 0;
 let previousOverflow = '';
 
-export function Modal({ title, children, onClose, busy = false, drawer = false, description, confirm = false }) {
+export function Modal({ title, children, onClose, busy = false, drawer = false, description, confirm = false, wide = false }) {
   const ref = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -25,7 +25,7 @@ export function Modal({ title, children, onClose, busy = false, drawer = false, 
       if (previous?.isConnected) previous.focus();
     };
   }, []);
-  return createPortal(<dialog ref={ref} className={`mg-surface mg-dialog ${drawer ? 'mg-drawer' : ''} ${confirm ? 'mg-confirm' : ''}`} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} aria-busy={busy} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }} onClick={event => { if (!busy && event.target === event.currentTarget) { const box = ref.current.getBoundingClientRect(); if(event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose(); } }}>
+  return createPortal(<dialog ref={ref} className={`mg-surface mg-dialog ${drawer ? 'mg-drawer' : ''} ${confirm ? 'mg-confirm' : ''} ${wide ? 'mg-dialog-wide' : ''}`} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} aria-busy={busy} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }} onClick={event => { if (!busy && event.target === event.currentTarget) { const box = ref.current.getBoundingClientRect(); if(event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose(); } }}>
     <header className="mg-dialog-heading"><div><span className="mg-overline">SIM KESISWAAN</span><h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div><button type="button" className="mg-icon-button" aria-label="Tutup dialog" disabled={busy} onClick={onClose}><Icon name="close" size={18}/></button></header>
     <div className="mg-dialog-body">{children}</div>
   </dialog>, document.body);

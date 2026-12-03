@@ -44,6 +44,7 @@ class TeacherProfile {
 class TeacherProfileApi {
   const TeacherProfileApi(this._api);
   final AuthApi _api;
+  AuthApi get auth => _api;
 
   Future<TeacherProfile> load() async => TeacherProfile.fromJson(
     await _api.send('/guru/profil') as Map<String, dynamic>,

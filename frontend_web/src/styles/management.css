@@ -93,3 +93,7 @@
 .ks-layout.management-ui.portal .ks-search-control>svg{flex-shrink:0;color:#708395}
 .ks-layout.management-ui.portal .ks-search-control input{border:0!important;background:transparent!important;box-shadow:none!important;min-width:0;padding-left:0;padding-right:0}
 .ks-layout.management-ui.portal .ks-search-control:focus-within{border-color:#7fa5bf;outline:2px solid #dbe9f2}
+
+.mg-dialog.mg-dialog-wide {width: min(1040px, calc(100vw - 32px));}
+.mg-surface .student-import-preview table {min-width: 840px;}
+.mg-surface .student-import-preview select {min-width: 210px;max-width: 260px;}

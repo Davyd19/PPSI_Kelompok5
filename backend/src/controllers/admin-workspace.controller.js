@@ -52,7 +52,7 @@ const joins = key => schema[key].fields.filter(f => f.ref).map(f => ({
   } : {}),
   model: models[f.ref],
   as: f.name.slice(3),
-  attributes: ['id', ...schema[f.ref].fields.filter(x => ['nama', 'identitas_login', 'tanggal_mulai', 'tanggal_selesai', 'nomor_versi', 'id_tahun_ajaran', 'id_ekstrakurikuler'].includes(x.name)).map(x => x.name)]
+  attributes: ['id', ...schema[f.ref].fields.filter(x => ['nama', 'kode', 'identitas_login', 'tanggal_mulai', 'tanggal_selesai', 'nomor_versi', 'id_tahun_ajaran', 'id_ekstrakurikuler'].includes(x.name)).map(x => x.name)]
 }));
 const groups = {
   siswa: [['riwayat_kelas', 'Kelas & riwayat', 'id_siswa'], ['hubungan', 'Orang tua', 'id_siswa']],

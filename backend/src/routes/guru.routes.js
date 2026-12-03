@@ -17,6 +17,9 @@ router.use((req, res, next) => {
   }
   next();
 });
+router.get('/presensi/zuhur/peserta',presensi.zuhurReadiness);
+router.get('/presensi/sesi/:id/aktivitas',presensi.activity);
+router.post('/presensi/sesi/:id/peserta/perbarui',presensi.refreshParticipants);
 router.get('/presensi/sesi', presensi.todaySessions);
 router.post('/presensi/sesi', presensi.open);
 router.get('/presensi/sesi/:id/qr', presensi.qr);

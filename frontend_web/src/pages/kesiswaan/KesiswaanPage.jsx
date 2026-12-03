@@ -9,6 +9,7 @@ import KesiswaanOverview from './KesiswaanOverview';
 import { ManagementProvider, IconAction, Notice, StatusBadge, RowAction, RowActions, LoadingState } from '../../components/ManagementUi';
 import { Field, Area, Rows, Students, WorkForm, UploadField } from './KesiswaanForms';
 import KesiswaanDetail from './KesiswaanDetail';
+import AchievementSubmissions from './AchievementSubmissions';
 import './kesiswaan-integrated.css';
 const base = '/kesiswaan';
 const sections = {
@@ -118,7 +119,9 @@ function KesiswaanWorkspace({
     status: ['dashboard', 'students'].includes(section) ? '' : filter.status
   };
   const [reportTab, setReportTab] = useState(initialQuery.get('tab') === 'reports' ? 'reports' : 'attendance');
-  const endpoint = section === 'attendance' ? reportTab : section;
+  const [achievementTab, setAchievementTab] = useState(initialQuery.get('tab') === 'submissions' ? 'submissions' : 'official');
+  const submissionsView = section === 'achievements' && achievementTab === 'submissions';
+  const endpoint = section === 'attendance' ? reportTab : submissionsView ? 'achievement-submissions' : section;
   const qs = new URLSearchParams([...(filtered ? Object.entries(activeFilter).filter(([, v]) => v) : []), ...(searchable && q ? [['q', q]] : []), ...(section === 'proposals' && proposalStatus ? [['status', proposalStatus]] : []), ['page', String(page)]]).toString();
   const query = qs;
   const requestKey = `${endpoint}?${query}&revision=${retry}`;
@@ -126,6 +129,7 @@ function KesiswaanWorkspace({
     if (!detailId) {
       const params = new URLSearchParams(query);
       if (section === 'attendance') params.set('tab', reportTab);
+      if (section === 'achievements') params.set('tab', achievementTab);
       const next = params.toString();
       if (location.search.slice(1) !== next) navigate({
         pathname: location.pathname,
@@ -134,7 +138,7 @@ function KesiswaanWorkspace({
         replace: true
       });
     }
-  }, [detailId, query, reportTab, section, location.pathname, location.search, navigate]);
+  }, [detailId, query, reportTab, achievementTab, section, location.pathname, location.search, navigate]);
   function openDetail(kind, row) {
     const params = new URLSearchParams(query);
     params.set('back', location.pathname + location.search);
@@ -433,6 +437,7 @@ function KesiswaanWorkspace({
   }}>
       {(fullPage || Boolean(detailId)) && message && <div className="ks-content"><Notice message={message} error={messageError} onClose={closeNotice} /></div>}
       <div className="ks-content" hidden={fullPage || Boolean(detailId)}>
+        {section === 'achievements' && <StatusTabs label="Daftar prestasi" value={achievementTab} options={[["official", "Prestasi Resmi"], ["submissions", "Pengajuan Siswa"]]} onChange={value => { setAchievementTab(value); setPage(1); setFilter(f => ({ ...f, status: '' })); }}/>}
         {section === 'attendance' && <nav className="ksi-tabs" aria-label="Jenis laporan">{[['attendance', 'Kehadiran'], ['reports', 'Pelanggaran']].map(([value, title]) => <button key={value} aria-pressed={reportTab === value} onClick={() => {
           setReportTab(value);
           setPage(1);
@@ -451,7 +456,7 @@ function KesiswaanWorkspace({
             {section === 'categories' && <button className="ks-primary" onClick={() => setModal({
             kind: 'category'
           })}>＋ Tambah Kategori</button>}
-            {section === 'achievements' && <button className="ks-primary" onClick={() => setModal({
+            {section === 'achievements' && !submissionsView && <button className="ks-primary" onClick={() => setModal({
             kind: 'achievement'
           })}>＋ Catat Prestasi</button>}
           </div>
@@ -460,14 +465,14 @@ function KesiswaanWorkspace({
           <div className="ks-panel-heading"><h2>{section === 'dashboard' ? 'Periode dan Kelas' : 'Filter Data'}</h2><IconAction label="Reset filter" onClick={resetFilters}/><IconAction label="Muat ulang data" onClick={()=>setRetry(n=>n+1)}/></div>
           <div className="ks-filter-fields">
             {section !== 'dashboard' && <div className="ks-search-field">{searchBox}</div>}
-            {section !== 'students' && <Field title="Mulai" type="date" value={filter.mulai} onChange={e => changed('mulai', e.target.value)} />}
-            {section !== 'students' && <Field title="Sampai" type="date" value={filter.sampai} onChange={e => changed('sampai', e.target.value)} />}
-            <Field title="Kelas"><select value={filter.kelas} onChange={e => changed('kelas', e.target.value)}><option value="">Semua kelas</option>
-              {lookups.classes.map(c => <option key={c.id} value={c.id}>{c.nama}</option>)}</select></Field>
+            {section !== 'students' && !submissionsView && <Field title="Mulai" type="date" value={filter.mulai} onChange={e => changed('mulai', e.target.value)} />}
+            {section !== 'students' && !submissionsView && <Field title="Sampai" type="date" value={filter.sampai} onChange={e => changed('sampai', e.target.value)} />}
+            {!submissionsView && <Field title="Kelas"><select value={filter.kelas} onChange={e => changed('kelas', e.target.value)}><option value="">Semua kelas</option>
+              {lookups.classes.map(c => <option key={c.id} value={c.id}>{c.nama}</option>)}</select></Field>}
             {!['dashboard', 'students'].includes(section) && endpoint !== 'reports' && <Field title="Status"><select value={filter.status} onChange={e => changed('status', e.target.value)}><option value="">Semua status</option>
-              {(section === 'achievements' ? ['AKTIF', 'DIBATALKAN', 'SEMUA'] : endpoint === 'reports' ? ['MENUNGGU', 'TERVERIFIKASI', 'DITOLAK'] : ['HADIR', 'TERLAMBAT', 'IZIN', 'SAKIT', 'ALFA', 'TIDAK_SALAT', 'PENGECUALIAN_SAH', 'PENGECUALIAN_SAH_ZUHUR', 'BELUM_DIISI']).map(s => <option key={s} value={s}>{label(s)}</option>)}</select></Field>}
+              {(submissionsView ? ['MENUNGGU', 'DITERIMA', 'DITOLAK'] : section === 'achievements' ? ['AKTIF', 'DIBATALKAN', 'SEMUA'] : endpoint === 'reports' ? ['MENUNGGU', 'TERVERIFIKASI', 'DITOLAK'] : ['HADIR', 'TERLAMBAT', 'IZIN', 'SAKIT', 'ALFA', 'TIDAK_SALAT', 'PENGECUALIAN_SAH', 'PENGECUALIAN_SAH_ZUHUR', 'BELUM_DIISI']).map(s => <option key={s} value={s}>{label(s)}</option>)}</select></Field>}
           </div>
-          {section !== 'students' && !filter.mulai && !filter.sampai && <small>Periode awal 30 hari terakhir</small>}
+          {section !== 'students' && !submissionsView && !filter.mulai && !filter.sampai && <small>Periode awal 30 hari terakhir</small>}
         </section>}
         {section === 'proposals' && <section className="ks-filters ks-panel" aria-label="Cari data">
           <div className="ks-panel-heading"><h2>Cari Data</h2>{(search || proposalStatus) && <IconAction label="Reset pencarian" onClick={clearSearch}/>}</div>
@@ -510,7 +515,8 @@ function KesiswaanWorkspace({
         <td><RowAction action={r.status_usulan === 'MENUNGGU' ? 'decision' : 'detail'} label={r.status_usulan === 'MENUNGGU' ? 'Tinjau usulan' : 'Detail'} onClick={() => openDetail('proposals', r)}/></td></>} /></section>}
       {section === 'attendance' && reportTab === 'attendance' && <section className="ks-panel ks-table-panel"><div className="ks-panel-heading"><h2>Pratinjau Data Presensi</h2></div><Rows filtered={Boolean(q || proposalStatus || filter.status || filter.mulai || filter.sampai || filter.kelas)} onReset={() => { clearSearch(); resetFilters(); }} headers={['Tanggal', 'Sesi', 'Siswa', 'Kelas', 'Status']} items={rows} render={r => <>
         <td>{shortDate(r.tanggal)}</td><td>{label(r.jenis_sesi)}</td><td>{studentLink(r.id_siswa, r.siswa)}</td><td>{r.kelas}</td><td>{status(r.status_kehadiran)}</td></>} /></section>}
-      {section === 'achievements' && <section className="ks-panel ks-table-panel"><div className="ks-panel-heading"><h2>Daftar Prestasi Siswa</h2></div><Rows filtered={Boolean(q || proposalStatus || filter.status || filter.mulai || filter.sampai || filter.kelas)} onReset={() => { clearSearch(); resetFilters(); }} headers={['Prestasi', 'Peserta', 'Tanggal', 'Hasil', 'Bukti']} items={rows} onOpen={r => openDetail('achievements', r)} render={r => <>
+      {submissionsView && <AchievementSubmissions rows={rows} onChange={text => { setMessage(text); setMessageError(false); setRetry(n => n + 1); }} filtered={Boolean(q || filter.status)} onReset={() => { clearSearch(); resetFilters(); }}/>}
+      {section === 'achievements' && !submissionsView && <section className="ks-panel ks-table-panel"><div className="ks-panel-heading"><h2>Daftar Prestasi Siswa</h2></div><Rows filtered={Boolean(q || proposalStatus || filter.status || filter.mulai || filter.sampai || filter.kelas)} onReset={() => { clearSearch(); resetFilters(); }} headers={['Prestasi', 'Peserta', 'Tanggal', 'Hasil', 'Bukti']} items={rows} onOpen={r => openDetail('achievements', r)} render={r => <>
         <td><button className="ks-link" onClick={() => openDetail('achievements', r)}>{r.judul}</button><small>{r.nama_tim || r.tingkat_prestasi}</small></td><td>{r.peserta_id_portofolio.map(p => <span key={p.id_siswa}>{studentLink(p.id_siswa, p.siswa?.nama)} </span>)}</td>
         <td>{shortDate(r.tanggal)}</td><td>{r.hasil_prestasi}<small>{status(r.status_catatan)}</small></td><td>{r.lampiran_id_portofolio.map(f => <button key={f.id} onClick={() => download(`/attachments/${f.id}`, f.nama_berkas)}>{f.nama_berkas}</button>)}
         {r.id_periode_ekstrakurikuler == null && r.status_catatan === 'AKTIF' && <IconAction label="Unggah bukti prestasi" onClick={()=>setModal({kind:'attachment',row:r})}/>}</td></>} /></section>}

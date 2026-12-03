@@ -20,8 +20,8 @@ async function publicUser(kind, account, platform) {
   }
   const roles = primary ? [...new Set([primary, ...(teacher ? ['GURU'] : []), ...duties])] : [];
   return { id: account.id, kind, name: account.nama, identitas_login: account.identitas_login,
-    email: account.email ?? null, telepon: account.telepon ?? null,
-    ...(kind === 'siswa' ? { nisn: account.nisn, nis: account.nis ?? null } : {}),
+    email: account.email ?? null, telepon: account.telepon ?? null, avatar_version: account.foto_profil ?? null,
+    ...(kind === 'siswa' ? { nisn: account.nisn, nis: account.nis ?? null, jenis_kelamin: account.jenis_kelamin ?? null, agama: account.agama ?? null } : {}),
     primary_role: primary, duties, roles,
     available_roles: allowedPlatform(primary, platform) ? roles : [],
     role: primary?.toLowerCase() ?? kind, roleLabel: primary?.replaceAll('_',' ') ?? kind };

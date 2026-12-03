@@ -17,8 +17,8 @@ async function addRefreshToken(session, transaction) {
   return token;
 }
 
-async function createSession(kind, user, platform) {
-  return sequelize.transaction(async transaction => {
+async function createSession(kind, user, platform, outerTransaction) {
+  const issue=async transaction => {
     const current = await models[kind].unscoped().findByPk(user.id, { transaction, lock: transaction.LOCK.UPDATE });
     if (!current || current.status_akun !== 'AKTIF' || current.hash_kata_sandi !== user.hash_kata_sandi) throw unauthorized();
     const session = await Session.create({
@@ -30,7 +30,8 @@ async function createSession(kind, user, platform) {
       access_token: issueToken(kind, user, Date.now(), session.id, platform === 'web' ? WEB_IDLE_SECONDS : 900),
       ...(platform === 'mobile' ? { refresh_token: await addRefreshToken(session, transaction) } : {})
     };
-  });
+  };
+  return outerTransaction ? issue(outerTransaction) : sequelize.transaction(issue);
 }
 
 async function refresh(req, res) {

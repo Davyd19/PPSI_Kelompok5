@@ -80,7 +80,7 @@ export function Editor({
   registerGuard,
   onClose
 }) {
-  const fields = accountOnly ? spec.fields.filter(f => ['identitas_login', 'status_akun', 'id_peran_utama'].includes(f.name)) : spec.fields.filter(f => !(f.name in fixedValues));
+  const fields = accountOnly ? spec.fields.filter(f => ['identitas_login', 'status_akun', 'id_peran_utama'].includes(f.name)) : spec.fields.filter(f => !(f.name in fixedValues)).map(f => resource === 'siswa' && !row && ['jenis_kelamin', 'agama'].includes(f.name) ? {...f, nullable: false} : f);
   const [values, setValues] = useState(() => Object.fromEntries(fields.map(f => [f.name, f.type === 'datetime' ? dateInput(row?.[f.name]) : row?.[f.name] ?? preset[f.name] ?? (f.type === 'boolean' ? false : '')]))),
     [password, setPassword] = useState(''),
     [error, setError] = useState(''),

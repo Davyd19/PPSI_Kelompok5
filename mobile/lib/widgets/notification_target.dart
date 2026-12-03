@@ -6,6 +6,7 @@ import '../screens/student/extracurricular_detail_screen.dart';
 import '../screens/student/attendance_history_screen.dart';
 import '../screens/badge_collection.dart';
 import '../screens/ekskul_delegation_screen.dart';
+import '../screens/student/achievement_submissions_screen.dart';
 
 class NotificationTarget extends StatelessWidget {
   const NotificationTarget({
@@ -35,6 +36,8 @@ class NotificationTarget extends StatelessWidget {
             _ => null,
           }
         : switch (kind) {
+            'PENGAJUAN_PRESTASI' when id != null =>
+              AchievementSubmissionsScreen(api: api, initialId: id),
             'BADGE' => Scaffold(
               appBar: AppBar(title: const Text('Koleksi Badge')),
               body: BadgeCollection(load: api!.badges),

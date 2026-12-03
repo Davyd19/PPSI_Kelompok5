@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
@@ -22,9 +23,11 @@ class ProfileData {
     this.tasks = const [],
     this.headerNote,
     this.guide,
+    this.avatar,
   });
 
   final String name, login, roleLabel;
+  final Uint8List? avatar;
 
   /// Status akun ('AKTIF' / lainnya); null bila tidak diketahui.
   final String? status;
@@ -145,7 +148,7 @@ class ProfileBody extends StatelessWidget {
             : TextButton.icon(
                 onPressed: onEditContact,
                 icon: const Icon(Icons.edit_outlined, size: 16),
-                label: const Text('Ubah'),
+                label: const Text('Ubah kontak'),
               ),
         child: Column(
           children: [
@@ -277,14 +280,19 @@ class ProfileHeader extends StatelessWidget {
         CircleAvatar(
           radius: 34,
           backgroundColor: Colors.white,
-          child: Text(
-            data.initials,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: navy,
-            ),
-          ),
+          backgroundImage: data.avatar == null
+              ? null
+              : MemoryImage(data.avatar!),
+          child: data.avatar != null
+              ? null
+              : Text(
+                  data.initials,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: navy,
+                  ),
+                ),
         ),
         const SizedBox(width: 14),
         Expanded(

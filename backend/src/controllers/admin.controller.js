@@ -53,6 +53,15 @@ function whereFor(key, req) {
     if (f.ref && !/^\d+$/.test(v)) throw invalid('Filter tidak sah.');
     where[f.name] = v;
   }
+  if (key === 'guru' && req.query.primary_role) {
+    const code=req.query.primary_role;
+    if (!require('../utils/account-access').PRIMARY_ROLES.includes(code)) throw invalid('Peran utama tidak sah.');
+    where.id_peran_utama={[Op.in]:sequelize.literal("(SELECT id FROM peran WHERE kode='"+code+"')")};
+  }
+  if (key === 'guru' && ['teaching','teachers'].includes(req.query.group) && req.query.primary_role && !['GURU','GURU_BK'].includes(req.query.primary_role)) throw invalid('Kelompok guru tidak sesuai peran utama.');
+  if (key === 'guru' && req.query.group === 'teaching') {
+    where.id_peran_utama={[Op.in]:sequelize.literal("(SELECT id FROM peran WHERE kode IN ('GURU','GURU_BK'))")};
+  }
   if(key==='guru' && req.query.group==='teachers'){where.id_peran_utama={[Op.in]:sequelize.literal("(SELECT id FROM peran WHERE kode IN ('GURU','GURU_BK'))")};where.status_akun='AKTIF';}
   return where;
 }

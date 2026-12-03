@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -83,12 +84,25 @@ class AuthApi {
   final http.Client _client;
   final SessionStorage _storage;
   final String baseUrl;
+  final profileChanges = ValueNotifier<int>(0);
   String? _access, _refresh;
   final _pendingLogout = <String>[];
   Future<void>? _initial, _refreshing, _flushing;
   Future<void> _diskWrites = Future.value();
   bool _loggingOut = false;
+  int _generation = 0;
+  int? _refreshGeneration;
+  int get sessionGeneration => _generation;
   void Function()? onExpired;
+
+  void _checkGeneration(int generation) {
+    if (generation != _generation || _loggingOut) {
+      throw const AuthError(
+        'Akun telah berganti. Ulangi dari sesi saat ini.',
+        409,
+      );
+    }
+  }
 
   Future<void> _load() => _initial ??= _read();
   Future<void> _read() async {
@@ -121,7 +135,10 @@ class AuthApi {
     bool envelope = false,
     _Upload? upload,
     int attempt = 0,
+    bool binary = false,
+    int? generation,
   }) async {
+    if (generation != null) _checkGeneration(generation);
     Future<dynamic> retryRead() async {
       await Future<void>.delayed(Duration(seconds: attempt + 1));
       return _request(
@@ -132,6 +149,8 @@ class AuthApi {
         envelope: envelope,
         upload: upload,
         attempt: attempt + 1,
+        binary: binary,
+        generation: generation,
       );
     }
 
@@ -169,6 +188,9 @@ class AuthApi {
     if (canRetry && [500, 502, 503, 504].contains(response.statusCode)) {
       return retryRead();
     }
+    if (binary && response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
     if (response.statusCode == 204) return null;
     Map<String, dynamic>? payload;
     try {
@@ -196,7 +218,11 @@ class AuthApi {
   }
 
   Future<AccountProfile> login(String identity, String password) async {
+    if (_loggingOut) throw const AuthError('Sesi sedang ditutup.', 409);
+    final generation = ++_generation;
     await _load();
+    _checkGeneration(generation);
+    _access = _refresh = null;
     final data =
         await _request(
               '/auth/login',
@@ -207,37 +233,57 @@ class AuthApi {
               },
             )
             as Map<String, dynamic>;
+    _checkGeneration(generation);
     _access = data['access_token'] as String;
     _refresh = data['refresh_token'] as String;
     await _persist();
+    _checkGeneration(generation);
     unawaited(retryPendingLogout());
     return AccountProfile.fromJson(data['user'] as Map<String, dynamic>);
   }
 
   Future<void> _rotate() {
+    final generation = _generation;
     final inFlight = _refreshing;
-    if (inFlight != null) return inFlight;
-    final refresh = _performRefresh();
+    if (inFlight != null && _refreshGeneration == generation) return inFlight;
+    late final Future<void> refresh;
+    refresh = _performRefresh(generation).whenComplete(() {
+      if (identical(_refreshing, refresh)) {
+        _refreshing = null;
+        _refreshGeneration = null;
+      }
+    });
     _refreshing = refresh;
-    return refresh.whenComplete(() => _refreshing = null);
+    _refreshGeneration = generation;
+    return refresh;
   }
 
-  Future<void> _performRefresh() async {
+  Future<void> _performRefresh(int generation) async {
+    _checkGeneration(generation);
     if (_refresh == null || _loggingOut) {
       throw const AuthError('Sesi berakhir.', 401);
     }
+    final sentRefresh = _refresh;
     try {
       final data =
-          await _request('/auth/refresh', body: {'refresh_token': _refresh})
+          await _request('/auth/refresh', body: {'refresh_token': sentRefresh})
               as Map<String, dynamic>;
+      _checkGeneration(generation);
+      if (_refresh != sentRefresh) return;
       _access = data['access_token'] as String;
       _refresh = data['refresh_token'] as String;
       await _persist();
+      _checkGeneration(generation);
     } on AuthError catch (error) {
+      _checkGeneration(generation);
+      if (_refresh != sentRefresh) return;
       if (error.status == 401 || error.status == 403) {
+        final expiredGeneration = ++_generation;
         _access = _refresh = null;
         await _persist();
-        onExpired?.call();
+        if (_generation == expiredGeneration && _access == null) {
+          onExpired?.call();
+        }
       }
       rethrow;
     }
@@ -249,45 +295,108 @@ class AuthApi {
     String method = 'POST',
     bool envelope = false,
     _Upload? upload,
+    bool binary = false,
+    int? expectedGeneration,
   }) async {
     if (_loggingOut) throw const AuthError('Sesi sedang ditutup.', 401);
+    final generation = expectedGeneration ?? _generation;
+    _checkGeneration(generation);
     if (_access == null) await _rotate();
+    _checkGeneration(generation);
     final sent = _access;
     try {
-      return await _request(
+      final result = await _request(
         path,
         body: body,
         access: sent,
         envelope: envelope,
         method: method,
         upload: upload,
+        binary: binary,
+        generation: generation,
       );
+      _checkGeneration(generation);
+      return result;
     } on AuthError catch (error) {
+      _checkGeneration(generation);
       if (error.status != 401 || _loggingOut) rethrow;
       if (_access == sent) await _rotate();
-      return _request(
+      _checkGeneration(generation);
+      final result = await _request(
         path,
         body: body,
         access: _access,
         envelope: envelope,
         method: method,
         upload: upload,
+        binary: binary,
+        generation: generation,
       );
+      _checkGeneration(generation);
+      return result;
     }
   }
 
   /// Ganti kata sandi. Server mencabut semua sesi lain dan mengirim token
   /// baru untuk perangkat ini sehingga pengguna tetap masuk.
-  Future<void> changePassword(String current, String next) async {
+  Future<void> changePassword(
+    String current,
+    String next, {
+    String? confirmation,
+  }) async {
+    final generation = _generation;
     final data =
         await _authenticated(
-              '/guru/profil/kata-sandi',
-              body: {'kata_sandi_lama': current, 'kata_sandi_baru': next},
+              '/auth/password',
+              body: {
+                'kata_sandi_lama': current,
+                'kata_sandi_baru': next,
+                'konfirmasi_kata_sandi': confirmation ?? next,
+              },
             )
-            as Map<String, dynamic>;
+            as Map;
+    _checkGeneration(generation);
     _access = data['access_token'] as String;
-    _refresh = data['refresh_token'] as String;
+    _refresh = data['refresh_token'] as String?;
     await _persist();
+    _checkGeneration(generation);
+    profileChanges.value++;
+  }
+
+  Future<Map<String, dynamic>> ownProfile() async =>
+      Map<String, dynamic>.from(await _authenticated('/auth/profile') as Map);
+  Future<Map<String, dynamic>> updateOwnProfile(
+    String email,
+    String phone,
+  ) async {
+    final data = Map<String, dynamic>.from(
+      await _authenticated(
+            '/auth/profile',
+            method: 'PATCH',
+            body: {'email': email, 'telepon': phone},
+          )
+          as Map,
+    );
+    profileChanges.value++;
+    return data;
+  }
+
+  Future<Uint8List> avatarBytes() async => Uint8List.fromList(
+    List<int>.from(await _authenticated('/auth/avatar', binary: true) as List),
+  );
+  Future<void> updateAvatar(List<int> bytes, String name) async {
+    await upload(
+      '/auth/avatar',
+      bytes: bytes,
+      contentType: 'application/octet-stream',
+      filename: name,
+    );
+    profileChanges.value++;
+  }
+
+  Future<void> removeAvatar() async {
+    await _authenticated('/auth/avatar/remove', body: {});
+    profileChanges.value++;
   }
 
   /// Unggah berkas biner (mis. foto bukti) secara terautentikasi.
@@ -417,15 +526,71 @@ class AuthApi {
     return Map<String, dynamic>.from(res as Map);
   }
 
-  Future<Map<String, dynamic>> studentSubmitAchievement(
-    Map<String, dynamic> data,
+  Future<Map<String, dynamic>> achievementSubmissions({
+    int page = 1,
+    String status = '',
+  }) => sendWithMeta(
+    '/student/achievement-submissions?page=$page${status.isEmpty ? '' : '&status=${Uri.encodeQueryComponent(status)}'}',
+  );
+  Future<Map<String, dynamic>> achievementSubmission(
+    int id, {
+    int? generation,
+  }) async => Map<String, dynamic>.from(
+    await _authenticated(
+          '/student/achievement-submissions/$id',
+          expectedGeneration: generation,
+        )
+        as Map,
+  );
+  Future<Map<String, dynamic>> saveAchievementSubmission(
+    Map<String, dynamic> body, {
+    int? id,
+    required int generation,
+  }) async => Map<String, dynamic>.from(
+    await _authenticated(
+          '/student/achievement-submissions${id == null ? '' : '/$id'}',
+          body: body,
+          method: id == null ? 'POST' : 'PATCH',
+          expectedGeneration: generation,
+        )
+        as Map,
+  );
+  Future<void> uploadAchievementEvidence(
+    int id,
+    List<int> bytes,
+    int generation,
   ) async {
-    final res = await _authenticated(
-      '/student/achievements/submit',
-      body: data,
+    await _authenticated(
+      '/student/achievement-submissions/$id/attachment',
+      upload: (
+        bytes: bytes,
+        contentType: 'application/octet-stream',
+        filename: 'Bukti_Prestasi.jpg',
+      ),
+      expectedGeneration: generation,
     );
-    return Map<String, dynamic>.from(res as Map);
   }
+
+  Future<Map<String, dynamic>> submitAchievementDraft(
+    int id,
+    int generation,
+  ) async => Map<String, dynamic>.from(
+    await _authenticated(
+          '/student/achievement-submissions/$id/submit',
+          body: {},
+          expectedGeneration: generation,
+        )
+        as Map,
+  );
+  Future<Uint8List> achievementEvidence(int id) async => Uint8List.fromList(
+    List<int>.from(
+      await _authenticated(
+            '/student/achievement-submissions/$id/attachment',
+            binary: true,
+          )
+          as List,
+    ),
+  );
 
   Future<Map<String, dynamic>> studentNotifications() async {
     final res = await _authenticated('/student/notifications');
@@ -538,6 +703,7 @@ class AuthApi {
 
   Future<void> logout() async {
     _loggingOut = true;
+    _generation++;
     try {
       await _load();
       try {

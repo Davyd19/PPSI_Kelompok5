@@ -6,19 +6,27 @@ const { id, missing } = require('../controllers/kesiswaan.controller').validatio
 const denied = () => fail(403, 'DELEGATION_REQUIRED', 'Tugas tidak tersedia atau kewenangan pengelolaan sudah berakhir.');
 const options = t => ({ transaction: t, ...(t ? { lock: t.LOCK.UPDATE } : {}) });
 const activeTask = () => ({ waktu_berakhir: null, waktu_mulai: { [Op.lte]: new Date() } });
-async function period(periodId, t, active = true) {
+async function periodContext(periodId, t) {
   const row = await models.periode_ekskul.findByPk(id(periodId), options(t));
   if (!row) throw missing();
-  const club = await models.ekskul.findByPk(row.id_ekstrakurikuler, { transaction: t });
-  if (active && (row.status_kegiatan !== 'AKTIF' || club.status !== 'AKTIF')) throw denied();
+  const club = await models.ekskul.findByPk(row.id_ekstrakurikuler, options(t));
+  return { row, active: row.status_kegiatan === 'AKTIF' && club?.status === 'AKTIF' };
+}
+async function period(periodId, t, active = true) {
+  const context = await periodContext(periodId, t);
+  if (active && !context.active) throw denied();
+  const { row } = context;
   return row;
 }
 async function teacher(req, periodId, t, active = true) {
   if (req.authPlatform !== 'mobile' || req.user.kind !== 'guru' || !['GURU', 'GURU_BK'].includes(req.user.primary_role)) throw denied();
   const row = await period(periodId, t, active);
+  const account = await models.guru.findByPk(req.user.id, options(t));
+  const role = account && await models.peran.findByPk(account.id_peran_utama, { transaction: t });
+  if (!account || account.status_akun !== 'AKTIF' || !['GURU', 'GURU_BK'].includes(role?.kode)) throw denied();
   const day = today();
   if (!await models.pembina.findOne({ where: { id_guru: req.user.id, id_periode_ekstrakurikuler: row.id,
-    tanggal_mulai: { [Op.lte]: day }, [Op.or]: [{ tanggal_selesai: null }, { tanggal_selesai: { [Op.gte]: day } }] }, transaction: t })) throw denied();
+    tanggal_mulai: { [Op.lte]: day }, [Op.or]: [{ tanggal_selesai: null }, { tanggal_selesai: { [Op.gte]: day } }] }, ...options(t) })) throw denied();
   return row;
 }
 async function membership(memberId, periodId, t, meetingDate = today()) {
@@ -97,4 +105,4 @@ async function endMemberTasks(req, memberId, t) {
     }
   }
 }
-module.exports = { endMemberTasks, meetingResponsibles, activeTask, options, period, teacher, membership, studentMeeting, studentRegistration, taskRows, reviews, denied };
+module.exports = { endMemberTasks, meetingResponsibles, activeTask, options, periodContext, period, teacher, membership, studentMeeting, studentRegistration, taskRows, reviews, denied };

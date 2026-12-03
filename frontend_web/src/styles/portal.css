@@ -135,3 +135,51 @@
 
 /* Keep the shared sidebar hidden below the drawer breakpoint, regardless of CSS import order. */
 @media (max-width: 860px) { .ks-layout .ks-sidebar { display: none; } }
+
+.self-profile-head{display:flex;align-items:center;gap:16px;margin-bottom:16px}.self-profile-head h3{margin:0}.self-photo-picker{display:grid;gap:8px;font-weight:600}.self-photo-picker input{max-width:100%}
+
+/* Menu akun: tombol satu baris penuh agar label tidak terjepit. */
+.ks-layout .ks-top .ks-profile-card {
+  box-sizing: border-box;
+  width: 256px;
+  max-width: calc(100vw - 32px);
+  min-width: 0;
+  padding: 8px;
+  border-radius: 16px;
+  text-align: left;
+}
+.ks-layout .ks-profile-card-heading {
+  padding: 10px 12px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--ks-border);
+}
+.ks-layout .ks-profile-card-heading strong {font-size: 14px;}
+.ks-layout .ks-profile-card-heading p {margin: 4px 0 0;color: var(--ks-muted);font-size: 13px;}
+.ks-layout .ks-profile-card .ks-profile-actions {display: grid;gap: 4px;}
+.ks-layout .ks-top .ks-profile-card .ks-profile-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ks-navy);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  box-shadow: none;
+}
+.ks-layout .ks-profile-actions button span {flex: 1;}
+.ks-layout .ks-profile-actions button svg {flex-shrink: 0;}
+.ks-layout .ks-top .ks-profile-card .ks-profile-actions button:hover {background: var(--ks-soft);}
+.ks-layout .ks-top .ks-profile-card .ks-profile-actions .ks-profile-logout {color: #b73442;}
+.ks-layout .ks-top .ks-profile-card .ks-profile-actions .ks-profile-logout:hover {background: #fff1f3;}
+.ks-layout .ks-profile-actions button:focus-visible {outline: 2px solid #90b7db;outline-offset: -2px;}

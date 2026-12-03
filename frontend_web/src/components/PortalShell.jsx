@@ -1,3 +1,4 @@
+import SelfProfile, { AccountAvatar } from './SelfProfile';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import Icon from './Icon';
@@ -23,6 +24,7 @@ function Nav({ base, label, sections, onNavigate, onBeforeNavigate, footer }) {
 export default function PortalShell({ tone, className = '', sideFooter, base, label, sections, profile, roleLabel, onLogout, onNavigate, onBeforeNavigate, children }) {
   const drawer = useRef(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [editingProfile,setEditingProfile]=useState(false);
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 861px)');
     const closeDrawer = event => { if (event.matches) drawer.current?.close(); };
@@ -49,10 +51,17 @@ export default function PortalShell({ tone, className = '', sideFooter, base, la
           <span className="ks-role-tag">{roleLabel}</span>
         </div>
         <details className="ks-profile" open={profileOpen} onToggle={event => setProfileOpen(event.currentTarget.open)}>
-          <summary><span><strong>{profile.name}</strong><small>{roleLabel}</small></span><i>{initials}</i></summary>
-          <div className="ks-profile-card"><strong>Profil akun</strong><p>{profile.identitas_login}</p><div className="ks-actions"><button onClick={onLogout}><Icon name="logout" size={16}/> Keluar</button></div></div>
+          <summary><span><strong>{profile.name}</strong><small>{roleLabel}</small></span><i><AccountAvatar version={profile.avatar_version} initials={initials}/></i></summary>
+          <div className="ks-profile-card">
+            <div className="ks-profile-card-heading"><strong>Profil akun</strong><p>{profile.identitas_login}</p></div>
+            <div className="ks-profile-actions">
+              <button type="button" onClick={()=>{setProfileOpen(false);setEditingProfile(true);}}><Icon name="user" size={18}/><span>Kelola profil</span><Icon name="arrow" size={16}/></button>
+              <button type="button" className="ks-profile-logout" onClick={onLogout}><Icon name="logout" size={18}/><span>Keluar</span></button>
+            </div>
+          </div>
         </details>
       </header>
+      {editingProfile && <SelfProfile onClose={()=>setEditingProfile(false)}/>}
       {children}
     </main>
   </div>;

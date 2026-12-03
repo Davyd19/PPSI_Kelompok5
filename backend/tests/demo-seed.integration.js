@@ -16,7 +16,7 @@ test('dataset has exact identities, classes, family links and no example identit
  const [rows]=await sequelize.query('SELECT c.id,COUNT(h.id) n FROM kelas c LEFT JOIN riwayat_kelas_siswa h ON h.id_kelas=c.id AND h.tanggal_mulai<=CURRENT_DATE AND (h.tanggal_selesai IS NULL OR h.tanggal_selesai>=CURRENT_DATE) GROUP BY c.id');assert.ok(rows.every(r=>Number(r.n)===30));
 });
 test('all nine actor workspaces login with one main role and live duties',async()=>{
- const actors=[['admin','rina.maharani','web','/admin/overview'],['ks','ratna.puspita','web','/kesiswaan/dashboard'],['head','arif.rahman','web','/kepala-sekolah/laporan?bagian=ringkasan'],['guru','andi.prasetyo','mobile','/guru/profil'],['bk','siti.rahmawati','mobile','/guru-bk/kasus'],['wali','hendra.saputra','mobile','/wali-kelas/kasus'],['pembina','yusuf.hidayat','mobile','/pembina/kegiatan'],['student','naufal.pratama','mobile','/student/dashboard'],['parent','rizal.pratama','mobile','/parent/dashboard']];
+ const actors=[['admin','admin','web','/admin/overview'],['ks','ratna.puspita','web','/kesiswaan/dashboard'],['head','arif.rahman','web','/kepala-sekolah/laporan?bagian=ringkasan'],['guru','andi.prasetyo','mobile','/guru/profil'],['bk','siti.rahmawati','mobile','/guru-bk/kasus'],['wali','hendra.saputra','mobile','/wali-kelas/kasus'],['pembina','yusuf.hidayat','mobile','/pembina/kegiatan'],['student','naufal.pratama','mobile','/student/dashboard'],['parent','rizal.pratama','mobile','/parent/dashboard']];
  for(const [key,identity,platform,route]of actors){tokens[key]=await login(identity,platform);const r=await api(route,tokens[key]);assert.equal(r.status,200,identity+': '+r.error?.message);}
  const multi=await api('/auth/me',await login('budi.santoso','mobile'));assert.equal(multi.status,200);assert.ok(JSON.stringify(multi.data).includes('WALI_KELAS'));assert.ok(JSON.stringify(multi.data).includes('PEMBINA_EKSTRAKURIKULER'));
 });
@@ -34,4 +34,12 @@ test('rerunning seed and reset without matching target cannot change a populated
  let r=spawnSync(process.execPath,['database/seed-demo.js'],{cwd:path.resolve(__dirname,'..'),env,encoding:'utf8'});assert.notEqual(r.status,0);assert.match(r.stderr,/Database berisi data/);
  r=spawnSync(process.execPath,['database/reset-demo.js','--database=wrong_target'],{cwd:path.resolve(__dirname,'..'),env,encoding:'utf8'});assert.notEqual(r.status,0);assert.equal(await models.siswa.count(),before);
  r=spawnSync(process.execPath,['database/seed-demo.js'],{cwd:path.resolve(__dirname,'..'),env:{...env,NODE_ENV:'production'},encoding:'utf8'});assert.notEqual(r.status,0);assert.match(r.stderr,/development/);
+});
+
+test('demo identities and Zuhur snapshots match current official attributes',async()=>{
+ const [incomplete]=await sequelize.query("SELECT id FROM siswa WHERE agama IS NULL OR jenis_kelamin IS NULL");assert.equal(incomplete.length,0);
+ assert.equal(await models.guru.count({where:{identitas_login:'admin'}}),1);assert.equal(await models.guru.count({where:{identitas_login:'rina.maharani'}}),0);
+ const [foreign]=await sequelize.query("SELECT p.id FROM presensi_sekolah p JOIN sesi_presensi_sekolah ss ON ss.id=p.id_sesi_presensi_sekolah JOIN siswa s ON s.id=p.id_siswa WHERE ss.jenis_sesi='ZUHUR' AND ss.aturan_zuhur_baru=1 AND s.agama<>'ISLAM'");assert.equal(foreign.length,0);
+ const [missing]=await sequelize.query("SELECT zp.id FROM peserta_sesi_zuhur zp JOIN sesi_presensi_sekolah ss ON ss.id=zp.id_sesi_presensi_sekolah LEFT JOIN presensi_sekolah p ON p.id_sesi_presensi_sekolah=ss.id AND p.id_siswa=zp.id_siswa WHERE ss.zuhur_finalisasi_pada IS NOT NULL AND p.id IS NULL");assert.equal(missing.length,0);
+ const [excused]=await sequelize.query("SELECT p.id FROM presensi_sekolah p JOIN sesi_presensi_sekolah ss ON ss.id=p.id_sesi_presensi_sekolah JOIN siswa s ON s.id=p.id_siswa WHERE ss.jenis_sesi='ZUHUR' AND p.status_kehadiran='PENGECUALIAN_SAH' AND (s.jenis_kelamin<>'P' OR s.agama<>'ISLAM')");assert.equal(excused.length,0);
 });

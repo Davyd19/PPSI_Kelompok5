@@ -1,3 +1,4 @@
+import '../widgets/account_avatar.dart';
 import '../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 
@@ -203,23 +204,9 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: line, width: 1.5),
                         ),
-                        child: const CircleAvatar(
-                          radius: 14,
-                          backgroundColor: Color(0xFFE0EAF8),
-                          child: Icon(Icons.person, size: 18, color: navy),
-                        ),
+                        child: AccountAvatar(api: widget.api, radius: 14),
                       )
-                    : CircleAvatar(
-                        backgroundColor: tone.color,
-                        foregroundColor: Colors.white,
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
+                    : AccountAvatar(api: widget.api, initials: initials),
               ),
           ],
         ),
@@ -301,6 +288,7 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
       onBack: () => _navigate(_Tab.home),
     ),
     _Tab.profile => ProfileView(
+      api: widget.api,
       profile: widget.profile,
       busy: _busy,
       onLogout: () => _run(widget.onLogout),

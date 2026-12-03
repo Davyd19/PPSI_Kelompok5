@@ -167,6 +167,7 @@ exports.open = async (req, res) => {
     }, { transaction: t });
     await row.update({ ...window, hash_token_qr: digest(qrToken(row)) }, { transaction: t });
     await zuhur.snapshot(row,t);
+    if(type==='ZUHUR'&&!await models.peserta_zuhur.count({where:{id_sesi_presensi_sekolah:row.id},transaction:t}))throw conflict('Tidak ada peserta Muslim. Lengkapi agama dan kelas siswa melalui Admin sebelum membuka Zuhur.');
     await audit(req, 'sesi', row.id, null, plain(row), 'BUKA_SESI_PRESENSI', t);
     return { sesi: await sessionView(row, req.user, t), qr: qrView(row) };
   });
@@ -395,7 +396,11 @@ exports.scan = async (req, res) => {
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) throw rejected();
     const [enrolled] = await select(rosterSql("AND s.id=:student AND s.status_siswa='AKTIF'"),
       { sessions: [session.id], student: req.user.id }, t);
-    if (!enrolled) throw fail(403, 'FORBIDDEN', 'Anda tidak terdaftar pada sesi presensi ini.');
+    if (!enrolled) {
+      const student=await models.siswa.findByPk(req.user.id,{transaction:t});
+      const message=session.jenis_sesi==='ZUHUR'?!student.agama?'Data agama belum lengkap. Hubungi Admin.':student.agama!=='ISLAM'?'Anda tidak wajib mengikuti presensi Salat Zuhur.':'Anda belum masuk peserta sesi. Minta guru memperbarui peserta selama QR masih dibuka.':'Anda belum terdaftar dalam kelas peserta sesi ini.';
+      throw fail(403,'NOT_ENROLLED',message);
+    }
     if (enrolled.status_kehadiran !== 'BELUM_DIISI' && !(enrolled.status_kehadiran==='TIDAK_SALAT' && enrolled.metode==='OTOMATIS_ZUHUR' && !enrolled.pencatat)) throw conflict('Presensi Anda untuk sesi ini sudah tercatat.');
     const status = 'HADIR';
     const old=await models.presensi.findOne({where:{id_sesi_presensi_sekolah:session.id,id_siswa:req.user.id},transaction:t});
@@ -406,4 +411,17 @@ exports.scan = async (req, res) => {
     return { id: row.id, jenis_sesi: session.jenis_sesi, status_kehadiran: status, waktu_presensi: now };
   });
   res.status(201).json({ data: saved });
+};
+
+exports.zuhurReadiness=async(req,res)=>{const day=today();const semester=await models.semester.findOne({where:{tanggal_mulai:{[Op.lte]:day},tanggal_selesai:{[Op.gte]:day}}});res.json({data:semester?await zuhur.readiness(day,semester.id):{eligible:0,incomplete:0,total:0}});};
+exports.refreshParticipants=async(req,res)=>{
+ const result=await sequelize.transaction(async t=>{const session=await lockedQrSession(req,t);if(session.jenis_sesi!=='ZUHUR'||!session.aturan_zuhur_baru||qrState(session)==='BERAKHIR')throw conflict('Peserta hanya dapat diperbarui pada sesi Zuhur baru yang jendela QR-nya belum berakhir.');
+ const before=await models.peserta_zuhur.count({where:{id_sesi_presensi_sekolah:session.id},transaction:t});await zuhur.snapshot(session,t);const after=await models.peserta_zuhur.count({where:{id_sesi_presensi_sekolah:session.id},transaction:t});await audit(req,'sesi',session.id,{jumlah_peserta:before},{jumlah_peserta:after},'PERBARUI_PESERTA_ZUHUR',t);return{added:after-before,total:after};});res.json({data:result});
+};
+exports.activity=async(req,res)=>{
+ const sessionId=id(req.params.id),page=req.query.page?id(req.query.page):1;if(page>100000)throw invalid('Halaman tidak sah.');if(!await models.sesi.findByPk(sessionId))throw missing();
+ const filters={session:sessionId,kelas:req.query.kelas?id(req.query.kelas):null,status:req.query.status||null,offset:(page-1)*20};if(filters.status&&!FILTER_STATUS.includes(filters.status))throw invalid('Status tidak sah.');
+ const sql="FROM audit_perubahan a JOIN presensi_sekolah p ON a.identitas_data=CAST(p.id AS CHAR) JOIN siswa s ON s.id=p.id_siswa JOIN sesi_presensi_sekolah ss ON ss.id=p.id_sesi_presensi_sekolah LEFT JOIN riwayat_kelas_siswa r ON r.id_siswa=s.id AND r.tanggal_mulai<=ss.tanggal AND (r.tanggal_selesai IS NULL OR r.tanggal_selesai>=ss.tanggal) LEFT JOIN kelas c ON c.id=r.id_kelas WHERE a.nama_tabel='presensi_sekolah' AND ss.id=:session AND (:kelas IS NULL OR c.id=:kelas)";
+ const projection="SELECT a.id,s.nama,c.nama AS kelas,a.waktu,a.jenis_tindakan AS sumber,COALESCE((SELECT d.nilai_sesudah FROM detail_audit_perubahan d WHERE d.id_audit_perubahan=a.id AND d.nama_atribut='status_kehadiran' LIMIT 1),p.status_kehadiran) AS status "+sql;
+ const base=' FROM ('+projection+') activity WHERE (:status IS NULL OR status=:status)';const items=await select('SELECT *'+base+' ORDER BY waktu DESC,id DESC LIMIT 20 OFFSET :offset',filters);const [total]=await select('SELECT COUNT(*) total'+base,filters);res.json({data:items,meta:{page,total:Number(total.total),limit:20}});
 };

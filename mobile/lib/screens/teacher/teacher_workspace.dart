@@ -1,3 +1,4 @@
+import '../../widgets/account_avatar.dart';
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -74,6 +75,7 @@ class TeacherWorkspaceState extends State<TeacherWorkspace> {
     if (feature == TeacherFeature.extracurricular) {
       await _push(
         TeacherPageLayout(
+          api: widget.api,
           title: 'Ekskul Binaan',
           name: widget.profile.name,
           onProfile: () => _select(_Tab.profile),
@@ -150,6 +152,7 @@ class TeacherWorkspaceState extends State<TeacherWorkspace> {
       onLogout: widget.onLogout,
     ),
     _ => TeacherPageLayout(
+      api: widget.api,
       title: widget.profile.primaryRole == 'GURU_BK'
           ? 'Beranda Guru BK'
           : 'Beranda Guru',
@@ -241,10 +244,12 @@ class TeacherPageLayout extends StatelessWidget {
     required this.name,
     required this.onProfile,
     required this.child,
+    this.api,
   });
   final String title, name;
   final VoidCallback onProfile;
   final Widget child;
+  final AuthApi? api;
   @override
   Widget build(BuildContext context) {
     final initials = name
@@ -265,17 +270,19 @@ class TeacherPageLayout extends StatelessWidget {
           IconButton(
             tooltip: 'Buka profil',
             onPressed: onProfile,
-            icon: CircleAvatar(
-              backgroundColor: PortalTone.of(context).color,
-              foregroundColor: Colors.white,
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+            icon: api != null
+                ? AccountAvatar(api: api!)
+                : CircleAvatar(
+                    backgroundColor: PortalTone.of(context).color,
+                    foregroundColor: Colors.white,
+                    child: Text(
+                      initials,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),

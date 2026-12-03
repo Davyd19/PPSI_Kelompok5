@@ -79,7 +79,7 @@ test('student, class, parent account and family relationship commit together or 
   const before = await models.siswa.count();
   const data = {
     siswa: {
-      nama: 'Siswa Integrasi QA',
+      nama: 'Siswa Integrasi QA', jenis_kelamin:'P', agama:'ISLAM',
       nisn: String(parseInt(suffix, 16)).padStart(10, '0'),
       identitas_login: 'qa.integrated.student.' + suffix,
       kata_sandi: 'Contoh123!',

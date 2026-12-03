@@ -93,3 +93,12 @@ Siswa dan orang tua memakai NotificationDetailBody bersama dalam Scaffold. Uruta
 ## Presensi sekolah terbaru
 
 Pemindai siswa hanya kamera QR, tanpa PIN/kode manual atau data sukses simulasi. Setelah server berhasil menyimpan, tampilkan dialog jenis sesi dan waktu lalu buka tab Riwayat yang dimuat ulang. SchoolAttendanceHistory digunakan siswa/orang tua dengan kalender, rincian Masuk/Zuhur terpisah, status dan waktu nyata. Rekap orang tua menyediakan pemilih anak, mempertahankan bulan/filter; respons lama tidak mengganti anak baru. ZuhurDeclaration hanya menawarkan Berhalangan jika API mengizinkan. Header ekskul internal disembunyikan pada mode embedded. Retry GET maksimal dua kali (jeda 1/2 detik), tidak untuk 401/403/404 atau operasi simpan.
+
+## Profil bersama dan aktivitas presensi
+
+Semua akun memakai AccountProfileEditor dan ProfileBody bersama. Foto, kontak dan ganti sandi tersedia tanpa pemilih peran; agama/jenis kelamin serta identitas resmi dibaca saja. Dialog kontak/sandi menggulir saat keyboard terbuka. Avatar header diperbarui setelah foto berubah. Halaman QR Guru menempatkan Aktivitas Presensi setelah QR dan kontrolnya, dengan filter kelas/status, pagination dan pembaruan 10 detik saat aktif.
+## Pengajuan prestasi dan konteks presensi nonaktif
+
+Prestasi Saya memisahkan Prestasi Resmi dari Pengajuan Saya. Formulir pengajuan individu non-ekskul memakai halaman bergulir, tingkat prestasi yang benar, tanggal/hasil/deskripsi dan satu foto JPEG/PNG maksimal 5 MB melalui image_picker yang sudah tersedia. Simpan draf dan lanjutkan draf memakai record yang sama; kegagalan unggah/kirim mempertahankan isian. Setelah dikirim hanya baca, dengan status/catatan keputusan dan bukti privat. Draf/menunggu tidak diberi label terverifikasi atau dihitung sebagai prestasi resmi. Notifikasi keputusan membuka pengajuan pemilik.
+
+Request dan rangkaian unggah/kirim terikat generasi sesi, sehingga respons/retry akun lama tidak diterapkan pada akun baru. Pada ekskul/periode nonaktif UI tidak menawarkan pembukaan sesi/pencatatan awal; guru bertugas tetap dapat mengoreksi catatan yang ada dan menutup sesi terbuka. Server selalu memeriksa ulang izin. Tidak ada QR ekskul, badge manual atau pengisian Alfa otomatis.

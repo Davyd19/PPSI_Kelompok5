@@ -252,7 +252,7 @@ test('atomic class transfer and rollback of invalid replacement', async () => {
     status: 'AKTIF'
   });
   const s = await call('/admin/siswa', 'POST', {
-    nama: 'Transfer QA',
+    nama: 'Transfer QA', jenis_kelamin:'L', agama:'ISLAM',
     nisn: '0099990002',
     identitas_login: 'qa.transfer',
     kata_sandi: 'QaTemporary123!',

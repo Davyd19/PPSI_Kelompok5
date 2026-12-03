@@ -38,3 +38,10 @@ Semua route memakai sesi web Kepala Sekolah serta query opsional `mulai` dan `sa
 - [Notifikasi dan pendampingan terintegrasi](NOTIFICATIONS.md)
 
 - [Aturan dan API presensi Zuhur](PRESENSI_ZUHUR.md)
+
+- [Profil sendiri, ganti sandi, foto, impor siswa dan aktivitas presensi](PROFILE_AND_IMPORT.md)
+# Kontrak tambahan keamanan
+
+- [Pengajuan prestasi siswa dan keputusan Kesiswaan](ACHIEVEMENT_SUBMISSIONS.md).
+- [Profil dan impor siswa, termasuk pembatas parser](PROFILE_AND_IMPORT.md).
+- Pada ekskul/periode nonaktif, guru dengan penugasan berlaku boleh membaca riwayat, mengoreksi catatan lama dengan alasan dan audit, serta menutup sesi terbuka. Pembukaan dan pencatatan awal ditolak; siswa delegasi tidak memiliki akses konteks nonaktif. Respons presensi dan daftar pertemuan Pembina memuat `konteks_aktif` untuk membantu UI; pemeriksaan server tetap menentukan izin.

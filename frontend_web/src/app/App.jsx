@@ -27,8 +27,10 @@ export default function App() {
     }
   }
   useEffect(() => {
+    const updated=event=>setProfile(previous=>previous?{...previous,...event.detail}:previous);
+    window.addEventListener('sim-account-updated',updated);
     window.addEventListener('sim-session-expired',clear);
-    return () => window.removeEventListener('sim-session-expired',clear);
+    return () => {window.removeEventListener('sim-session-expired',clear);window.removeEventListener('sim-account-updated',updated);};
   }, []);
   useEffect(() => {
     if (!profile) return;

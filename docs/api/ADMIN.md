@@ -82,3 +82,11 @@ Uji integrasi: atur DB_NAME ke database sim_admin_*_qa yang sudah dimigrasi dan 
 ## Workflow anak dari Orang Tua
 
 POST /api/v1/admin/workflows/child-link menerima id_orang_tua, jenis_hubungan, tanggal_mulai, tanggal_selesai opsional, dan tepat satu dari id_siswa atau siswa (data identitas/akun baru). kelas opsional hanya untuk siswa baru. Semua pembuatan akun, kelas awal, hubungan dan audit berada dalam satu transaksi. Respons 201 berisi data hubungan. Validasi dan rentang masa berlaku sama dengan parent-link.
+
+## Akun pengelola sekolah di Data Master
+
+Data Master mempunyai tab Siswa, Guru, Orang Tua, Admin, Kesiswaan, dan Kepala Sekolah. Tab Guru serta Peran & Tugas Guru menampilkan GURU/GURU_BK, termasuk akun nonaktif untuk dapat dikelola kembali. Tiga tab pengelola web memakai tabel akun Guru yang sama dan disaring berdasarkan peran utama; tidak membuat akun/tabel baru untuk data yang sudah ada.
+
+Saat menambah akun dari tab pengelola, peran utama dipilih sesuai tab. Detail menyediakan perubahan identitas, status dan reset sandi dengan konfirmasi. Perlindungan Admin aktif terakhir tetap berlaku. Penugasan Wali/Pembina hanya untuk Guru/Guru BK; tab penugasan kosong tidak ditampilkan pada akun pengelola web.
+
+API daftar/lookup Guru mendukung `primary_role=ADMIN|KESISWAAN|KEPALA_SEKOLAH|GURU|GURU_BK`; `group=teaching` menampilkan Guru/Guru BK tanpa memaksa status aktif. `group=teachers` lama tetap khusus pilihan guru aktif pada formulir penugasan. Filter status, pencarian dan pagination tetap berlaku di server.

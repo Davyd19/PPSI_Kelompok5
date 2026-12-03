@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../network/auth_api.dart';
 import '../../theme.dart';
 import '../../widgets/shared.dart';
+import 'achievement_submissions_screen.dart';
 
 class AchievementsScreen extends StatefulWidget {
   const AchievementsScreen({super.key, this.api});
@@ -14,6 +15,8 @@ class AchievementsScreen extends StatefulWidget {
 
 class _AchievementsScreenState extends State<AchievementsScreen> {
   bool _loading = true;
+  bool _showSubmissions = false;
+  int _submissionRevision = 0;
   String? _error;
   String _selectedCategory = 'Semua';
   String _query = '';
@@ -78,110 +81,20 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     }
   }
 
-  void _showSubmitDialog() {
-    final titleController = TextEditingController();
-    String category = 'Akademik';
-
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => SchoolDialog(
-          title: const Text(
-            'Ajukan Prestasi Baru',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Nama Kompetisi / Penghargaan:',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: titleController,
-                decoration: InputDecoration(
-                  hintText: 'Misal: Juara 2 Lomba Puisi...',
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Kategori:',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<String>(
-                value: category,
-                items: ['Akademik', 'Seni & Budaya', 'Olahraga', 'Riset & STEM']
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) setDialogState(() => category = val);
-                },
-                decoration: InputDecoration(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                final title = titleController.text.trim();
-                if (title.isEmpty) return;
-
-                try {
-                  if (widget.api != null) {
-                    await widget.api!.studentSubmitAchievement({
-                      'judul': title,
-                      'tingkat_prestasi': category,
-                    });
-                  }
-                  await _loadAchievements();
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Berkas prestasi berhasil diajukan!'),
-                        backgroundColor: navy,
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Gagal mengajukan prestasi: $e'),
-                        backgroundColor: const Color(0xFFDC2626),
-                      ),
-                    );
-                  }
-                }
-              },
-              child: const Text('Kirim Pengajuan'),
-            ),
-          ],
-        ),
+  Future<void> _showSubmitDialog() async {
+    if (widget.api == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AchievementSubmissionEditor(api: widget.api!),
       ),
     );
+    if (mounted) {
+      setState(() {
+        _showSubmissions = true;
+        _submissionRevision++;
+      });
+      await _loadAchievements();
+    }
   }
 
   @override
@@ -202,6 +115,27 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           icon: const Icon(Icons.arrow_back),
         ),
         title: const SchoolPageTitle(title: 'Prestasi Saya'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Wrap(
+              spacing: 12,
+              children: [
+                ChoiceChip(
+                  label: const Text('Prestasi Resmi'),
+                  selected: !_showSubmissions,
+                  onSelected: (_) => setState(() => _showSubmissions = false),
+                ),
+                ChoiceChip(
+                  label: const Text('Pengajuan Saya'),
+                  selected: _showSubmissions,
+                  onSelected: (_) => setState(() => _showSubmissions = true),
+                ),
+              ],
+            ),
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_outlined, color: navy, size: 20),
@@ -226,7 +160,13 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           ),
         ],
       ),
-      body: _loading
+      body: _showSubmissions
+          ? AchievementSubmissionsScreen(
+              key: ValueKey(_submissionRevision),
+              api: widget.api,
+              embedded: true,
+            )
+          : _loading
           ? const SchoolLoading()
           : (_error != null && _data == null)
           ? LoadErrorView(message: _error!, onRetry: _loadAchievements)

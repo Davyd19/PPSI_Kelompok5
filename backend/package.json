@@ -9,7 +9,7 @@
     "test:bk": "node --test tests/pendampingan.integration.js",
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js",
+    "test": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/student-import-decisions.test.js",
     "db:check": "node src/database-check.js",
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
@@ -17,7 +17,7 @@
     "db:seed:development": "node database/seed.js development",
     "test:integration": "node --test --test-concurrency=1 tests/admin.integration.js tests/lanjutan.integration.js tests/ekskul-kepsek.integration.js tests/modules-retained.integration.js tests/pendampingan.integration.js",
     "badge:recalculate": "node src/recalculate-badges.js",
-    "test:unit": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/demo-metadata.test.js",
+    "test:unit": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/demo-metadata.test.js tests/student-import-decisions.test.js",
     "test:qr": "node --test tests/qr-window.integration.js",
     "test:admin-workspace": "node --test tests/admin-workspace.integration.js",
     "test:kesiswaan-workspace": "node --test tests/kesiswaan-workspace.integration.js",
@@ -28,7 +28,11 @@
     "db:demo:reset": "node database/reset-demo.js",
     "test:demo": "node --test tests/demo-seed.integration.js",
     "test:zuhur": "node --test tests/zuhur.integration.js",
-    "db:migrate:status": "sequelize-cli db:migrate:status"
+    "db:migrate:status": "sequelize-cli db:migrate:status",
+    "test:profile-import": "node --test tests/profile-import.integration.js",
+    "test:import-choices": "node --test tests/student-import-choices.integration.js",
+    "test:security:unit": "node --test tests/xlsx-input.test.js",
+    "test:security:integration": "node --test tests/security-fixes.integration.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -37,7 +41,9 @@
     "express": "^5.1.0",
     "mysql2": "^3.14.4",
     "pdfkit": "^0.20.2",
-    "sequelize": "^6.37.7"
+    "sequelize": "^6.37.7",
+    "sharp": "^0.35.6",
+    "unzipper": "^0.12.5"
   },
   "devDependencies": {
     "sequelize-cli": "^6.6.3"
