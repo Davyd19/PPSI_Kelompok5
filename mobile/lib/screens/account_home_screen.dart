@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import '../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../network/auth_api.dart';
+import '../services/urgent_notification_service.dart';
 import 'teacher/teacher_workspace.dart';
 import '../theme.dart';
 import '../widgets/shared.dart';
+import '../widgets/urgent_notification_dialog.dart';
 import 'account_dashboard.dart';
 import 'badge_collection.dart';
 import 'parent/parent_achievements_badges_screen.dart';
@@ -15,6 +19,7 @@ import 'profile_view.dart';
 import 'student/extracurricular_list_screen.dart';
 import '../widgets/notification_bell.dart';
 import 'student/attendance_history_screen.dart';
+import 'student/notification_detail_screen.dart';
 import 'student/scan_qr_screen.dart';
 import 'student/notifications_screen.dart';
 
@@ -56,10 +61,14 @@ class AccountHomeScreen extends StatefulWidget {
     required this.api,
     required this.profile,
     required this.onLogout,
+    this.seenStorage,
+    this.pollInterval = const Duration(seconds: 30),
   });
 
   final AuthApi api;
   final AccountProfile profile;
+  final UrgentSeenStorage? seenStorage;
+  final Duration pollInterval;
   String get role =>
       profile.primaryRole ??
       (isStaff(profile.roles) ? 'GURU' : profile.roles.first);
@@ -69,9 +78,169 @@ class AccountHomeScreen extends StatefulWidget {
   State<AccountHomeScreen> createState() => _AccountHomeScreenState();
 }
 
-class _AccountHomeScreenState extends State<AccountHomeScreen> {
+class _AccountHomeScreenState extends State<AccountHomeScreen>
+    with WidgetsBindingObserver {
   _Tab _active = _Tab.home;
   bool _busy = false;
+  Timer? _urgentTimer;
+  bool _checkingUrgent = false;
+  bool _dialogOpen = false;
+  int _bellVersion = 0;
+  final _nativeBridge = const NativeUrgentNotificationBridge();
+  late final UrgentSeenStorage _seenStorage =
+      widget.seenStorage ?? SecureUrgentSeenStorage();
+
+  bool get _supportsUrgentNotifications =>
+      widget.role == 'SISWA' || widget.role == 'ORANG_TUA';
+
+  String get _accountSeenKey => '${widget.role}:${widget.profile.identity}';
+
+  @override
+  void initState() {
+    super.initState();
+    if (_supportsUrgentNotifications) {
+      WidgetsBinding.instance.addObserver(this);
+      _nativeBridge.initialize(
+        onTap: (id) => unawaited(_openNotificationDetail(id)),
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_checkUrgentNotifications());
+      });
+      _urgentTimer = Timer.periodic(widget.pollInterval, (_) {
+        if (mounted) unawaited(_checkUrgentNotifications());
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _urgentTimer?.cancel();
+    if (_supportsUrgentNotifications) {
+      WidgetsBinding.instance.removeObserver(this);
+      _nativeBridge.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _supportsUrgentNotifications) {
+      unawaited(_checkUrgentNotifications());
+    }
+  }
+
+  Future<void> _openNotificationDetail(int id, {int? childId}) async {
+    if (!mounted) return;
+    await _seenStorage.markSeenIds(_accountSeenKey, [id]);
+    if (!mounted) return;
+    final isParent = widget.role == 'ORANG_TUA';
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => isParent
+            ? ParentNotificationDetailScreen(
+                api: widget.api,
+                notificationId: id,
+                childId: childId,
+              )
+            : NotificationDetailScreen(api: widget.api, notificationId: id),
+      ),
+    );
+    if (mounted) setState(() => _bellVersion++);
+  }
+
+  Future<void> _checkUrgentNotifications() async {
+    if (!mounted ||
+        !_supportsUrgentNotifications ||
+        _checkingUrgent ||
+        _dialogOpen) {
+      return;
+    }
+    _checkingUrgent = true;
+    try {
+      final isParent = widget.role == 'ORANG_TUA';
+      final res = isParent
+          ? await widget.api.parentNotifications()
+          : await widget.api.studentNotifications();
+      if (!mounted) return;
+
+      final groups = (res['groups'] as List?) ?? const [];
+      final urgentUnread = <Map<String, dynamic>>[];
+      for (final group in groups) {
+        if (group is! Map) continue;
+        final items = (group['items'] as List?) ?? const [];
+        for (final raw in items) {
+          if (raw is! Map) continue;
+          final item = Map<String, dynamic>.from(raw);
+          final id = int.tryParse(item['id']?.toString() ?? '');
+          if (id == null || id <= 0) continue;
+          if (item['unread'] == true &&
+              isUrgentNotificationItem(item, isParent: isParent)) {
+            urgentUnread.add({...item, 'id': id});
+          }
+        }
+      }
+      if (urgentUnread.isEmpty) return;
+
+      final seenIds = await _seenStorage.readSeenIds(_accountSeenKey);
+      if (!mounted) return;
+
+      final unseen = urgentUnread
+          .where((it) => !seenIds.contains(it['id'] as int))
+          .toList();
+      if (unseen.isEmpty) return;
+
+      await _seenStorage.markSeenIds(
+        _accountSeenKey,
+        unseen.map((it) => it['id'] as int),
+      );
+      if (!mounted) return;
+
+      setState(() => _bellVersion++);
+
+      for (final it in unseen.take(3)) {
+        final childName = it['child_name']?.toString();
+        final rawTitle = (it['title'] ?? 'Pemberitahuan Penting').toString();
+        final osTitle = isParent && childName != null && childName.isNotEmpty
+            ? '[$childName] $rawTitle'
+            : rawTitle;
+        final osBody = (it['description'] ?? it['isi'] ?? '').toString();
+        unawaited(
+          _nativeBridge.showSystemNotification(
+            id: it['id'] as int,
+            title: osTitle,
+            body: osBody,
+          ),
+        );
+      }
+
+      if (!mounted || _dialogOpen) return;
+      _dialogOpen = true;
+      UrgentDialogAction? action;
+      try {
+        action = await showUrgentNotificationDialog(
+          context: context,
+          items: unseen,
+          isParent: isParent,
+        );
+      } finally {
+        _dialogOpen = false;
+      }
+
+      if (!mounted || action == null) return;
+      switch (action) {
+        case OpenUrgentDetail(:final notificationId, :final childId):
+          await _openNotificationDetail(notificationId, childId: childId);
+        case OpenUrgentInbox():
+          _navigate(_Tab.notification);
+      }
+    } catch (_) {
+      // Abaikan kegagalan jaringan latar belakang agar pengguna tidak terganggu error palsu.
+    } finally {
+      _checkingUrgent = false;
+    }
+  }
 
   void _navigate(_Tab tab) {
     if (widget.role == 'ORANG_TUA' &&
@@ -186,7 +355,7 @@ class _AccountHomeScreenState extends State<AccountHomeScreen> {
             if ((widget.role == 'SISWA' || widget.role == 'ORANG_TUA') &&
                 _active != _Tab.notification)
               NotificationBell(
-                key: ValueKey(_active),
+                key: ValueKey('${_active.name}:$_bellVersion'),
                 load: widget.role == 'ORANG_TUA'
                     ? widget.api.parentNotifications
                     : widget.api.studentNotifications,
