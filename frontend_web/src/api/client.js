@@ -1,5 +1,5 @@
 import { fetchWithRetry } from './fetch-with-retry.js';
-const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1').replace(/\/$/, '');
+const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 let accessToken = null;
 export function setAccessToken(value) {
   accessToken = value;

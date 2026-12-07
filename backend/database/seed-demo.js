@@ -1,8 +1,10 @@
 'use strict';
-const {fs,path,database,models,sequelize,schema,PASSWORD,shift,at,asOf,assertEnvironment,connection,empty,counts}=require('./demo-utils');
+const {fs,path,database,models,sequelize,schema,PASSWORD,shift,at,asOf,assertEnvironment,assertPresentationTarget,connection,empty,counts}=require('./demo-utils');
 const {hashPassword}=require('../src/utils/security');
 const {reconcile}=require('../src/services/badges');
 const PDFDocument=require('pdfkit');
+const sharp=require('sharp');
+const {randomUUID}=require('node:crypto');
 const staffNames=['Rina Maharani','Ratna Puspita','Dedi Kurniawan','Arif Rahman','Siti Rahmawati','Fajar Maulana','Budi Santoso','Dewi Lestari','Hendra Saputra','Nadia Putri','Rizki Ramadhan','Intan Permata','Agus Setiawan','Maya Anggraini','Yusuf Hidayat','Fitri Amalia','Andi Prasetyo','Nur Aini','Dimas Saputra','Rani Oktaviani','Eko Prabowo','Lina Marlina','Wahyu Nugroho','Tika Andini'];
 const boys=['Naufal','Rafi','Farhan','Fikri','Rizky','Daffa','Ilham','Fauzan','Reza','Akbar','Bagas','Arkan','Hafiz','Aditya','Rayhan'];
 const girls=['Alya','Zahra','Nabila','Salma','Aisyah','Nadira','Putri','Salsabila','Amelia','Nisa','Kayla','Dinda','Tiara','Syifa','Laras'];
@@ -14,12 +16,19 @@ async function attachment(title,folder,key){
  await fs.mkdir(folder,{recursive:true});const doc=new PDFDocument({size:'A4',margin:55});const chunks=[];doc.on('data',b=>chunks.push(b));const done=new Promise(r=>doc.on('end',r));
  doc.fontSize(20).text('SIM Kesiswaan SMAN 12 Padang');doc.moveDown().fontSize(15).text(title);doc.moveDown().fontSize(12).text('DOKUMEN DEMO FIKTIF\n\nDibuat untuk demonstrasi aplikasi. Bukan bukti atau catatan siswa yang sebenarnya.');doc.end();await done;await fs.writeFile(path.join(folder,key),Buffer.concat(chunks));
 }
-async function seed(){
- assertEnvironment();await empty();
+async function achievementEvidence(title,name,folder,key){
+ await fs.mkdir(folder,{recursive:true});
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#f8fafc"/><rect x="48" y="48" width="1104" height="704" rx="24" fill="white" stroke="#17365c" stroke-width="10"/><text x="600" y="205" text-anchor="middle" fill="#17365c" font-family="sans-serif" font-size="54" font-weight="bold">SERTIFIKAT PRESTASI</text><text x="600" y="315" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="38">${name}</text><text x="600" y="415" text-anchor="middle" fill="#17365c" font-family="sans-serif" font-size="30">${title}</text><text x="600" y="600" text-anchor="middle" fill="#a16207" font-family="sans-serif" font-size="28">DOKUMEN FIKTIF UNTUK PRESENTASI</text></svg>`;
+ await sharp(Buffer.from(svg)).jpeg({quality:86}).toFile(path.join(folder,key));
+}
+async function seed({presentation=false,password=PASSWORD}={}){
+ if(presentation)assertPresentationTarget(database.database);else assertEnvironment();
+ if(typeof password!=='string'||password.length<10||password.length>128)throw Error('Sandi pengisian tidak valid.');
+ await empty();
  const day=asOf(),y=Number(day.slice(0,4)),m=Number(day.slice(5,7)),fy=m>=7?y:y-1;
  const yearStart=fy+'-07-01',yearEnd=(fy+1)+'-06-30',start=m>=7?y+'-07-01':y+'-01-01',end=m>=7?y+'-12-31':y+'-06-30';
  if(day<shift(start,70))throw Error('Dataset semester memerlukan sekurangnya 70 hari riwayat. Jalankan pada semester berjalan yang sudah cukup panjang.');
- const identitySet=new Set(),accounts=[],auditRows=[],notify=[];const hash=await hashPassword(PASSWORD);
+ const identitySet=new Set(),accounts=[],auditRows=[],notify=[];const hash=await hashPassword(password);
  const identity=name=>{const base=name.toLowerCase().replace(/[^a-z ]/g,'').trim().replace(/ +/g,'.');let value=base,n=2;while(identitySet.has(value))value=base+'.'+n++;identitySet.add(value);return value;};
  const last=n=>shift(day,-n);
  await sequelize.transaction(async t=>{
@@ -80,13 +89,26 @@ async function seed(){
   }
   const portfolioDir=path.resolve(process.env.PRESTASI_UPLOAD_DIR||path.join(__dirname,'../storage/prestasi'));
   const reportDir=path.resolve(process.env.PELANGGARAN_UPLOAD_DIR||path.join(__dirname,'../storage/pelanggaran'));
+  let firstAchievement=null;
   for(let i=0;i<24;i++){
    const c=i%6,award=i<16,d=last(3+i*3),type=award?'PRESTASI':'KEGIATAN';const external=award&&i%5===0;const title=award?['Juara lomba karya ilmiah pelajar','Finalis festival seni pelajar','Juara turnamen futsal antarsekolah','Penghargaan tim pertolongan pertama'][i%4]+' '+(i+1):['Bakti sosial lingkungan sekolah','Pentas seni semester ganjil','Pelatihan kepemimpinan anggota','Pameran hasil penelitian siswa'][i%4];
    const canceled=i===15;const p=await add('portofolio',{id_periode_ekstrakurikuler:external?null:periods[c].id,id_guru_pencatat:external?teachers[1].id:teachers[c===0&&d<changeDay?17:coachIndex[c]].id,jenis:type,judul:title,tanggal:d,deskripsi:'Catatan kegiatan fiktif yang menunjukkan proses belajar, kerja sama, dan perkembangan keterampilan siswa.',tingkat_prestasi:award?['SEKOLAH','KOTA','PROVINSI'][i%3]:null,hasil_prestasi:award?['Juara I','Juara II','Finalis'][i%3]:null,nama_tim:i%3===0?null:'Tim '+clubNames[c],status_catatan:canceled?'DIBATALKAN':'AKTIF'});
    const eligible=membersByClub[c].filter(x=>x.spans.some(([from,to])=>from<=d&&(!to||to>d))).map(x=>x.student); const entrants=external?[students[i]]:eligible.slice(0,i%3===0?1:5);
+   if(i===0)firstAchievement={portfolio:p,student:entrants[0]};
    for(const s of entrants)await add('peserta',{id_portofolio:p.id,id_siswa:s.id});
    const key='demo-'+database.database+'-portofolio-'+p.id+'.pdf';await attachment(title,portfolioDir,key);await add('lampiran',{id_portofolio:p.id,nama_berkas:'Dokumentasi '+title+'.pdf',lokasi_berkas:key,jenis_berkas:'application/pdf',waktu_unggah:at(d,'17:00:00')});
    if(canceled)auditRows.push({key:'portofolio',id:p.id,time:at(shift(d,1)),sample:{status_catatan:'DIBATALKAN'}});
+  }
+  const submissionTitles=['Finalis Olimpiade Matematika Sekolah','Juara Lomba Menulis Cerpen','Penghargaan Lomba Pidato Bahasa Indonesia','Juara Kompetisi Sains Pelajar','Finalis Festival Seni Daerah','Juara Turnamen Catur Pelajar'];
+  for(let i=0;i<7;i++){
+   const accepted=i===6,status=i<2?'DRAF':i<5?'MENUNGGU':i===5?'DITOLAK':'DITERIMA';
+   const student=accepted?firstAchievement.student:students[70+i],portfolio=accepted?firstAchievement.portfolio:null;
+   const title=accepted?portfolio.judul:submissionTitles[i],date=accepted?portfolio.tanggal:last(5+i);
+   const key=i===0?null:randomUUID();
+   if(key)await achievementEvidence(title,student.nama,portfolioDir,key);
+   const created=accepted?last(2):last(3+i),submitted=accepted?last(1):last(2+i),decided=accepted?day:last(1+i);
+   const row=await add('pengajuan_prestasi',{id_siswa:student.id,client_request_id:randomUUID(),judul:title,tanggal:date,deskripsi:'Prestasi siswa fiktif untuk memperagakan pengajuan dan pemeriksaan oleh Kesiswaan.',tingkat_prestasi:['SEKOLAH','KOTA','PROVINSI'][i%3],hasil_prestasi:['Juara I','Juara II','Finalis'][i%3],status,waktu_dibuat:at(created,'09:00:00'),waktu_diajukan:status==='DRAF'?null:at(submitted,'10:00:00'),nama_berkas:key?'Sertifikat Prestasi.jpg':null,lokasi_berkas:key,jenis_berkas:key?'image/jpeg':null,waktu_unggah:key?at(created,'09:15:00'):null,id_guru_pemeriksa:['DITERIMA','DITOLAK'].includes(status)?teachers[1].id:null,waktu_keputusan:['DITERIMA','DITOLAK'].includes(status)?at(decided,'11:00:00'):null,catatan_keputusan:status==='DITERIMA'?'Bukti prestasi sesuai dan dapat dicatat.':status==='DITOLAK'?'Bukti perlu diperjelas sebelum dicatat sebagai prestasi sekolah.':null,id_portofolio:portfolio?.id??null});
+   if(accepted)await add('lampiran',{id_portofolio:portfolio.id,nama_berkas:row.nama_berkas,lokasi_berkas:key,jenis_berkas:'image/jpeg',waktu_unggah:row.waktu_unggah});
   }
   const categories=[];const ruleVersions=[];
   for(const [i,name]of ['Ketertiban Kelas','Kelengkapan Seragam','Penggunaan Fasilitas','Kepatuhan Tata Tertib','Interaksi dan Kerja Sama','Kebersihan Lingkungan'].entries()){
@@ -137,10 +159,11 @@ async function seed(){
  });
  const result=await reconcile();if(result.skipped)throw Error('Penghitungan badge sedang digunakan proses lain; jalankan badge:recalculate sebelum demo.');
  const totals=await counts();if(totals.guru!==24||totals.siswa!==180||totals.orang_tua!==160||totals.kelas!==6||totals.pencapaian===0)throw Error('Jumlah dataset tidak sesuai rancangan.');
- const folder=path.resolve(__dirname,'../storage/demo',database.database);await fs.mkdir(folder,{recursive:true});
+ const folder=path.resolve(__dirname,'../storage/demo',database.database);await fs.mkdir(folder,{recursive:true,mode:0o700});
  const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"';
- await fs.writeFile(path.join(folder,'akun-demo.csv'),'\ufeff'+[['Nama','Identitas login','Jenis akun','Peran utama','Platform','Tugas atau keluarga','Sandi demo'],...accounts.map(a=>[a.name,a.login,a.kind,a.role,a.platform,a.detail,PASSWORD])].map(row=>row.map(quote).join(',')).join('\r\n'));
- await fs.writeFile(path.join(folder,'ringkasan-demo.json'),JSON.stringify({database:database.database,as_of:day,semester:start+' sampai '+end,totals,accounts:accounts.map(({name,login,role,platform,detail})=>({name,login,role,platform,detail}))},null,2));
+ const rows=presentation?[['Nama','Identitas login','Jenis akun','Peran utama','Platform','Tugas atau keluarga'],...accounts.map(a=>[a.name,a.login,a.kind,a.role,a.platform,a.detail])]:[['Nama','Identitas login','Jenis akun','Peran utama','Platform','Tugas atau keluarga','Sandi demo'],...accounts.map(a=>[a.name,a.login,a.kind,a.role,a.platform,a.detail,password])];
+ await fs.writeFile(path.join(folder,'akun-demo.csv'),'\ufeff'+rows.map(row=>row.map(quote).join(',')).join('\r\n'),{mode:0o600});
+ await fs.writeFile(path.join(folder,'ringkasan-demo.json'),JSON.stringify({database:database.database,as_of:day,semester:start+' sampai '+end,totals,accounts:accounts.map(({name,login,role,platform,detail})=>({name,login,role,platform,detail}))},null,2),{mode:0o600});
  console.log('Demo selesai: '+totals.siswa+' siswa, '+totals.guru+' pegawai, '+totals.orang_tua+' orang tua, '+totals.pencapaian+' pencapaian badge.');console.log('Daftar akun: '+path.join(folder,'akun-demo.csv'));
  return {folder,totals};
 }

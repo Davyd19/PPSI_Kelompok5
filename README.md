@@ -126,7 +126,8 @@ Pengujian integrasi memakai database QA terpisah. Petunjuk pengujian dan kontrak
 - [Kontrak API](docs/api/README.md) dan [API Admin](docs/api/ADMIN.md).
 - [Desain bersama](docs/design/DESIGN.md), [desain web](frontend_web/DESIGN.md), dan [desain mobile](mobile/DESIGN.md).
 - [Kerja tim dan penanganan masalah umum](docs/development/README.md).
+- [Deploy presentasi pada EC2](deploy/README.md).
 
 Kerjakan fitur pada branch sendiri dan ajukan pull request ke `main`. Jangan commit `.env`, dependency, atau hasil build. Saat menggunakan AI, minta membaca `AGENTS.md`, `docs/SYSTEM_RULES.md`, dan panduan desain platform terkait sebelum mengubah kode.
 
-Data presentasi sekolah: lihat [panduan demo dan akun](docs/development/DEMO_SCHOOL.md). Seeder demo terpisah dari akun pengujian `contoh.*`.
+Data presentasi sekolah: lihat [panduan demo dan akun](docs/development/DEMO_SCHOOL.md). Untuk server publik gunakan prosedur dan sandi terpisah pada panduan deploy; sandi contoh di atas hanya untuk lokal.

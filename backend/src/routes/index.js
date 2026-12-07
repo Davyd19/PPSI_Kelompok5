@@ -1,11 +1,5 @@
 const router = require('express').Router();
-const demo = require('../controllers/demo.controller');
-const {
-  validateRole
-} = require('../validators/demo.validation');
-const {
-  nodeEnv
-} = require('../config/env');
+const database = require('../config/database');
 const auth = require('../controllers/auth.controller');
 router.post('/auth/login', auth.login);
 const session = require('../controllers/auth-session.controller');
@@ -38,16 +32,13 @@ router.use('/kesiswaan', require('./kesiswaan.routes'));
 router.use('/pembina', require('./pembina.routes'));
 router.use('/kepala-sekolah', require('./kepsek.routes'));
 router.use('/admin', require('./admin.routes'));
-router.get('/health', (req, res) => res.json({
-  data: {
-    status: 'ok',
-    database: 'not_checked',
-    simulation: true
+router.get('/health', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    await database.authenticate();
+    res.json({ data: { status: 'ok', database: 'connected' } });
+  } catch {
+    res.status(503).json({ data: { status: 'unavailable', database: 'disconnected' } });
   }
-}));
-// Demo dinonaktifkan pada lingkungan production; ini bukan mekanisme autentikasi.
-if (nodeEnv !== 'production') {
-  router.get('/demo/profiles', demo.profiles);
-  router.get('/demo/dashboard', validateRole, demo.dashboard);
-}
+});
 module.exports = router;

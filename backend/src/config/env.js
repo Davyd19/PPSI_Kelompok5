@@ -14,8 +14,17 @@ for (const origin of origins) {
   try { parsed = new URL(origin); } catch { throw new Error('CORS_ORIGINS harus berisi origin HTTP/HTTPS.'); }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) throw new Error('CORS_ORIGINS harus berisi origin tanpa path.');
 }
+function assertServerEnvironment() {
+  if (nodeEnv !== 'production') return;
+  if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 32) throw new Error('AUTH_SECRET produksi wajib diisi minimal 32 karakter.');
+  if (!['127.0.0.1', '::1', 'localhost'].includes(process.env.HOST)) throw new Error('Backend produksi harus mendengarkan di loopback.');
+  if (!['127.0.0.1', '::1', 'localhost'].includes(process.env.DB_HOST)) throw new Error('MySQL produksi harus lokal pada EC2.');
+  if (!process.env.DB_PASSWORD || !process.env.DB_USER || process.env.DB_USER === 'root') throw new Error('Gunakan akun MySQL aplikasi dengan kata sandi, bukan root.');
+  if (!process.env.CORS_ORIGINS || !origins.every(origin => origin.startsWith('https://'))) throw new Error('CORS_ORIGINS produksi harus berisi origin HTTPS publik.');
+}
 module.exports = {
   nodeEnv, port: port(process.env.PORT || 3000, 'PORT'), host: process.env.HOST || '0.0.0.0', origins,
   database: { host: process.env.DB_HOST || '127.0.0.1', port: port(process.env.DB_PORT || 3306, 'DB_PORT'),
     database: process.env.DB_NAME || 'sim_kesiswaan_dev', username: process.env.DB_USER || 'sim_kesiswaan', password: process.env.DB_PASSWORD || '' },
+  assertServerEnvironment,
 };

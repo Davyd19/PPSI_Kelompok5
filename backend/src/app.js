@@ -1,9 +1,10 @@
 const express = require('express');
 const cors = require('cors');
-const { origins } = require('./config/env');
+const { origins, nodeEnv } = require('./config/env');
 const { notFound, errorHandler } = require('./middleware/errors');
 const app = express();
 app.disable('x-powered-by');
+if (nodeEnv === 'production') app.set('trust proxy', 'loopback');
 app.use(cors({ origin(origin, callback) {
   if (!origin || origins.includes(origin)) return callback(null, true);
   callback(Object.assign(new Error('Origin denied'), { status: 403 }));

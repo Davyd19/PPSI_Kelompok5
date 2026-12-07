@@ -9,7 +9,7 @@
     "test:bk": "node --test tests/pendampingan.integration.js",
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/student-import-decisions.test.js",
+    "test": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/student-import-decisions.test.js tests/presentation-setup.test.js",
     "db:check": "node src/database-check.js",
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
@@ -17,7 +17,7 @@
     "db:seed:development": "node database/seed.js development",
     "test:integration": "node --test --test-concurrency=1 tests/admin.integration.js tests/lanjutan.integration.js tests/ekskul-kepsek.integration.js tests/modules-retained.integration.js tests/pendampingan.integration.js",
     "badge:recalculate": "node src/recalculate-badges.js",
-    "test:unit": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/demo-metadata.test.js tests/student-import-decisions.test.js",
+    "test:unit": "node --test tests/api.test.js tests/database.test.js tests/guru-merge.test.js tests/student-associations.test.js tests/account-policy.test.js tests/qr-window.test.js tests/badge-sources.test.js tests/web-session.test.js tests/demo-metadata.test.js tests/student-import-decisions.test.js tests/presentation-setup.test.js",
     "test:qr": "node --test tests/qr-window.integration.js",
     "test:admin-workspace": "node --test tests/admin-workspace.integration.js",
     "test:kesiswaan-workspace": "node --test tests/kesiswaan-workspace.integration.js",
@@ -25,6 +25,9 @@
     "test:ekskul-delegation": "node --test tests/ekskul-delegation.integration.js",
     "test:notifications-workspace": "node --test tests/notifications-workspace.integration.js",
     "db:seed:demo": "node database/seed-demo.js",
+    "db:seed:presentation": "node database/seed-presentation.js",
+    "db:bootstrap:admin": "node database/bootstrap-admin.js",
+    "db:backup": "node database/backup-production.js",
     "db:demo:reset": "node database/reset-demo.js",
     "test:demo": "node --test tests/demo-seed.integration.js",
     "test:zuhur": "node --test tests/zuhur.integration.js",
@@ -41,13 +44,12 @@
     "express": "^5.1.0",
     "mysql2": "^3.14.4",
     "pdfkit": "^0.20.2",
+    "sequelize-cli": "^6.6.3",
     "sequelize": "^6.37.7",
     "sharp": "^0.35.6",
     "unzipper": "^0.12.5"
   },
-  "devDependencies": {
-    "sequelize-cli": "^6.6.3"
-  },
+  "devDependencies": {},
   "overrides": {
     "sequelize": {
       "uuid": "^11.1.1"

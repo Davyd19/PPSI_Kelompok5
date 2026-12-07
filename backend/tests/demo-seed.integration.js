@@ -9,7 +9,7 @@ let server,base;const tokens={};
 before(async()=>{assert.match(database.database,/^sim_admin_demo_.*_qa$/);server=require('../src/app').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base='http://127.0.0.1:'+server.address().port+'/api/v1';});
 after(async()=>{if(server)await new Promise(r=>server.close(r));await sequelize.close();});
 async function api(route,token,body){const r=await fetch(base+route,{method:body?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,...await r.json()};}
-async function login(name,platform){const r=await api('/auth/login',null,{identitas_akun:name,kata_sandi:PASSWORD,platform});assert.equal(r.status,200,r.error?.message);return r.data.access_token;}
+async function login(name,platform){const r=await api('/auth/login',null,{identitas_akun:name,kata_sandi:process.env.PRESENTATION_TEST_PASSWORD||PASSWORD,platform});assert.equal(r.status,200,r.error?.message);return r.data.access_token;}
 test('dataset has exact identities, classes, family links and no example identities',async()=>{
  assert.equal(await models.guru.count(),24);assert.equal(await models.siswa.count(),180);assert.equal(await models.orang_tua.count(),160);assert.equal(await models.kelas.count(),6);assert.equal(await models.hubungan.count(),200);
  for(const [k,spec]of Object.entries(schema)){assert.ok(await models[k].count()>0,'Empty demo module: '+k);if(!spec.fields.some(f=>f.name==='identitas_login'))continue;const all=await models[k].findAll({attributes:['identitas_login']});assert.ok(all.every(a=>!a.identitas_login.startsWith('contoh.')));}
@@ -26,7 +26,9 @@ test('student badges are earned from source and remain mixed with progress',asyn
 });
 test('family privacy, queues, schedules and attachments are backed by actual records',async()=>{
  const parent=await api('/parent/notifications',tokens.parent);assert.equal(parent.status,200);assert.ok(parent.data.groups.length);const r=await api('/kesiswaan/proposals?status=MENUNGGU',tokens.ks);assert.equal(r.status,200);
- for(const key of ['lampiran','lampiran_laporan']){const rows=await models[key].findAll();for(const row of rows){const folder=key==='lampiran'?'prestasi':'pelanggaran';const file=path.resolve(__dirname,'../storage',folder,row.lokasi_berkas);assert.ok(fs.existsSync(file),file);assert.ok(fs.readFileSync(file).subarray(0,5).toString()==='%PDF-');}}
+ for(const key of ['lampiran','lampiran_laporan']){const rows=await models[key].findAll();for(const row of rows){const folder=key==='lampiran'?'prestasi':'pelanggaran';const file=path.resolve(__dirname,'../storage',folder,row.lokasi_berkas);assert.ok(fs.existsSync(file),file);const head=fs.readFileSync(file).subarray(0,5);if(row.jenis_berkas==='image/jpeg')assert.equal(head.subarray(0,3).toString('hex'),'ffd8ff');else assert.equal(head.toString(),'%PDF-');}}
+ const submissions=await models.pengajuan_prestasi.findAll();assert.deepEqual(new Set(submissions.map(row=>row.status)),new Set(['DRAF','MENUNGGU','DITOLAK','DITERIMA']));
+ const approved=submissions.find(row=>row.status==='DITERIMA');assert.ok(approved.id_portofolio);assert.ok(fs.existsSync(path.resolve(__dirname,'../storage/prestasi',approved.lokasi_berkas)));
  const wrong=await api('/admin/overview',tokens.student);assert.equal(wrong.status,403);
 });
 test('rerunning seed and reset without matching target cannot change a populated database',async()=>{

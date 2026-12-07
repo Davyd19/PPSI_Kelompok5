@@ -1,5 +1,6 @@
 const app = require('./app');
-const { port, host } = require('./config/env');
+const { port, host, assertServerEnvironment } = require('./config/env');
+assertServerEnvironment();
 const server = app.listen(port, host, () => console.log(`SIM Kesiswaan API berjalan di http://${host}:${port}/api/v1`));
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;

@@ -55,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
     title: title,
     child: Text(
       title == 'Lupa kata sandi'
-          ? 'Pemulihan kata sandi belum tersedia. Hubungi administrator setelah akun sekolah diterbitkan.'
+          ? 'Hubungi Admin sekolah untuk mengatur ulang kata sandi akun Anda.'
           : 'Hubungi administrator sekolah jika memerlukan bantuan akun.',
     ),
   );

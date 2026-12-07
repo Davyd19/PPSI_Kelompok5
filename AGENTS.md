@@ -10,6 +10,7 @@ Sebelum mengubah kode, baca [aturan sistem](docs/SYSTEM_RULES.md), kemudian pand
 - Profil bersama hanya boleh mengubah kontak/foto; identitas resmi dan agama/jenis kelamin tetap Admin. Impor siswa wajib melalui pratinjau dan transaksi atomik; jangan mengubah sandi/username lama atau memindahkan kelas lewat impor. Baca docs/api/PROFILE_AND_IMPORT.md.
 - Perubahan skema memakai migrasi tambahan. Jangan mengedit migrasi yang sudah dipakai, menjalankan sync alter, DROP/reset database, atau menimpa akun lama tanpa instruksi eksplisit.
 - Rahasia tetap di konfigurasi lokal; jangan menulis kata sandi/hash/token ke audit atau log. Akun contoh dijelaskan terpisah dalam panduan pengembangan.
+- Data presentasi hanyalah data awal fiktif untuk akun normal. Pertahankan seeder terpisah dan jangan menambahkan mode login atau role demo. Untuk server publik ikuti `deploy/README.md`, gunakan sandi privat dan jangan jalankan seed contoh lokal.
 - Jalankan pemeriksaan yang relevan dengan perubahan. Integrasi memakai database QA terpisah. Jangan build APK jika pengguna memilih membangunnya sendiri.
 - Sebutkan pengujian yang benar-benar dijalankan serta keterbatasannya. Widget test bukan bukti bahwa aplikasi sudah diuji di perangkat Android.
 - Saat aturan berubah dengan persetujuan pengguna, perbarui SYSTEM_RULES, kontrak API dan pengujian terkait. Laporan lama di docs/archive adalah riwayat, bukan spesifikasi terkini.

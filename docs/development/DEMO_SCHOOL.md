@@ -20,9 +20,11 @@ Jika perintah gagal, jangan berulang kali reset tanpa memeriksa penyebab. Baca l
 
 ## Dataset dan akun
 
-Dataset: 180 siswa, enam kelas (X-1 sampai XII-2), 24 pegawai, 160 akun orang tua, enam ekstrakurikuler, riwayat semester berjalan, pelanggaran/pendampingan, prestasi, badge otomatis, notifikasi dan audit. Kalender presensi demo menggunakan Senin–Jumat; bukan kalender resmi sekolah. Sesi sekolah hari pengisian sengaja belum dibuat untuk demo QR langsung. Nama siswa dan orang tua menggunakan pasangan nama yang sesuai jenis kelamin; semua siswa mempunyai agama dan jenis kelamin. Sesi Zuhur demo memakai snapshot siswa Muslim, dengan Hadir, Berhalangan dan Tidak Salat yang terpisah; siswa non-Muslim tidak dimasukkan. Saat ini dataset membutuhkan sedikitnya 70 hari semester berjalan agar semua riwayat dapat diperagakan.
+Dataset: 180 siswa, enam kelas (X-1 sampai XII-2), 24 pegawai, 160 akun orang tua, enam ekstrakurikuler, riwayat semester berjalan, pelanggaran/pendampingan, prestasi, pengajuan prestasi siswa dalam berbagai status, badge otomatis, notifikasi dan audit. Kalender presensi demo menggunakan Senin–Jumat; bukan kalender resmi sekolah. Sesi sekolah hari pengisian sengaja belum dibuat untuk demo QR langsung. Nama siswa dan orang tua menggunakan pasangan nama yang sesuai jenis kelamin; semua siswa mempunyai agama dan jenis kelamin. Sesi Zuhur demo memakai snapshot siswa Muslim, dengan Hadir, Berhalangan dan Tidak Salat yang terpisah; siswa non-Muslim tidak dimasukkan. Saat ini dataset membutuhkan sedikitnya 70 hari semester berjalan agar semua riwayat dapat diperagakan.
 
 Sandi semua akun demo baru: **Sekolah2026!**. Akun dan tugas lengkap tersedia di `backend/storage/demo/<database>/akun-demo.csv`; statistik serta pemetaan tanpa sandi di ringkasan-demo.json. Kata sandi tersebut hanya untuk demo lokal.
+
+Untuk presentasi di server AWS, gunakan [panduan deploy](../../deploy/README.md). Seeder presentasi menghasilkan data dan akun dengan alur aplikasi yang sama, tetapi meminta sandi terpisah yang tidak disimpan di CSV atau repo. Jangan menjalankan seeder lokal ini pada server publik.
 
 | Login | Tampilan/tugas | Platform |
 |---|---|---|

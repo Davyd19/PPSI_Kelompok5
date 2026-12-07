@@ -11,6 +11,7 @@ Dokumen ini menjadi rujukan aturan bisnis bersama tim dan AI. Instalasi ada di [
 - Backend memeriksa status akun, peran dan masa penugasan pada permintaan. Menyembunyikan menu bukan otorisasi.
 - Orang Tua hanya melihat anak yang terhubung dalam masa hubungan; Wali Kelas dan Pembina mengikuti kelas/kegiatan yang ditugaskan. Orang Tua yang juga Guru boleh memiliki akun terpisah.
 - Login, refresh dan logout memakai API bersama. Logout mencabut sesi perangkat; reset kata sandi/penonaktifan mencabut sesi akun. Seed ulang tidak menimpa sandi/status akun yang sudah ada.
+- Data fiktif untuk presentasi diisi ke tabel dan akun biasa, lalu memakai alur login serta kewenangan yang sama. Tidak ada peran, pemilih, endpoint, atau tampilan khusus demo. Sandi presentasi tidak boleh sama dengan sandi contoh lokal dan tidak dicatat di repository.
 
 ## Akademik
 

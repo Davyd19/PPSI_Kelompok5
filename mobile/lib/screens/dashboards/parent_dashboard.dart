@@ -9,7 +9,6 @@ class ParentDashboard extends StatefulWidget {
   const ParentDashboard({
     super.key,
     this.api,
-    this.data,
     this.name,
     this.onAttendance,
     this.onAchievements,
@@ -20,7 +19,6 @@ class ParentDashboard extends StatefulWidget {
   });
 
   final AuthApi? api;
-  final Map<String, dynamic>? data;
   final String? name;
   final VoidCallback? onAttendance;
   final VoidCallback? onAchievements;
@@ -132,11 +130,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    // Fallback for legacy demo mode (role_home_screen.dart) when api == null
-    if (widget.api == null && widget.data != null) {
-      return _buildLegacyDemo(context, widget.data!);
-    }
-
     if (_loading && _backendData == null) {
       return const SchoolLoading();
     }
@@ -837,21 +830,4 @@ class _ParentDashboardState extends State<ParentDashboard> {
       ),
     ),
   );
-
-  Widget _buildLegacyDemo(BuildContext context, Map<String, dynamic> data) {
-    final p = data['parent'] as Map? ?? const {};
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          p['child']?.toString() ?? 'Anak',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        Text(
-          '${p['classroom'] ?? '-'} · ${data['period'] ?? ''}',
-          style: const TextStyle(fontSize: 12),
-        ),
-      ],
-    );
-  }
 }
