@@ -56,9 +56,8 @@ async function refresh(req, res) {
       await session.update({ dicabut: new Date() }, { transaction });
       return null;
     }
-    const role = candidate.jenis_akun === 'guru' ? await models.peran.findByPk(user.id_peran_utama,{transaction}) : null;
-    const primary = candidate.jenis_akun === 'guru' ? role?.kode : candidate.jenis_akun.toUpperCase();
-    if (!require('../utils/account-access').allowedPlatform(primary,session.platform)) {
+    const profile = await require('../utils/account-access').publicUser(candidate.jenis_akun, user, session.platform);
+    if (!profile.available_roles.length) {
       await session.update({dicabut:new Date()},{transaction}); return null;
     }
     await stored.update({ dipakai: new Date() }, { transaction });

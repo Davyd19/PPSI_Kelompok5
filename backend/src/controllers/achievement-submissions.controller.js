@@ -18,7 +18,9 @@ function studentGuard(req) {
   if (req.authPlatform !== 'mobile' || req.user.kind !== 'siswa') throw fail(403, 'FORBIDDEN', 'Pengajuan hanya tersedia untuk siswa melalui mobile.');
 }
 function staffGuard(req) {
-  if (req.authPlatform !== 'web' || req.user.kind !== 'guru' || req.user.primary_role !== 'KESISWAAN') throw fail(403, 'FORBIDDEN', 'Pemeriksaan hanya tersedia untuk Kesiswaan.');
+  const permittedSurface = req.authPlatform === 'web' ||
+    (req.authPlatform === 'mobile' && req.kesiswaanMobileScope === true);
+  if (!permittedSurface || req.user.kind !== 'guru' || !req.user.available_roles.includes('KESISWAAN')) throw fail(403, 'FORBIDDEN', 'Pemeriksaan hanya tersedia untuk Kesiswaan.');
 }
 function bodyKeys(body, allowed) {
   if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !allowed.includes(k))) throw invalid('Atribut pengajuan tidak dapat diubah.');
@@ -149,7 +151,8 @@ exports.decide = async (req, res) => {
     await activeStudent(reference.id_siswa, t);
     const reviewer = await models.guru.findByPk(req.user.id, opts(t));
     const role = reviewer && await models.peran.findByPk(reviewer.id_peran_utama, { transaction: t });
-    if (!reviewer || reviewer.status_akun !== 'AKTIF' || role?.kode !== 'KESISWAAN') throw fail(403, 'FORBIDDEN', 'Kewenangan pemeriksa sudah berakhir.');
+    const granted = reviewer && (role?.kode === 'KESISWAAN' || await models.role_grant.findOne({where:{id_guru:reviewer.id,kode_peran:'KESISWAAN'},transaction:t}));
+    if (!reviewer || reviewer.status_akun !== 'AKTIF' || !granted) throw fail(403, 'FORBIDDEN', 'Kewenangan pemeriksa sudah berakhir.');
     const row = await models.pengajuan_prestasi.findByPk(reference.id, opts(t));
     if (row.status === status) return row;
     if (row.status !== 'MENUNGGU') throw conflict('Pengajuan sudah diputuskan atau belum dikirim.');

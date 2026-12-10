@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 let server, table, actions;
 before(async () => {
-  server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+  server = await createServer({ configLoader: 'runner',  server: { middlewareMode: true }, appType: 'custom' });
   table = await server.ssrLoadModule('/src/components/TableUi.jsx');
   actions = await server.ssrLoadModule('/src/components/ManagementUi.jsx');
 });

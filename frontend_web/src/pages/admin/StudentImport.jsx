@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { apiRequest } from '../../api/client';
 import Button from '../../components/Button';
+import PasswordInput from '../../components/PasswordInput';
 import { TableFrame } from '../../components/TableUi';
 import { Modal } from '../../components/ManagementUi';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -19,10 +20,12 @@ export default function StudentImport({ year, years, onClose, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
+  const [editing, setEditing] = useState(null);
   const summary = preview ? summarizeImport(preview.rows, choices) : null;
 
   function clearPreview() {
     setPreview(null);
+    setEditing(null);
     setChoices({});
     setPage(0);
   }
@@ -73,9 +76,20 @@ export default function StudentImport({ year, years, onClose, onSaved }) {
       onSaved();
     });
   }
+  async function saveEdit() {
+    if (!editing || busy) return;
+    await run(async () => {
+      const response = await apiRequest(`/admin/student-import/${preview.batch_id}/rows/${editing.line}`, {
+        method: 'PATCH', body: Object.fromEntries(Object.entries(editing.values).filter(([key, value]) => key !== 'kata_sandi_awal' || value)),
+      });
+      setPreview(response.data);
+      setChoices({});
+      setEditing(null);
+    });
+  }
 
   return <Modal title="Impor Siswa dari Excel" onClose={onClose} busy={busy} wide={Boolean(preview)}>
-    <p>Gunakan template .xlsx, maksimal 1.000 siswa/5 MB. NISN disimpan sebagai teks. Periksa perubahan dan pilih tindakan sebelum menyimpan.</p>
+    <p>Gunakan template .xlsx, maksimal 1.000 siswa/5 MB. NISN disimpan sebagai teks. Periksa dan ubah isian baris bila perlu sebelum menyimpan.</p>
     {error && <p role="alert" className="form-error">{error}</p>}
     {result ? <div role="status">
       <h3>Impor selesai</h3>
@@ -96,7 +110,7 @@ export default function StudentImport({ year, years, onClose, onSaved }) {
         <Button className="primary" disabled={busy || !file} onClick={inspectFile}>{busy ? 'Memproses…' : 'Periksa file'}</Button>
       </div>
       {preview && <>
-        <p className="muted">Lewati baris hanya mengabaikan baris dari file ini, bukan menghapus siswa. Baris bermasalah harus diperbaiki di Excel lalu diperiksa ulang.</p>
+        <p className="muted">Lewati baris hanya mengabaikan baris dari file ini, bukan menghapus siswa. Baris dapat diubah di pratinjau dan akan diperiksa ulang oleh server.</p>
         <p role="status" aria-live="polite">{summary.created} akan ditambahkan · {summary.updated} akan diperbarui · {summary.skipped} dilewati · {summary.unresolved} konflik belum dipilih · {summary.invalid} bermasalah</p>
         <TableFrame label="Pratinjau impor siswa" className="student-import-preview">
           <table><thead><tr><th>Baris</th><th>NISN / nama</th><th>Hasil pemeriksaan</th><th>Perubahan / keterangan</th><th>Tindakan</th></tr></thead><tbody>
@@ -110,10 +124,11 @@ export default function StudentImport({ year, years, onClose, onSaved }) {
                 {row.status === 'CONFLICT' && <option value="">Pilih tindakan</option>}
                 <option value="APPLY">{row.status === 'NEW' ? 'Impor siswa baru' : 'Gunakan perubahan dari file'}</option>
                 <option value="SKIP">Lewati baris</option>
-              </select> : <span className="muted">{row.status === 'ERROR' ? 'Perbaiki di Excel' : 'Tidak ada perubahan'}</span>}</td>
+              </select> : <span className="muted">{row.status === 'ERROR' ? 'Perbaiki baris' : 'Tidak ada perubahan'}</span>} <Button disabled={busy} onClick={() => setEditing({ line: row.line, values: { ...row.values, kata_sandi_awal: '' } })}>Ubah</Button></td>
             </tr>)}
           </tbody></table>
         </TableFrame>
+        {editing && <section className="card"><h3>Ubah baris {editing.line}</h3><div className="admin-form-grid">{['nisn', 'nama', 'nis', 'jenis_kelamin', 'agama', 'identitas_login', 'email', 'telepon', 'kelas', 'tanggal_masuk', 'kata_sandi_awal'].map(key => <label className="admin-field" key={key}>{fieldLabels[key] || key.replaceAll('_', ' ')}{key === 'kata_sandi_awal' ? <PasswordInput value={editing.values[key] ?? ''} onChange={event => setEditing(current => ({ ...current, values: { ...current.values, [key]: event.target.value } }))} /> : <input type="text" value={editing.values[key] ?? ''} onChange={event => setEditing(current => ({ ...current, values: { ...current.values, [key]: event.target.value } }))} />}</label>)}</div><p className="muted">Kata sandi lama tidak ditampilkan atau diubah. Isi kata sandi awal hanya untuk siswa baru bila diperlukan.</p><div className="form-actions"><Button onClick={() => setEditing(null)}>Batal</Button><Button className="primary" disabled={busy} onClick={saveEdit}>Periksa perubahan</Button></div></section>}
         <div className="form-actions">
           <Button disabled={page === 0 || busy} onClick={() => setPage(p => p - 1)}>Sebelumnya</Button>
           <span>{page + 1} / {Math.max(1, Math.ceil(preview.rows.length / 20))}</span>

@@ -410,30 +410,6 @@ class _AttendanceConfirmationScreenState
                 ),
                 const SizedBox(height: 18),
 
-                // Button: Kembali ke Home
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF0A2540),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _navigateHome,
-                    icon: const Icon(Icons.home_outlined, size: 18),
-                    label: const Text(
-                      'Kembali ke Home',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-
                 // Button: Lihat Riwayat Presensi
                 TextButton.icon(
                   onPressed: () {

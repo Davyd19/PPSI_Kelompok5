@@ -3,7 +3,6 @@ import 'dart:async';
 
 import '../../widgets/school_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../network/school_attendance_api.dart';
@@ -603,13 +602,6 @@ class _QrPageState extends State<_QrPage> {
     }
   }
 
-  Future<void> _copy() async {
-    final token = _token;
-    if (token == null) return;
-    await Clipboard.setData(ClipboardData(text: token.code));
-    if (mounted) _toast(context, 'Kode QR disalin.');
-  }
-
   Future<void> _closeQr() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -777,11 +769,6 @@ class _QrPageState extends State<_QrPage> {
                             ),
                           ),
                         ],
-                      ),
-                      TextButton.icon(
-                        onPressed: token == null ? null : _copy,
-                        icon: const Icon(Icons.copy, size: 18),
-                        label: const Text('Salin kode QR'),
                       ),
                     ],
                   ),

@@ -1,5 +1,6 @@
 const { Op, QueryTypes } = require('sequelize');
 const { sequelize, models } = require('../models');
+const PDFDocument = require('pdfkit');
 const { today } = require('./auth.controller');
 const audit = require('../utils/audit');
 const fail = require('../utils/api-error');
@@ -111,6 +112,37 @@ exports.exportReports = (req, res) => exportRows(req, res, reportSql(), verifica
   ['id','siswa','kelas','kategori','nomor_versi','pelapor','pemeriksa','waktu_kejadian','status_verifikasi','status_tindak_lanjut'], 'pelanggaran');
 exports.exportAttendance = (req, res) => exportRows(req, res, attendanceSql(), presence, 'tanggal DESC,id_sesi DESC,id_siswa',
   ['tanggal','jenis_sesi','id_siswa','siswa','kelas','status_kehadiran'], 'presensi');
+
+async function exportPdf(req, res, sql, statuses, order, title, name, columns) {
+  const filters = options(req, statuses);
+  const rows = await select(sql + ' ORDER BY ' + order, filters);
+  const doc = new PDFDocument({ size: 'A4', margin: 42, info: { Title: title, Author: 'SIM Kesiswaan' } });
+  res.type('application/pdf').attachment(name + '.pdf');
+  doc.pipe(res);
+  const width = doc.page.width - 84;
+  const bottom = () => doc.page.height - 48;
+  const heading = () => {
+    doc.fillColor('#0E2A47').font('Helvetica-Bold').fontSize(17).text(title);
+    doc.font('Helvetica').fontSize(9).fillColor('#5A6A7C').text(`SMAN 12 Padang · ${filters.start} sampai ${filters.end} · ${rows.length} baris`);
+    doc.moveDown();
+  };
+  heading();
+  if (!rows.length) doc.fillColor('#5A6A7C').fontSize(11).text('Tidak ada data sesuai filter.');
+  for (const row of rows) {
+    const details = columns.map(([label, key]) => `${label}: ${row[key] instanceof Date ? row[key].toISOString().slice(0, 16) : row[key] ?? '–'}`).join('   |   ');
+    const height = doc.heightOfString(details, { width, lineGap: 2 }) + 12;
+    if (doc.y + height > bottom()) { doc.addPage(); heading(); }
+    const y = doc.y;
+    doc.fillColor('#23364D').font('Helvetica').fontSize(9).text(details, 42, y + 5, { width, lineGap: 2 });
+    doc.moveTo(42, y + height).lineTo(42 + width, y + height).strokeColor('#E3E8F0').lineWidth(0.5).stroke();
+    doc.y = y + height + 2;
+  }
+  doc.end();
+}
+exports.exportReportsPdf = (req, res) => exportPdf(req, res, reportSql(), verification, 'waktu_kejadian DESC,id DESC', 'Laporan Pelanggaran', 'pelanggaran',
+  [['Siswa', 'siswa'], ['Kelas', 'kelas'], ['Kategori', 'kategori'], ['Waktu', 'waktu_kejadian'], ['Status', 'status_verifikasi']]);
+exports.exportAttendancePdf = (req, res) => exportPdf(req, res, attendanceSql(), presence, 'tanggal DESC,id_sesi DESC,id_siswa', 'Laporan Presensi', 'presensi',
+  [['Tanggal', 'tanggal'], ['Sesi', 'jenis_sesi'], ['Siswa', 'siswa'], ['Kelas', 'kelas'], ['Status', 'status_kehadiran']]);
 
 exports.dashboard = async (req, res) => {
   const filters = options(req, verification);

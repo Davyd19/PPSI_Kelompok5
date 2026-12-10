@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 
 let server, BadgeForm;
 before(async () => {
-  server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+  server = await createServer({ configLoader: 'runner',  server: { middlewareMode: true, hmr: false }, appType: 'custom' });
   ({ BadgeForm } = await server.ssrLoadModule('/src/pages/admin/CompositeForms.jsx'));
 });
 after(async () => { await server?.close(); });

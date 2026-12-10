@@ -183,3 +183,14 @@
 .ks-layout .ks-top .ks-profile-card .ks-profile-actions .ks-profile-logout {color: #b73442;}
 .ks-layout .ks-top .ks-profile-card .ks-profile-actions .ks-profile-logout:hover {background: #fff1f3;}
 .ks-layout .ks-profile-actions button:focus-visible {outline: 2px solid #90b7db;outline-offset: -2px;}
+@media (max-width: 860px) {
+  .ks-layout .ks-top {position:relative;z-index:30;overflow:visible;isolation:auto}
+  .ks-layout .ks-profile {z-index:31}
+  .ks-layout .ks-profile-card {z-index:32;right:0;max-height:calc(100dvh - 90px);overflow-y:auto}
+}
+@media (max-width: 600px) {
+  .ks-layout .ks-top-context {flex:1;min-width:0}
+  .ks-layout .ks-school {min-width:0;max-width:calc(100vw - 140px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ks-layout .ks-profile summary>span {display:none}
+  .ks-layout .ks-profile-card {width:min(256px,calc(100vw - 24px))}
+}

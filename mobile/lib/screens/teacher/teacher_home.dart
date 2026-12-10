@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../network/attendance_recap_api.dart';
 import '../../network/auth_api.dart';
 import '../../network/school_attendance_api.dart';
+import '../../network/teacher_profile_api.dart';
 import '../../widgets/attendance_widgets.dart';
 import '../../app/account_capabilities.dart';
 import 'teacher_home_sections.dart';
@@ -42,6 +43,8 @@ class _TeacherHomeState extends State<TeacherHome> {
   RecapPage? _week;
   bool _loading = true;
   String? _sessionError, _weekError;
+  String? _homeroomError;
+  List<String> _homeroomClasses = const [];
 
   @override
   void initState() {
@@ -53,7 +56,7 @@ class _TeacherHomeState extends State<TeacherHome> {
     setState(() => _loading = true);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    String? sessionError, weekError;
+    String? sessionError, weekError, homeroomError;
     final results = await Future.wait<Object?>([
       _sessions.today().then<Object?>(
         (v) => v,
@@ -76,6 +79,14 @@ class _TeacherHomeState extends State<TeacherHome> {
               return null;
             },
           ),
+      if (widget.capabilities.isHomeroom)
+        TeacherProfileApi(widget.api).load().then<Object?>(
+          (profile) => profile.homeroomClasses,
+          onError: (Object e) {
+            homeroomError = e.toString();
+            return null;
+          },
+        ),
     ]);
     if (!mounted) return;
     setState(() {
@@ -83,6 +94,10 @@ class _TeacherHomeState extends State<TeacherHome> {
       _week = results[1] as RecapPage?;
       _sessionError = sessionError;
       _weekError = weekError;
+      _homeroomError = homeroomError;
+      if (widget.capabilities.isHomeroom && results.length > 2 && results[2] != null) {
+        _homeroomClasses = List<String>.from(results[2] as List);
+      }
       _loading = false;
     });
   }
@@ -106,6 +121,16 @@ class _TeacherHomeState extends State<TeacherHome> {
               capabilities: widget.capabilities,
               onOpen: widget.onOpenFeature,
             ),
+            if (widget.capabilities.isHomeroom) ...[
+              const SizedBox(height: 12),
+              SchoolCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Kelas wali aktif', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Text(_homeroomError != null ? 'Kelas belum dapat dimuat. Tarik layar untuk mencoba lagi.' :
+                  _loading && _homeroomClasses.isEmpty ? 'Memuat kelas…' :
+                  _homeroomClasses.isEmpty ? 'Belum ada kelas yang ditugaskan.' : _homeroomClasses.join(', ')),
+              ])),
+            ],
             const SizedBox(height: 18),
             _title('Presensi Hari Ini', Icons.today_outlined, sectionBlue),
             TeacherAttendanceSection(

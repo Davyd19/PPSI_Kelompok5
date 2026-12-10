@@ -3,6 +3,7 @@ import { useConfirm } from '../../hooks/useConfirm';
 import { apiRequest } from '../../api/client';
 import Button from '../../components/Button';
 import Icon from '../../components/Icon';
+import PasswordInput from '../../components/PasswordInput';
 import { badgeIconCodes } from '../../utils/badge-icons';
 import { Modal as Dialog } from '../../components/ManagementUi';
 import { sameValues } from '../../utils/management';
@@ -19,15 +20,21 @@ export function RelationField({
   onChange
 }) {
   const [search, setSearch] = useState(''),
-    [page, setPage] = useState(1),
     [rows, setRows] = useState([]),
     [selected, setSelected] = useState(null),
     [total, setTotal] = useState(0),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [open, setOpen] = useState(false);
+  const container = useRef(null);
+  useEffect(() => {
+    const close = event => { if (!container.current?.contains(event.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, []);
   useEffect(() => {
     const c = new AbortController();
     const timer = setTimeout(() => {
-      apiRequest(`/admin/lookups/${field.ref}?group=${field.lookupGroup || ''}&q=${encodeURIComponent(search)}&page=${page}&limit=20`, {
+      apiRequest(`/admin/lookups/${field.ref}?group=${field.lookupGroup || ''}&q=${encodeURIComponent(search)}&page=1&limit=100`, {
         signal: c.signal
       }).then(p => {
         setRows(p.data);
@@ -41,7 +48,7 @@ export function RelationField({
       clearTimeout(timer);
       c.abort();
     };
-  }, [field.ref, field.lookupGroup, search, page]);
+  }, [field.ref, field.lookupGroup, search]);
   useEffect(() => {
     if (!value) {
       setSelected(null);
@@ -58,11 +65,16 @@ export function RelationField({
       active = false;
     };
   }, [value, field.ref]);
-  const choices = selected && !rows.some(r => String(r.id) === String(selected.id)) ? [selected, ...rows] : rows;
-  return <div className="relation-input"><input aria-label={`Cari ${field.label}`} placeholder="Cari pilihan…" value={search} onChange={e => {
-      setSearch(e.target.value);
-      setPage(1);
-    }} /><select id={field.name ? `field-${field.name}` : undefined} aria-label={field.label} value={value ?? ''} onChange={e => onChange(e.target.value)}><option value="">{field.nullable ? 'Tidak dipilih' : 'Pilih data'}</option>{choices.map(r => <option key={r.id} value={r.id}>{r.label} · #{r.id}</option>)}</select><div className="lookup-pager"><Button disabled={page === 1} onClick={() => setPage(p => p - 1)}>Sebelumnya</Button><small>{page} · {total} pilihan</small><Button disabled={page * 20 >= total} onClick={() => setPage(p => p + 1)}>Berikutnya</Button></div>{error && <small role="alert">{error}</small>}</div>;
+  return <div className="relation-input" ref={container}>
+    <input id={field.name ? `field-${field.name}` : undefined} role="combobox" aria-label={`Cari ${field.label}`} aria-expanded={open} aria-autocomplete="list" placeholder={`Ketik nama ${field.label.toLowerCase()}…`} value={open ? search : selected?.label || search} onFocus={() => { setSearch(''); setOpen(true); }} onChange={e => { setSearch(e.target.value); onChange(''); setOpen(true); }} />
+    {open && <div className="relation-options" role="listbox" aria-label={`Pilihan ${field.label}`}>
+      {field.nullable && <button type="button" role="option" aria-selected={!value} onClick={() => { onChange(''); setSelected(null); setSearch(''); setOpen(false); }}>Tidak dipilih</button>}
+      {rows.map(row => <button type="button" role="option" aria-selected={String(value) === String(row.id)} key={row.id} onClick={() => { onChange(String(row.id)); setSelected(row); setSearch(''); setOpen(false); }}>{row.label} · #{row.id}</button>)}
+      {!rows.length && <span className="muted">Tidak ada pilihan yang cocok.</span>}
+      {total > rows.length && <small>Ketik nama atau identitas agar hasil lebih spesifik.</small>}
+    </div>}
+    {error && <small role="alert">{error}</small>}
+  </div>;
 }
 function fullEditor(spec, row, accountOnly) {
   if (accountOnly) return false;
@@ -80,7 +92,7 @@ export function Editor({
   registerGuard,
   onClose
 }) {
-  const fields = accountOnly ? spec.fields.filter(f => ['identitas_login', 'status_akun', 'id_peran_utama'].includes(f.name)) : spec.fields.filter(f => !(f.name in fixedValues)).map(f => resource === 'siswa' && !row && ['jenis_kelamin', 'agama'].includes(f.name) ? {...f, nullable: false} : f);
+  const fields = accountOnly ? spec.fields.filter(f => ['identitas_login', 'status_akun', 'id_peran_utama'].includes(f.name)) : spec.fields.filter(f => !(f.name in fixedValues) && !(resource === 'hubungan' && ['tanggal_mulai', 'tanggal_selesai', 'alasan_berakhir'].includes(f.name))).map(f => resource === 'siswa' && !row && ['jenis_kelamin', 'agama'].includes(f.name) ? {...f, nullable: false} : f);
   const [values, setValues] = useState(() => Object.fromEntries(fields.map(f => [f.name, f.type === 'datetime' ? dateInput(row?.[f.name]) : row?.[f.name] ?? preset[f.name] ?? (f.type === 'boolean' ? false : '')]))),
     [password, setPassword] = useState(''),
     [error, setError] = useState(''),
@@ -138,6 +150,14 @@ export function Editor({
     setError('');
     setErrors({});
     try {
+      const fieldErrors = {};
+      for (const field of fields) {
+        const value = values[field.name];
+        if (field.type === 'integer' && value !== '' && value != null && !Number.isSafeInteger(Number(value))) fieldErrors[field.name] = 'Isi bilangan bulat yang sah.';
+        if (field.name === 'kapasitas' && value !== '' && value != null && (Number(value) < 1 || Number(value) > 1000)) fieldErrors[field.name] = 'Kapasitas harus 1–1000, atau kosong untuk tanpa batas.';
+      }
+      if (resource === 'periode_ekskul' && values.pendaftaran_mulai && values.pendaftaran_selesai && values.pendaftaran_selesai < values.pendaftaran_mulai) fieldErrors.pendaftaran_selesai = 'Akhir pendaftaran harus setelah waktu mulai.';
+      if (Object.keys(fieldErrors).length) { setErrors(fieldErrors); setError('Periksa kembali angka dan tanggal pada formulir.'); return; }
       const body = { ...fixedValues };
       for (const f of fields) {
         let v = values[f.name];
@@ -145,6 +165,7 @@ export function Editor({
         if (v === '' || v == null) v = null;else if (f.type === 'datetime') v = new Date(`${v}:00+07:00`).toISOString();else if (f.type === 'id' || f.type === 'integer') v = Number(v);
         body[f.name] = v;
       }
+      if (resource === 'hubungan' && !row) { body.tanggal_mulai = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); body.tanggal_selesai = null; }
       if (!row && ['guru', 'siswa', 'orang_tua'].includes(resource)) body.kata_sandi = password;
       if (row && ['versi_badge', 'level', ...temporal].includes(resource)) for (const k of Object.keys(body)) if (String(body[k] ?? '') === String(row[k] ?? '')) delete body[k];
       const impacts = [];
@@ -192,10 +213,10 @@ export function Editor({
               }))}><option value="true">Ya</option><option value="false">Tidak</option></select> : f.type === 'text' ? <textarea id={`field-${f.name}`} value={values[f.name]} rows={4} onChange={e => setValues(s => ({
                 ...s,
                 [f.name]: e.target.value
-              }))} /> : <input id={`field-${f.name}`} type={f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : f.type === 'integer' ? 'number' : f.name === 'email' ? 'email' : 'text'} value={values[f.name] ?? ''} onChange={e => setValues(s => ({
+              }))} /> : <input id={`field-${f.name}`} type={f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : f.type === 'integer' ? 'number' : f.name === 'email' ? 'email' : 'text'} min={f.name === 'kapasitas' || f.name === 'nomor_versi' ? 1 : undefined} max={f.name === 'kapasitas' ? 1000 : undefined} step={f.type === 'integer' ? 1 : undefined} value={values[f.name] ?? ''} onChange={e => setValues(s => ({
                 ...s,
                 [f.name]: e.target.value
-              }))} />} {errors[f.name] && <small className="form-error">{errors[f.name]}</small>}</div>)}</div></section>)}{!row && ['guru', 'siswa', 'orang_tua'].includes(resource) && <div className="admin-field"><label htmlFor="initial-password">Kata sandi awal *</label><input id="initial-password" autoComplete="new-password" type="password" value={password} onChange={e => setPassword(e.target.value)} /><small>10–128 karakter. Sampaikan kepada pemilik akun secara pribadi.</small></div>}</div></fieldset>{error && <p role="alert" className="form-error">{error}</p>}<div className="form-actions"><Button disabled={busy} onClick={close}>Batal</Button><Button className="primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</Button></div></form>;
+              }))} />} {errors[f.name] && <small className="form-error">{errors[f.name]}</small>}</div>)}</div></section>)}{!row && ['guru', 'siswa', 'orang_tua'].includes(resource) && <div className="admin-field"><label htmlFor="initial-password">Kata sandi awal *</label><PasswordInput id="initial-password" autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /><small>10–128 karakter. Sampaikan kepada pemilik akun secara pribadi.</small></div>}</div></fieldset>{error && <p role="alert" className="form-error">{error}</p>}<div className="form-actions">{!full && <Button disabled={busy} onClick={close}>Batal</Button>}<Button className="primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</Button></div></form>;
   if (full) return <section className="card admin-editor-page"><div className="card-heading"><h2>{row ? 'Ubah' : 'Tambah'} {spec.label}</h2><Button disabled={busy} onClick={close}>Kembali ke daftar</Button></div>{content}</section>;
   return <Dialog title={`${row ? 'Ubah' : 'Tambah'} ${spec.label}`} busy={busy} onClose={close}>{content}</Dialog>;
 }

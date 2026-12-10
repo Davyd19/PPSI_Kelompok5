@@ -42,6 +42,7 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
   final _reasons = <int, TextEditingController>{};
   final _common = TextEditingController();
   final _search = TextEditingController();
+  final _listScroll = ScrollController();
   _Filter _filter = _Filter.all;
   bool _showErrors = false, _saving = false;
   Object? _error;
@@ -59,6 +60,7 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
     }
     _common.dispose();
     _search.dispose();
+    _listScroll.dispose();
     super.dispose();
   }
 
@@ -265,6 +267,7 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
       setState(_resetInputs);
       _toast('$count presensi kelas ${_class!.name} tersimpan.');
       await _loadStudents();
+      if (_listScroll.hasClients) _listScroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     } catch (error) {
       if (mounted) _toast(error);
       await _loadStudents();
@@ -404,10 +407,19 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
                 (s.nis ?? '').contains(query)))
           (i + 1, s),
     ];
+    visible.sort((a, b) {
+      final left = a.$2.recordedAt, right = b.$2.recordedAt;
+      if (left == null && right == null) return a.$1.compareTo(b.$1);
+      if (left == null) return 1;
+      if (right == null) return -1;
+      final recent = right.compareTo(left);
+      return recent == 0 ? a.$1.compareTo(b.$1) : recent;
+    });
     final pending = students.where((s) => s.isPending).length;
     return RefreshIndicator(
       onRefresh: _loadStudents,
       child: ListView(
+        controller: _listScroll,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
           // Pencarian selalu di paling atas halaman.

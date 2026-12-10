@@ -410,6 +410,10 @@ class AuthApi {
     upload: (bytes: bytes, contentType: contentType, filename: filename),
   );
 
+  Future<Uint8List> downloadBytes(String path) async => Uint8List.fromList(
+    List<int>.from(await _authenticated(path, binary: true) as List),
+  );
+
   /// Seperti [send] (GET), tetapi mengembalikan seluruh amplop `{data, meta}`.
   Future<Map<String, dynamic>> sendWithMeta(String path) async =>
       await _authenticated(path, envelope: true) as Map<String, dynamic>;

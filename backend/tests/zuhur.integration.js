@@ -29,8 +29,11 @@ test('only female Muslim participant can declare; confirmation and authenticatio
  assert.equal((await api(path,tokens[1],{konfirmasi:true})).status,403);
  assert.equal((await api(path,tokens[2],{konfirmasi:true})).status,403);
  assert.equal((await api(path,tokens[3],{konfirmasi:true})).status,403);
- const info=await api('/student/attendance/zuhur',tokens[0]);assert.equal(info.data.can_declare,true);
+ const originalStart=session.qr_aktif_mulai;
+ await session.update({qr_aktif_mulai:new Date(Date.now()+60_000)});
+ const info=await api('/student/attendance/zuhur',tokens[0]);assert.equal(info.data.window,'TERJADWAL');assert.equal(info.data.can_declare,true);
  const good=await api(path,tokens[0],{konfirmasi:true});assert.equal(good.status,201,JSON.stringify(good));assert.equal(good.data.status_kehadiran,'PENGECUALIAN_SAH');
+ await session.update({qr_aktif_mulai:originalStart});
  assert.equal((await api(path,tokens[0],{konfirmasi:true})).status,409);
  assert.equal((await api('/student/attendance/zuhur',tokens[0])).data.can_declare,false);
 });

@@ -1,6 +1,6 @@
 const { Readable } = require('node:stream');
 const { createInflateRaw } = require('node:zlib');
-const headers = require('./student-import-format');
+const formats = require('./account-import-format');
 
 const LIMITS = Object.freeze({ input: 5 * 1024 * 1024, expanded: 25 * 1024 * 1024, entry: 10 * 1024 * 1024, entries: 256 });
 const invalid = () => new Error('File Excel tidak valid atau melampaui batas pemrosesan.');
@@ -93,16 +93,19 @@ async function validateZip(buffer, overrides = {}) {
   return { entries: files.length, expanded: total };
 }
 
-async function parseWorkbook(buffer) {
+async function parseWorkbook(buffer, kind = 'siswa') {
+  const headers = formats[kind];
+  if (!headers) throw invalid();
   await validateZip(buffer);
   const ExcelJS = require('exceljs');
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
-  if (workbook.worksheets.length !== 1) throw new Error('Gunakan satu sheet Siswa sesuai template.');
+  if (workbook.worksheets.length !== 1) throw new Error('Gunakan satu sheet sesuai template.');
   const sheet = workbook.worksheets[0];
-  if (sheet.rowCount > 1001 || sheet.columnCount > headers.length) throw new Error('Maksimal 1.000 baris siswa dengan kolom sesuai template.');
+  if (sheet.rowCount > 1001 || sheet.columnCount > headers.length) throw new Error('Maksimal 1.000 baris dengan kolom sesuai template.');
   const names = sheet.getRow(1).values.slice(1).map(v => typeof v === 'string' ? v.trim() : '');
-  if (!names.length || names.some(h => !headers.includes(h)) || new Set(names).size !== names.length || !names.includes('nisn')) throw new Error('Header tidak sesuai template atau ada kolom berulang.');
+  const required = kind === 'siswa' ? 'nisn' : 'identitas_login';
+  if (!names.length || names.some(h => !headers.includes(h)) || new Set(names).size !== names.length || !names.includes(required)) throw new Error('Header tidak sesuai template atau ada kolom berulang.');
   const rows = [];
   for (let n = 2; n <= sheet.rowCount; n++) {
     const cells = sheet.getRow(n);
@@ -115,7 +118,7 @@ async function parseWorkbook(buffer) {
     }
     rows.push({ line: n, values, issue });
   }
-  if (!rows.length) throw new Error('File tidak berisi siswa.');
+  if (!rows.length) throw new Error('File tidak berisi data.');
   return rows;
 }
 module.exports = { LIMITS, validateZip, parseWorkbook };

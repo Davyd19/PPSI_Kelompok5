@@ -19,11 +19,13 @@ import 'my_reports_screen.dart';
 import 'profile_screen.dart';
 import 'teacher_home.dart';
 import 'violation_report_screen.dart';
+import '../kesiswaan/kesiswaan_workspace.dart';
 
 enum _Tab {
   home('Beranda', Icons.grid_view),
   attendance('Presensi', Icons.fact_check_outlined),
   cases('Laporan Saya', Icons.folder_open_outlined),
+  kesiswaan('Kesiswaan', Icons.assignment_ind_outlined),
   profile('Profil', Icons.person_outline);
 
   const _Tab(this.label, this.icon);
@@ -35,6 +37,7 @@ List<_Tab> _tabsFor(List<String> roles) => [
   _Tab.home,
   _Tab.attendance,
   _Tab.cases,
+  if (roles.contains('KESISWAAN')) _Tab.kesiswaan,
   _Tab.profile,
 ];
 
@@ -147,6 +150,8 @@ class TeacherWorkspaceState extends State<TeacherWorkspace> {
       api: SchoolAttendanceApi(widget.api),
     ),
     _Tab.cases => MyReportsScreen(api: _violations),
+    _Tab.kesiswaan => KesiswaanWorkspace(api: widget.api,
+      profile: widget.profile, onLogout: widget.onLogout, embedded: true),
     _Tab.profile => ProfileScreen(
       api: TeacherProfileApi(widget.api),
       onLogout: widget.onLogout,

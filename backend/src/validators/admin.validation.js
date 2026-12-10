@@ -182,7 +182,14 @@ async function validate(key, data, id, t) {
   }
   if (key === 'hubungan') if (data.tanggal_selesai && data.tanggal_selesai < today() && data.tanggal_mulai > today()) throw invalid('Rentang hubungan tidak sah.');
   if (key === 'periode_ekskul') {
-    if (data.kapasitas != null && data.kapasitas < 1) throw invalid('Kapasitas minimal 1.');
+    if (data.kapasitas != null && (data.kapasitas < 1 || data.kapasitas > 1000)) throw invalid('Kapasitas harus 1–1000, atau kosong untuk tanpa batas.');
+    if (id && data.kapasitas != null) {
+      const members = await models.anggota.findAll({ where: { id_periode_ekstrakurikuler: id }, attributes: ['id'], transaction: t });
+      const active = members.length ? await models.masa.count({ where: {
+        id_keanggotaan_ekstrakurikuler: members.map(row => row.id), tanggal_selesai: null,
+      }, transaction: t }) : 0;
+      if (data.kapasitas < active) throw invalid('Kapasitas lebih kecil dari jumlah anggota aktif.');
+    }
     if (data.pendaftaran_mulai && data.pendaftaran_selesai && data.pendaftaran_selesai < data.pendaftaran_mulai) throw invalid('Jendela pendaftaran tidak sah.');
   }
   if (key === 'versi_badge') {

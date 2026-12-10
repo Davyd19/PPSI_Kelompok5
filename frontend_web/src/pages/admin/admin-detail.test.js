@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 import { relatedDestination } from './admin-detail.js';
 let server, DataTable;
 before(async () => {
-  server = await createServer({server: {middlewareMode: true, hmr: false}, appType: 'custom'});
+  server = await createServer({ configLoader: 'runner', server: {middlewareMode: true, hmr: false}, appType: 'custom'});
   ({DataTable} = await server.ssrLoadModule('/src/pages/admin/AdminPage.jsx'));
 });
 after(async () => { await server?.close(); });

@@ -37,6 +37,22 @@ Persetujuan mengunci konteks dan secara atomik membuat portofolio AKTIF non-eksk
 
 Badge dihitung setelah commit. Metadata `badge_recalculation` bernilai `complete`, `pending`, atau `not_needed`; nilai pending tidak membatalkan keputusan dan bukan alasan membuat prestasi ulang. Notifikasi siswa bertujuan `PENGAJUAN_PRESTASI` dengan ID pengajuan; detail tetap memeriksa pemilik.
 
+## Kesiswaan mobile
+
+Akun Guru dengan peran utama atau peran tambahan KESISWAAN dapat membuka ruang kerja Kesiswaan di aplikasi mobile. Semua route berikut memakai `/api/v1/kesiswaan-mobile`, token `platform=mobile`, dan pemeriksaan peran KESISWAAN. Route administrasi `/kesiswaan` tetap untuk web.
+
+| Metode dan route | Perilaku |
+|---|---|
+| GET `/reports`, POST `/reports`, POST `/reports/:id/verify` | Lihat, catat, dan periksa laporan pelanggaran. |
+| GET `/proposals`, POST `/proposals/:id/decision` | Lihat dan putuskan usulan penanganan yang sudah tersedia. |
+| GET `/achievements` | Prestasi resmi berdasarkan filter. |
+| GET `/achievement-submissions`, GET `/achievement-submissions/:id` | Antrean dan detail pengajuan prestasi. |
+| GET `/achievement-submissions/:id/attachment` | Bukti pengajuan sesuai hak pemeriksa. |
+| POST `/achievement-submissions/:id/decision` | Keputusan dengan aturan validasi yang sama seperti web. |
+| GET `/clubs` | Periode ekskul yang dibina akun Guru terkait. |
+
+Ruang kerja Kesiswaan pada mobile tidak menyediakan presensi. Akun Guru yang juga memperoleh peran KESISWAAN tetap dapat mengakses ruang kerja Guru sesuai perannya. Hak keputusan diperiksa lagi saat transaksi, termasuk bila peran dicabut setelah login.
+
 ## Kompatibilitas dan data lama
 
 `POST /student/achievements/submit` mengembalikan **410 CLIENT_UPDATE_REQUIRED** tanpa menulis portofolio. Backend/migrasi harus tersedia sebelum web/mobile baru. Prestasi lama tidak dipindah/dibatalkan otomatis; peninjauan harus berdasarkan bukti, bukan tebakan dari guru pencatat atau tanggal.

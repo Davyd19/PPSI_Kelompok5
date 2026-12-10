@@ -37,7 +37,7 @@ export default function LoginPage({ onSelect }) {
       onSelect({
         ...data.user,
         authenticated: true,
-        activeRole: data.user.primary_role ?? data.user.available_roles[0],
+        activeRole: data.user.available_roles.includes(data.user.primary_role) ? data.user.primary_role : data.user.available_roles[0],
       });
     } catch (e) {
       setError(e.message);

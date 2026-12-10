@@ -93,6 +93,11 @@ class _ScanQrScreenState extends State<ScanQrScreen>
       foregroundColor: Colors.white,
       actions: [
         IconButton(
+          tooltip: 'Ganti kamera',
+          icon: const Icon(Icons.cameraswitch_outlined),
+          onPressed: _busy || _recorded ? null : () => _scanner.switchCamera(),
+        ),
+        IconButton(
           tooltip: 'Senter',
           icon: Icon(_flash ? Icons.flashlight_on : Icons.flashlight_off),
           onPressed: () async {

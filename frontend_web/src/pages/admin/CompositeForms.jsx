@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import Button from '../../components/Button';
 import Icon from '../../components/Icon';
+import PasswordInput from '../../components/PasswordInput';
 import { apiRequest } from '../../api/client';
 import { RelationField } from './AdminForms';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -17,7 +18,7 @@ function Fields({
       }))}><option value="">Pilih</option>{f.options.map(o => <option key={o} value={o}>{o === 'L' ? 'Laki-laki' : o === 'P' ? 'Perempuan' : o}</option>)}</select> : <input type={f.name === 'email' ? 'email' : 'text'} value={values[f.name] ?? ''} onChange={e => setValues(v => ({
         ...v,
         [f.name]: e.target.value
-      }))} />}</label>)}<label className="admin-field">Kata sandi awal *<input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={values.kata_sandi ?? ''} onChange={e => setValues(v => ({
+      }))} />}</label>)}<label className="admin-field">Kata sandi awal *<PasswordInput autoComplete="new-password" minLength={10} maxLength={128} value={values.kata_sandi ?? ''} onChange={e => setValues(v => ({
         ...v,
         kata_sandi: e.target.value
       }))} /><small>10–128 karakter; sampaikan secara pribadi.</small></label></div>;
@@ -46,6 +47,33 @@ export function StudentForm({
     [relation, setRelation] = useState('WALI'),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  function validateStep(index) {
+    if (index === 0 && !studentId) {
+      const missing = metadata.siswa.fields.find(f => (!f.nullable || ['jenis_kelamin', 'agama'].includes(f.name)) && !String(student[f.name] ?? '').trim());
+      if (missing) return `Lengkapi ${missing.label}.`;
+      if (student.nisn && !/^\d{10}$/.test(String(student.nisn))) return 'NISN harus berisi tepat 10 angka.';
+      if (student.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(student.email)) return 'Email siswa tidak valid.';
+      if (!student.kata_sandi || student.kata_sandi.length < 10 || student.kata_sandi.length > 128) return 'Kata sandi awal siswa harus 10–128 karakter.';
+    }
+    if (index === 2) {
+      if (mode === 'existing' && !parentId) return 'Pilih akun orang tua terlebih dahulu.';
+      if (mode === 'new') {
+        const missing = metadata.orang_tua.fields.find(f => !f.nullable && !String(parent[f.name] ?? '').trim());
+        if (missing) return `Lengkapi ${missing.label} orang tua.`;
+        if (parent.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parent.email)) return 'Email orang tua tidak valid.';
+        if (!parent.kata_sandi || parent.kata_sandi.length < 10 || parent.kata_sandi.length > 128) return 'Kata sandi awal orang tua harus 10–128 karakter.';
+      }
+    }
+    return '';
+  }
+  function advanceStep(target) {
+    for (let current = step; current < target; current++) {
+      const problem = validateStep(current);
+      if (problem) { setError(problem); setStep(current); return; }
+    }
+    setError('');
+    setStep(target);
+  }
   const close = async () => {
     if (!busy && (await confirm({
       title: 'Tutup formulir?',
@@ -86,8 +114,7 @@ export function StudentForm({
         } : {
           id_orang_tua: Number(parentId)
         }),
-        jenis_hubungan: relation,
-        tanggal_mulai: date
+        jenis_hubungan: relation
       };
       await apiRequest('/admin/workflows/' + (studentId ? 'parent-link' : 'student'), {
         method: 'POST',
@@ -115,13 +142,13 @@ export function StudentForm({
       setBusy(false);
     }
   }
-  return <section className="card admin-editor-page"><div className="card-heading"><div><span className="eyebrow">PENGELOLAAN TERINTEGRASI</span><h2>{studentId ? 'Hubungkan Orang Tua' : 'Tambah Siswa'}</h2></div><Button onClick={close} disabled={busy}>Tutup</Button></div>{!studentId && <div className="admin-steps">{['Identitas & akun', 'Kelas', 'Orang tua', 'Tinjau'].map((s, i) => <Button key={s} disabled={busy} className={step === i ? 'selected' : ''} onClick={() => setStep(i)}>{i + 1}. {s}</Button>)}</div>}<form onSubmit={submit}><fieldset disabled={busy} className="mg-form-fields">{step === 0 && <Fields spec={metadata.siswa} values={student} setValues={setStudent} />} {step === 1 && <div className="admin-form-section"><h3>Kelas awal</h3><p>Boleh dilewati dan dilengkapi dari detail siswa atau kelas.</p><RelationField field={{
+  return <section className="card admin-editor-page"><div className="card-heading"><div><span className="eyebrow">PENGELOLAAN TERINTEGRASI</span><h2>{studentId ? 'Hubungkan Orang Tua' : 'Tambah Siswa'}</h2></div><Button onClick={close} disabled={busy}>Tutup</Button></div>{!studentId && <div className="admin-steps">{['Identitas & akun', 'Kelas', 'Orang tua', 'Tinjau'].map((s, i) => <Button key={s} disabled={busy} className={step === i ? 'selected' : ''} onClick={() => i <= step ? setStep(i) : advanceStep(i)}>{i + 1}. {s}</Button>)}</div>}<form onSubmit={submit}><fieldset disabled={busy} className="mg-form-fields">{step === 0 && <Fields spec={metadata.siswa} values={student} setValues={setStudent} />} {step === 1 && <div className="admin-form-section"><h3>Kelas awal</h3><p>Boleh dilewati dan dilengkapi dari detail siswa atau kelas.</p><RelationField field={{
             ref: 'kelas',
             label: 'Kelas'
           }} value={classId} onChange={setClassId} /></div>}{step === 2 && <div className="admin-form-section"><h3>Orang tua / wali</h3><p>Jika orang tua sudah memiliki akun untuk anak lain, gunakan akun yang sama.</p><div className="admin-tabs">{[...(!studentId ? [['none', 'Nanti saja']] : []), ['existing', 'Pilih akun'], ['new', 'Buat akun baru']].map(([key, label]) => <Button key={key} className={mode === key ? 'selected' : ''} onClick={() => setMode(key)}>{label}</Button>)}</div>{mode === 'existing' && <RelationField field={{
             ref: 'orang_tua',
             label: 'Orang tua'
-          }} value={parentId} onChange={setParentId} />} {mode === 'new' && <Fields spec={metadata.orang_tua} values={parent} setValues={setParent} />} {mode !== 'none' && <label className="admin-field">Hubungan<select value={relation} onChange={e => setRelation(e.target.value)}><option value="AYAH">Ayah</option><option value="IBU">Ibu</option><option value="WALI">Wali</option></select></label>}</div>}{step === 3 && <div className="admin-review"><Icon name="check" size={28} /><h3>Periksa sebelum menyimpan</h3><dl><dt>Siswa</dt><dd>{student.nama || 'Belum diisi'}</dd><dt>Identitas akun</dt><dd>{student.identitas_login || 'Belum diisi'}</dd><dt>Kelas</dt><dd>{classId ? 'Kelas dipilih' : 'Dilengkapi nanti'}</dd><dt>Orang tua</dt><dd>{mode === 'new' ? parent.nama : mode === 'existing' ? 'Menggunakan akun yang ada' : 'Dilengkapi nanti'}</dd></dl><p>Seluruh bagian disimpan dalam satu transaksi. Jika gagal, tidak ada akun atau hubungan setengah jadi.</p></div>}{(step === 1 || step === 2 || step === 3) && <label className="admin-field">Tanggal mulai kelas / hubungan<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>}</fieldset>{error && <p className="form-error" role="alert">{error}</p>}<div className="form-actions"><Button onClick={close} disabled={busy}>Batal</Button>{!studentId && step < 3 ? <Button key="next" type="button" className="primary" disabled={busy} onClick={() => setStep(step + 1)}>Lanjut</Button> : <Button key="save" name="save-workflow" className="primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Semua'}</Button>}</div></form></section>;
+          }} value={parentId} onChange={setParentId} />} {mode === 'new' && <Fields spec={metadata.orang_tua} values={parent} setValues={setParent} />} {mode !== 'none' && <label className="admin-field">Hubungan<select value={relation} onChange={e => setRelation(e.target.value)}><option value="AYAH">Ayah</option><option value="IBU">Ibu</option><option value="WALI">Wali</option></select></label>}</div>}{step === 3 && <div className="admin-review"><Icon name="check" size={28} /><h3>Periksa sebelum menyimpan</h3><dl><dt>Siswa</dt><dd>{student.nama || 'Belum diisi'}</dd><dt>Identitas akun</dt><dd>{student.identitas_login || 'Belum diisi'}</dd><dt>Kelas</dt><dd>{classId ? 'Kelas dipilih' : 'Dilengkapi nanti'}</dd><dt>Orang tua</dt><dd>{mode === 'new' ? parent.nama : mode === 'existing' ? 'Menggunakan akun yang ada' : 'Dilengkapi nanti'}</dd></dl><p>Seluruh bagian disimpan dalam satu transaksi. Jika gagal, tidak ada akun atau hubungan setengah jadi.</p></div>}{step === 1 && classId && <label className="admin-field">Tanggal mulai kelas<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>}</fieldset>{error && <p className="form-error" role="alert">{error}</p>}<div className="form-actions">{!studentId && step < 3 ? <Button key="next" type="button" className="primary" disabled={busy} onClick={() => advanceStep(step + 1)}>Lanjut</Button> : <Button key="save" name="save-workflow" className="primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Semua'}</Button>}</div></form></section>;
 }
 
 export function ChildLinkForm({ metadata, parentId, parentName, onSaved, onClose }) {
@@ -138,7 +165,7 @@ export function ChildLinkForm({ metadata, parentId, parentName, onSaved, onClose
     lock.current=true; setBusy(true); setError('');
     try {
       if (mode === 'existing' && !studentId) throw Error('Pilih siswa terlebih dahulu.');
-      await apiRequest('/admin/workflows/child-link',{method:'POST',body:{id_orang_tua:parentId,jenis_hubungan:relation,tanggal_mulai:date,
+      await apiRequest('/admin/workflows/child-link',{method:'POST',body:{id_orang_tua:parentId,jenis_hubungan:relation,
         ...(mode === 'existing' ? {id_siswa:Number(studentId)} : {siswa:normalize(student),...(classId ? {kelas:{id_kelas:Number(classId),tanggal_mulai:date}} : {})})}});
       onSaved('Anak dan hubungan keluarga berhasil disimpan.');
     } catch(e) {setError(e.message);} finally { lock.current=false;setBusy(false); }
@@ -146,8 +173,8 @@ export function ChildLinkForm({ metadata, parentId, parentName, onSaved, onClose
   return <section className="card admin-editor-page"><div className="card-heading"><div><span className="eyebrow">HUBUNGAN KELUARGA</span><h2>Hubungkan Anak</h2><p>Orang tua: {parentName}</p></div><Button disabled={busy} onClick={close}>Tutup</Button></div>
     <form onSubmit={save}><fieldset className="mg-form-fields" disabled={busy}><div className="admin-tabs">{[['existing','Pilih siswa'],['new','Buat siswa dan akun']].map(([key,label])=><Button key={key} type="button" className={mode===key?'selected':''} onClick={()=>setMode(key)}>{label}</Button>)}</div>
     {mode==='existing'?<RelationField field={{ref:'siswa',label:'Anak / siswa'}} value={studentId} onChange={setStudentId}/>:<><Fields spec={metadata.siswa} values={student} setValues={setStudent}/><RelationField field={{ref:'kelas',label:'Kelas awal (opsional)'}} value={classId} onChange={setClassId}/></>}
-    <div className="admin-form-grid"><label className="admin-field">Hubungan<select value={relation} onChange={e=>setRelation(e.target.value)}>{['AYAH','IBU','WALI'].map(v=><option key={v}>{v}</option>)}</select></label><label className="admin-field">Berlaku mulai<input required type="date" value={date} onChange={e=>setDate(e.target.value)}/></label></div>
-    <p className="muted">Akun baru dan hubungan disimpan sekaligus. Gunakan siswa yang sudah ada agar tidak membuat identitas ganda.</p></fieldset>{error&&<p className="form-error" role="alert">{error}</p>}<div className="form-actions"><Button disabled={busy} onClick={close}>Batal</Button><Button className="primary" type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan hubungan'}</Button></div></form></section>;
+    <div className="admin-form-grid"><label className="admin-field">Hubungan<select value={relation} onChange={e=>setRelation(e.target.value)}>{['AYAH','IBU','WALI'].map(v=><option key={v}>{v}</option>)}</select></label>{mode === 'new' && classId && <label className="admin-field">Tanggal mulai kelas<input required type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>}</div>
+    <p className="muted">Akun baru dan hubungan disimpan sekaligus. Gunakan siswa yang sudah ada agar tidak membuat identitas ganda.</p></fieldset>{error&&<p className="form-error" role="alert">{error}</p>}<div className="form-actions"><Button className="primary" type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan hubungan'}</Button></div></form></section>;
 }
 
 export function BadgeForm({
@@ -184,6 +211,16 @@ export function BadgeForm({
     ...r,
     ...data
   } : r));
+  function advanceBadge(target) {
+    if (target > step && step === 0 && !badge.nama.trim()) { setError('Nama badge wajib diisi.'); return; }
+    if (target > step && step <= 1) {
+      if (!semester) { setError('Pilih semester mulai.'); setStep(1); return; }
+      if (levels.some(level => !level.nama.trim() || !Number.isSafeInteger(Number(level.target)) || Number(level.target) < 1 || level.cara_hitung === 'PERSENTASE' && Number(level.target) > 100)) {
+        setError('Lengkapi nama level dan target bilangan bulat yang sah.'); setStep(1); return;
+      }
+    }
+    setError(''); setStep(target);
+  }
   const close = async () => {
     if (!busy && (await confirm({
       title: 'Tutup rancangan badge?',
@@ -242,7 +279,7 @@ export function BadgeForm({
       setBusy(false);
     }
   }
-  return <section className="card admin-editor-page"><div className="card-heading"><div><span className="eyebrow">BADGE OTOMATIS</span><h2>{existing ? 'Versi Aturan Baru' : 'Buat Badge'}</h2></div><Button onClick={close} disabled={busy}>Tutup</Button></div><div className="admin-steps">{['Identitas & ikon', 'Aturan & level', 'Tinjau'].map((label, i) => <Button key={label} className={step === i ? 'selected' : ''} disabled={busy} onClick={() => setStep(i)}>{i + 1}. {label}</Button>)}</div><form onSubmit={submit}><fieldset disabled={busy} className="mg-form-fields">{step === 0 && <><label className="admin-field">Nama badge<input disabled={!!existing} value={badge.nama} onChange={e => setBadge({
+  return <section className="card admin-editor-page"><div className="card-heading"><div><span className="eyebrow">BADGE OTOMATIS</span><h2>{existing ? 'Versi Aturan Baru' : 'Buat Badge'}</h2></div><Button onClick={close} disabled={busy}>Tutup</Button></div><div className="admin-steps">{['Identitas & ikon', 'Aturan & level', 'Tinjau'].map((label, i) => <Button key={label} className={step === i ? 'selected' : ''} disabled={busy} onClick={() => i <= step ? setStep(i) : advanceBadge(i)}>{i + 1}. {label}</Button>)}</div><form onSubmit={submit}><fieldset disabled={busy} className="mg-form-fields">{step === 0 && <><label className="admin-field">Nama badge<input disabled={!!existing} value={badge.nama} onChange={e => setBadge({
               ...badge,
               nama: e.target.value
             })} /></label><label className="admin-field">Deskripsi<textarea disabled={!!existing} value={badge.deskripsi} onChange={e => setBadge({
@@ -289,5 +326,5 @@ export function BadgeForm({
             ...rows.at(-1),
             nama: 'Level ' + (rows.length + 1),
             target: Number(rows.at(-1).target) + 10
-          }])}>+ Tambah Level</Button></>}{step === 2 && <div className="admin-review"><span className="admin-badge-preview"><Icon name={badge.ikon} size={48} /></span><h3>{badge.nama || 'Nama badge'}</h3><p>{badge.deskripsi}</p>{levels.map((l, i) => <div key={i} className="admin-preview-level"><strong>{l.nama}</strong><span>{catalog.sources.find(s => s.code === l.sumber_data)?.label} · target {l.target}{l.cara_hitung === 'PERSENTASE' ? '%' : ''}</span></div>)}<p>Satu syarat per level. Pencapaian dihitung otomatis; tidak ada pemberian badge manual.</p></div>}</fieldset>{error && <p className="form-error" role="alert">{error}</p>}<div className="form-actions"><Button onClick={close} disabled={busy}>Batal</Button>{step < 2 ? <Button key="next" type="button" className="primary" disabled={busy} onClick={() => setStep(step + 1)}>Lanjut</Button> : <Button key="save" name="save-workflow" className="primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Badge'}</Button>}</div></form></section>;
+          }])}>+ Tambah Level</Button></>}{step === 2 && <div className="admin-review"><span className="admin-badge-preview"><Icon name={badge.ikon} size={48} /></span><h3>{badge.nama || 'Nama badge'}</h3><p>{badge.deskripsi}</p>{levels.map((l, i) => <div key={i} className="admin-preview-level"><strong>{l.nama}</strong><span>{catalog.sources.find(s => s.code === l.sumber_data)?.label} · target {l.target}{l.cara_hitung === 'PERSENTASE' ? '%' : ''}</span></div>)}<p>Satu syarat per level. Pencapaian dihitung otomatis; tidak ada pemberian badge manual.</p></div>}</fieldset>{error && <p className="form-error" role="alert">{error}</p>}<div className="form-actions">{step < 2 ? <Button key="next" type="button" className="primary" disabled={busy} onClick={() => advanceBadge(step + 1)}>Lanjut</Button> : <Button key="save" name="save-workflow" className="primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Badge'}</Button>}</div></form></section>;
 }

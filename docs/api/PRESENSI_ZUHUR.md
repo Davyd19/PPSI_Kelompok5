@@ -8,8 +8,8 @@ Data siswa lama tetap NULL untuk agama/jenis kelamin; lengkapi lewat Data Master
 
 ## Endpoint
 
-- `GET /api/v1/student/attendance/zuhur`: `session_id`, `eligible`, `can_declare`, `status`, `profile_incomplete` untuk akun sendiri.
-- `POST /api/v1/student/attendance/zuhur/:id/berhalangan`: body `{ "konfirmasi": true }`. Hanya siswi Muslim peserta sesi Zuhur hari ini yang sedang menerima QR, tanpa presensi sebelumnya. Respons 201 data presensi; 403 jika tidak berhak, 409 bila sesi tidak menerima atau sudah tercatat, 422 bila konfirmasi/ID tidak valid.
+- `GET /api/v1/student/attendance/zuhur`: `session_id`, `eligible`, `eligible_student`, `window` (`BELUM_ADA_SESI`, `TERJADWAL`, `AKTIF`, `BERAKHIR`), `can_declare`, `status`, `profile_incomplete` untuk akun sendiri.
+- `POST /api/v1/student/attendance/zuhur/:id/berhalangan`: body `{ "konfirmasi": true }`. Hanya siswi Muslim peserta sesi Zuhur hari ini sejak sesi dibuat sampai jendela berakhir atau sesi ditutup, tanpa presensi sebelumnya. Respons 201 data presensi; 403 jika tidak berhak, 409 bila sesi tidak menerima atau sudah tercatat, 422 bila konfirmasi/ID tidak valid.
 - `POST /api/v1/student/attendance/scan`: tetap memakai `qr_code`; tidak menerima PIN/kode manual. Keberhasilan menyertakan `jenis_sesi`, `status_kehadiran`, waktu dan identitas yang sudah ada.
 - `GET /api/v1/student/attendance/history?year=&month=` dan `/parent/attendance?year=&month=&child_id=&jenis=`: rincian per sesi meliputi `id_sesi`, `jenis_sesi`, `jenis_label`, `status`, `status_label`, waktu, metode dan keterangan. `check_out_time` tetap NULL untuk kompatibilitas, tidak ditampilkan sebagai pulang.
 - Statistik menambah `sakit`, `berhalangan`, `tidak_salat`, `belum_diisi`. Persentase tidak memasukkan Berhalangan/Belum Diisi ke penyebut. `TERLAMBAT` lama tetap terbaca.

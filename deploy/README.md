@@ -57,6 +57,10 @@ Web memakai `/api/v1` pada host yang sama. Untuk APK yang digunakan dari jaringa
 
 ## Backup dan akhir presentasi
 
+Untuk pembaruan kode berikutnya, buat backup terverifikasi sebelum migrasi. Jalankan `npm run db:migrate` dari `backend` sebelum memulai API versi baru yang memakai hibah peran atau identitas login global, lalu build web dan restart layanan. Migrasi identitas login memeriksa username yang bentrok antartipe akun dan akan berhenti sebelum mengubah skema bila ditemukan. Jangan menimpa `.env`, mengulang seeder presentasi, atau menganggap push GitHub otomatis memperbarui EC2; alur CI/CD belum dipasang. Uji alur pada database QA terpisah sebelum penerapan ke server.
+
+Notifikasi saat aplikasi mobile benar-benar ditutup masih belum berupa push dari server. Saat ini aplikasi mengambil notifikasi melalui API ketika berjalan, sehingga pembaruan kode ini tidak dapat menjanjikan pop-up sistem di ponsel yang aplikasinya tertutup.
+
 Hentikan sementara API sebelum reset. Jalankan `npm run db:backup -- --database=sim_kesiswaan` dari backend, lalu salin **seluruh** folder backup yang ditampilkan ke luar EC2. Manifest mencakup dump SQL, foto, bukti, dan lampiran dari `backend/storage` maupun `backend/uploads/pelanggaran`. Uji pemulihan pada database QA sebelum mengandalkan backup.
 
 Sesudah presentasi, jika data fiktif memang hendak dihapus: hentikan API, buat dan salin backup, **drop hanya database AWS `sim_kesiswaan`**, buat ulang database kosong dengan hak akses yang sama, lalu jalankan migrasi. Buat Admin awal memakai sandi baru dalam berkas 0600 di luar repo dengan variabel `BOOTSTRAP_PASSWORD_FILE`, kemudian jalankan `npm run db:bootstrap:admin -- --database=sim_kesiswaan` dan hapus berkas sandinya. Perintah bootstrap menolak database yang sudah berisi data bisnis. Jangan menjalankan langkah penghapusan ini pada database lokal.

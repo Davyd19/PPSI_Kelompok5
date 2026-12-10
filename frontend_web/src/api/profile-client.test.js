@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 let server, client;
 const realFetch=globalThis.fetch, realWindow=globalThis.window;
-before(async()=>{server=await createServer({server:{middlewareMode:true,hmr:false},appType:'custom'});client=await server.ssrLoadModule('/src/api/client.js');});
+before(async()=>{server=await createServer({ configLoader: 'runner', server:{middlewareMode:true,hmr:false},appType:'custom'});client=await server.ssrLoadModule('/src/api/client.js');});
 after(async()=>{globalThis.fetch=realFetch;globalThis.window=realWindow;await server?.close();});
 test('old in-flight 401 cannot expire a replacement password session',async()=>{
  let resolve,expired=0;globalThis.window={dispatchEvent(){expired++;}};

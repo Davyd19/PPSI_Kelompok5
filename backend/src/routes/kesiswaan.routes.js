@@ -7,7 +7,7 @@ const w = require('../controllers/kesiswaan-workspace.controller');
 const fail = require('../utils/api-error');
 
 router.use(authenticate, (req,res,next) => {
-  if (req.authPlatform !== 'web' || req.user.primary_role !== 'KESISWAAN') {
+  if (req.authPlatform !== 'web' || !req.user.available_roles.includes('KESISWAAN')) {
     throw fail(403,'FORBIDDEN','Fitur ini hanya dapat diakses Kesiswaan aktif.');
   }
   res.set('Cache-Control','no-store');
@@ -38,10 +38,12 @@ router.post('/categories',w.createCategory);
 router.put('/categories/:id',k.saveCategory);
 router.post('/categories/:id/versions',k.addVersion);
 router.get('/reports.csv',k.exportReports);
+router.get('/reports.pdf',k.exportReportsPdf);
 router.get('/reports',k.reports);
 router.post('/reports',k.createReport);
 router.post('/reports/:id/verify',k.verify);
 router.get('/attendance.csv',k.exportAttendance);
+router.get('/attendance.pdf',k.exportAttendancePdf);
 router.get('/attendance',k.attendance);
 router.get('/proposals',k.proposals);
 router.post('/proposals/:id/decision',k.decide);

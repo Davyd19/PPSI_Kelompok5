@@ -4,12 +4,14 @@ const {models,sequelize}=require('../src/models');
 const {allowedPlatform,publicUser}=require('../src/utils/account-access');
 after(()=>sequelize.close());
 test('platform matrix isolates each main role',()=>{
-  for(const role of ['ADMIN','KESISWAAN','KEPALA_SEKOLAH']){assert.ok(allowedPlatform(role,'web'));assert.ok(!allowedPlatform(role,'mobile'));}
+  for(const role of ['ADMIN','KEPALA_SEKOLAH']){assert.ok(allowedPlatform(role,'web'));assert.ok(!allowedPlatform(role,'mobile'));}
+  assert.ok(allowedPlatform('KESISWAAN','web'));assert.ok(allowedPlatform('KESISWAAN','mobile'));
   for(const role of ['GURU','GURU_BK','SISWA','ORANG_TUA']){assert.ok(allowedPlatform(role,'mobile'));assert.ok(!allowedPlatform(role,'web'));}
   assert.ok(!allowedPlatform('UNKNOWN','web'));
 });
 test('BK inherits teacher features while active duties remain supplementary',async()=>{
   mock.method(models.peran,'findByPk',async()=>({kode:'GURU_BK'}));
+  mock.method(models.role_grant,'findAll',async()=>[]);
   mock.method(models.wali,'count',async()=>1);mock.method(models.pembina,'count',async()=>1);
   try {
     const profile=await publicUser('guru',{id:3,id_peran_utama:5,nama:'BK',identitas_login:'bk'},'mobile');
@@ -25,6 +27,33 @@ test('evidence cannot be read by teacher/student/parent or mobile requests',asyn
     await assert.rejects(evidence.download({user,authPlatform:'web',params:{id:'1'}},{}),e=>e.status===403);
   }
   await assert.rejects(evidence.list({user:{id:1,kind:'guru',primary_role:'KESISWAAN'},authPlatform:'mobile',params:{id:'1'}},{}),e=>e.status===403);
+});
+test('Kesiswaan mobile routes reject web sessions and other mobile roles before reaching data',async()=>{
+  const express=require('express');
+  const auth=require('../src/controllers/auth.controller');
+  mock.method(auth,'authenticate',(req,res,next)=>{
+    req.authPlatform=req.headers['x-test-platform'];
+    req.user={id:7,kind:req.headers['x-test-kind'],available_roles:[req.headers['x-test-role']]};
+    next();
+  });
+  const routePath=require.resolve('../src/routes/kesiswaan-mobile.routes');
+  delete require.cache[routePath];
+  const app=express();
+  app.use('/kesiswaan-mobile',require(routePath));
+  app.use((error,req,res,next)=>res.status(error.status||500).json({code:error.code}));
+  const server=app.listen(0);
+  try {
+    const url=`http://127.0.0.1:${server.address().port}/kesiswaan-mobile/reports`;
+    for(const [platform,kind,role] of [['web','guru','KESISWAAN'],['mobile','siswa','KESISWAAN'],['mobile','guru','GURU']]){
+      const response=await fetch(url,{headers:{'x-test-platform':platform,'x-test-kind':kind,'x-test-role':role}});
+      assert.equal(response.status,403);
+      assert.equal((await response.json()).code,'FORBIDDEN');
+    }
+  }finally{
+    await new Promise(resolve=>server.close(resolve));
+    delete require.cache[routePath];
+    mock.restoreAll();
+  }
 });
 test('conflicting legacy roles stop migration before DDL or data updates',async()=>{
   const migration=require('../database/migrations/20261125000100-primary-account-role');

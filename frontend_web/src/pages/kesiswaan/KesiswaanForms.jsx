@@ -177,9 +177,10 @@ function WorkForm({
     <form ref={formRef} className="ks-form" onSubmit={submit} aria-busy={saving}>
       <FieldErrors.Provider value={fieldErrors}><fieldset className="mg-form-fields" disabled={saving}>{children}</fieldset></FieldErrors.Provider>
       {error && <p className="ks-error" role="alert">{error}</p>}
-      <footer className="ks-actions form-actions"><button type="button" disabled={saving} onClick={requestClose}>{readOnly ? 'Kembali' : 'Batal'}</button>
+      {(!fullPage || !readOnly) && <footer className="ks-actions form-actions">
+        {!fullPage && <button type="button" disabled={saving} onClick={requestClose}>{readOnly ? 'Kembali' : 'Batal'}</button>}
         {!readOnly && <button className="ks-primary" disabled={saving}>{saving ? 'Memproses…' : action || 'Simpan'}</button>}
-      </footer>
+      </footer>}
     </form>
   </>;
   return fullPage ? <section className="ks-detail">{contents}</section> : <Modal title={title} onClose={requestClose} busy={saving}>{contents}</Modal>;

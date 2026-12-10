@@ -5,7 +5,7 @@ const { LIMITS } = require('./xlsx-input');
 
 function createParser({ forkProcess = fork, timeoutMs = 15000 } = {}) {
   let busy = false;
-  return function parse(buffer, { signal } = {}) {
+  return function parse(buffer, { signal, kind = 'siswa' } = {}) {
     if (!Buffer.isBuffer(buffer) || !buffer.length || buffer.length > LIMITS.input) return Promise.reject(fail(422, 'IMPORT_INVALID', 'File .xlsx maksimal 5 MB.'));
     if (signal?.aborted) return Promise.reject(fail(422, 'IMPORT_INVALID', 'Pemrosesan impor dibatalkan.'));
     if (busy) return Promise.reject(fail(429, 'IMPORT_BUSY', 'Parser impor sedang digunakan. Coba lagi setelah proses selesai.'));
@@ -37,7 +37,7 @@ function createParser({ forkProcess = fork, timeoutMs = 15000 } = {}) {
         });
         signal?.addEventListener('abort', abort, { once: true });
         timer = setTimeout(abort, timeoutMs);
-        child.send(buffer, error => { if (error) abort(); });
+        child.send({buffer,kind}, error => { if (error) abort(); });
       } catch {
         child?.kill(); busy = false;
         finish(fail(503, 'IMPORT_UNAVAILABLE', 'Parser impor belum tersedia.'));

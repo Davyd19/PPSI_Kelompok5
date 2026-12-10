@@ -72,7 +72,7 @@ Pembina menunjuk/mengganti/mencabut Penanggung Jawab dari kartu pertemuan. Tab P
 
 Siswa tetap di workspace Siswa. Pintasan Tugas Ekskul muncul bila ada tugas, atau menyediakan akses pemeriksaan bila pemuatan tugas gagal. Daftar memisahkan Penanggung Jawab Pertemuan dan Pengurus Pendaftaran. Halaman presensi guru/siswa memakai EkskulAttendanceScreen bersama; mode siswa menonaktifkan koreksi sesi tertutup dan menghentikan kontrol bila kewenangan dicabut. Presensi diri sendiri diizinkan hanya dalam tugas pertemuan tersebut.
 
-EkskulAsync, showEkskulForm dan runEkskulAction pada widgets/ekskul_ui.dart menyediakan loading/error, formulir dan feedback bersama. Formulir rekomendasi mempertahankan isian jika gagal, menolak submit ganda, dan tidak menampilkan tombol keputusan guru. Tidak ada QR ekskul atau pemilih peran tambahan.
+EkskulAsync, showEkskulForm dan runEkskulAction pada widgets/ekskul_ui.dart menyediakan loading/error, formulir dan feedback bersama. Presensi ekskul menyediakan pencarian dan pengisian massal: Hadir hanya draf sampai ringkasan ditinjau dan disimpan. Formulir rekomendasi mempertahankan isian jika gagal, menolak submit ganda, dan tidak menampilkan tombol keputusan guru. Tidak ada QR ekskul atau pemilih peran tambahan.
 
 ## Navigasi dan alur terintegrasi
 
@@ -92,7 +92,7 @@ Siswa dan orang tua memakai NotificationDetailBody bersama dalam Scaffold. Uruta
 
 ## Presensi sekolah terbaru
 
-Pemindai siswa hanya kamera QR, tanpa PIN/kode manual atau data sukses simulasi. Setelah server berhasil menyimpan, tampilkan dialog jenis sesi dan waktu lalu buka tab Riwayat yang dimuat ulang. SchoolAttendanceHistory digunakan siswa/orang tua dengan kalender, rincian Masuk/Zuhur terpisah, status dan waktu nyata. Rekap orang tua menyediakan pemilih anak, mempertahankan bulan/filter; respons lama tidak mengganti anak baru. ZuhurDeclaration hanya menawarkan Berhalangan jika API mengizinkan. Header ekskul internal disembunyikan pada mode embedded. Retry GET maksimal dua kali (jeda 1/2 detik), tidak untuk 401/403/404 atau operasi simpan.
+Pemindai siswa hanya kamera QR dengan tombol ganti kamera, tanpa PIN/kode manual atau data sukses simulasi. Setelah server berhasil menyimpan, tampilkan dialog jenis sesi dan waktu lalu buka tab Riwayat yang dimuat ulang. SchoolAttendanceHistory digunakan siswa/orang tua dengan kalender, rincian Masuk/Zuhur terpisah, status dan waktu nyata. Rekap orang tua menyediakan pemilih anak, mempertahankan bulan/filter; respons lama tidak mengganti anak baru. ZuhurDeclaration menjelaskan status sesi dan menawarkan Berhalangan sejak sesi dibuat bila API mengizinkan. Header ekskul internal disembunyikan pada mode embedded. Retry GET maksimal dua kali (jeda 1/2 detik), tidak untuk 401/403/404 atau operasi simpan.
 
 ## Profil bersama dan aktivitas presensi
 

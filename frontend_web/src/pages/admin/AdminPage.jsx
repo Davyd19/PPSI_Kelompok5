@@ -1,5 +1,9 @@
 import { masterTabs, managementRoles, accountScope } from './admin-account-groups';
 import StudentImport from './StudentImport';
+import AccountImport from './AccountImport';
+import AccountRoleGrants from './AccountRoleGrants';
+import GrantExistingRole from './GrantExistingRole';
+import BulkClassMembers from './BulkClassMembers';
 import EkskulWorkspace from './EkskulWorkspace';
 import AdminRecordDetail from './AdminRecordDetail';
 import { relatedDestination } from './admin-detail';
@@ -8,6 +12,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PortalShell from '../../components/PortalShell';
 import Button from '../../components/Button';
 import Icon from '../../components/Icon';
+import PasswordInput from '../../components/PasswordInput';
 import { ManagementProvider, IconAction, Notice, StatusBadge, RowActions, LoadingState, EmptyState, Modal } from '../../components/ManagementUi';
 import { useConfirm } from '../../hooks/useConfirm';
 import { apiRequest } from '../../api/client';
@@ -182,7 +187,7 @@ function ActionForm({
   }
   return <Modal busy={busy} title={action.kind === 'reset' ? 'Reset kata sandi' : 'Pergantian dengan riwayat'} onClose={() => {
     if (!busy) onClose();
-  }}><form onSubmit={save}>{action.kind === 'reset' ? <label className="admin-field">Kata sandi baru<input type="password" autoComplete="new-password" minLength={10} maxLength={128} required value={value} onChange={e => setValue(e.target.value)} /></label> : <><RelationField field={{
+  }}><form onSubmit={save}>{action.kind === 'reset' ? <label className="admin-field">Kata sandi baru<PasswordInput autoComplete="new-password" minLength={10} maxLength={128} required value={value} onChange={e => setValue(e.target.value)} /></label> : <><RelationField field={{
           ref: action.resource === 'riwayat_kelas' ? 'kelas' : 'guru',
           label: 'Pengganti',
           lookupGroup: action.resource === 'riwayat_kelas' ? undefined : 'teachers'
@@ -203,6 +208,8 @@ function Workspace({
     guard = useRef(null),
     actionLock = useRef(false);
   const [importOpen,setImportOpen]=useState(false);
+  const [grantOpen,setGrantOpen]=useState(false);
+  const [bulkClassOpen,setBulkClassOpen]=useState(false);
   const [metadata, setMetadata] = useState(null),
     [catalog, setCatalog] = useState(null),
     [primaryRoles, setPrimaryRoles] = useState([]),
@@ -384,21 +391,20 @@ function Workspace({
   }
   async function end(key, row) {
     if (actionLock.current) return;
-    const date = await confirm({
-      title: 'Akhiri masa berlaku',
+    const result = await confirm({
+      title: key === 'hubungan' ? 'Akhiri hubungan orang tua dan anak' : 'Akhiri masa berlaku',
       subject: titleOf(row),
       message: 'Riwayat tetap disimpan. Pilih tanggal terakhir hubungan atau penugasan berlaku.',
       date: true,
+      reason: key === 'hubungan',
       accept: 'Akhiri'
     });
-    if (!date) return;
+    if (!result) return;
     actionLock.current = true;
     try {
-      await apiRequest(`/admin/${key}/${row.id}`, {
-        method: 'PATCH',
-        body: {
-          tanggal_selesai: date
-        }
+      await apiRequest(key === 'hubungan' ? `/admin/hubungan/${row.id}/akhiri` : `/admin/${key}/${row.id}`, {
+        method: key === 'hubungan' ? 'POST' : 'PATCH',
+        body: key === 'hubungan' ? { tanggal_selesai: result.date, alasan: result.reason } : { tanggal_selesai: result }
       });
       saved('Masa berlaku diperbarui.');
     } catch (e) {
@@ -462,10 +468,10 @@ function Workspace({
     kind: 'badge'
   }) : edit(resource, null, section === 'akademik' ? {
     id_tahun_ajaran: Number(year)
-  } : resource === 'guru' && managementRoles[tab] ? {id_peran_utama:primaryRoles.find(r=>r.kode===managementRoles[tab])?.id} : {});
+  } : resource === 'guru' && (managementRoles[tab] || tab === 'guru_bk') ? {id_peran_utama:primaryRoles.find(r=>r.kode===(managementRoles[tab] || 'GURU_BK'))?.id} : {});
   return <PortalShell tone="admin" className="admin-workspace portal management-ui admin-integrated" base="/admin" label="Manajemen Sekolah" sections={sections} profile={profile} roleLabel="Administrator" onLogout={async () => {
     if (await mayLeave()) onLogout();
-  }} onBeforeNavigate={switchSection}>{importOpen && <StudentImport year={year} years={years} onClose={()=>setImportOpen(false)} onSaved={()=>setReload(n=>n+1)}/>}<div className="dashboard-main"><div className="page-heading"><div><span className="eyebrow">ADMINISTRASI SEKOLAH</span><h1>{root && !loading ? titleOf(root) : sections[section]?.[0] || 'Data Master'}</h1><p>{entity ? 'Kelola identitas dan seluruh keterkaitan dari satu tempat.' : section === 'dashboard' ? 'Data sekolah, kelengkapan administrasi, dan akses cepat.' : 'Data yang saling terhubung, dengan riwayat yang tetap tersimpan.'}</p></div><div className="heading-actions">{!form && !entity && section==='master' && resource==='siswa' && <Button onClick={()=>setImportOpen(true)}>Impor Excel</Button>}{['dashboard', 'akademik'].includes(section) && <><label className="admin-context-select">Tahun ajaran<select aria-label="Tahun ajaran" disabled={!!form} value={year} onChange={e => setParam('year', e.target.value)}>{years.map(y => <option key={y.id} value={y.id}>{y.nama}{y.aktif ? ' · aktif' : ''}</option>)}</select></label>{section === 'akademik' && <label className="admin-context-select">Semester<select aria-label="Semester" disabled={!!form} value={semester?.id || ''} onChange={e => setParam('semester', e.target.value)}><option value="">Kondisi saat ini</option>{semesters.filter(s => String(s.id_tahun_ajaran) === String(year)).map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}</select></label>}</>}{!form && !entity && section !== 'dashboard' && <Button className="primary" disabled={!metadata} onClick={add}><Icon name="plus" size={17} />Tambah {resource === 'ekskul' ? 'Ekstrakurikuler' : (managementRoles[tab] ? masterTabs.find(([key])=>key===tab)?.[1] : metadata?.[resource]?.label)}</Button>}{!form && section === 'akademik' && <><Button onClick={showPeriods}>Kelola Periode Akademik</Button>{entity === 'kelas' && <Button onClick={() => setParam('history', history ? '' : '1')}>{history ? 'Lihat periode terpilih' : 'Riwayat lengkap'}</Button>}</>}</div></div><Notice message={notice} error={noticeError} onClose={clearNotice} />
+}} onBeforeNavigate={switchSection}>{bulkClassOpen && root && <BulkClassMembers classroom={root} startDate={at} onClose={() => setBulkClassOpen(false)} onSaved={message => { setBulkClassOpen(false); saved(message); }} />}{grantOpen && <GrantExistingRole role={managementRoles[tab]} label={masterTabs.find(([key]) => key === tab)?.[1]} onClose={() => setGrantOpen(false)} onSaved={message => { setGrantOpen(false); saved(message); }} />}{importOpen && (resource==='siswa' ? <StudentImport year={year} years={years} onClose={()=>setImportOpen(false)} onSaved={()=>setReload(n=>n+1)}/> : <AccountImport key={resource} kind={resource} onClose={()=>setImportOpen(false)} onSaved={()=>setReload(n=>n+1)}/>)}<div className="dashboard-main"><div className="page-heading"><div><span className="eyebrow">ADMINISTRASI SEKOLAH</span><h1>{root && !loading ? titleOf(root) : sections[section]?.[0] || 'Data Master'}</h1><p>{entity ? 'Kelola identitas dan seluruh keterkaitan dari satu tempat.' : section === 'dashboard' ? 'Data sekolah, kelengkapan administrasi, dan akses cepat.' : 'Data yang saling terhubung, dengan riwayat yang tetap tersimpan.'}</p></div><div className="heading-actions">{!form && !entity && section==='master' && ['siswa','guru','orang_tua'].includes(tab) && <Button onClick={()=>setImportOpen(true)}>Impor Excel</Button>}{['dashboard', 'akademik'].includes(section) && <><label className="admin-context-select">Tahun ajaran<select aria-label="Tahun ajaran" disabled={!!form} value={year} onChange={e => setParam('year', e.target.value)}>{years.map(y => <option key={y.id} value={y.id}>{y.nama}{y.aktif ? ' · aktif' : ''}</option>)}</select></label>{section === 'akademik' && <label className="admin-context-select">Semester<select aria-label="Semester" disabled={!!form} value={semester?.id || ''} onChange={e => setParam('semester', e.target.value)}><option value="">Kondisi saat ini</option>{semesters.filter(s => String(s.id_tahun_ajaran) === String(year)).map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}</select></label>}</>}{!form && !entity && section === 'master' && managementRoles[tab] && <Button onClick={() => setGrantOpen(true)}>Gunakan guru yang ada</Button>}{!form && !entity && section !== 'dashboard' && <Button className="primary" disabled={!metadata} onClick={add}><Icon name="plus" size={17} />Tambah {resource === 'ekskul' ? 'Ekstrakurikuler' : tab === 'guru_bk' ? 'Guru BK' : (managementRoles[tab] ? masterTabs.find(([key])=>key===tab)?.[1] : metadata?.[resource]?.label)}</Button>}{!form && section === 'akademik' && <><Button onClick={showPeriods}>Kelola Periode Akademik</Button>{entity === 'kelas' && <Button onClick={() => setParam('history', history ? '' : '1')}>{history ? 'Lihat periode terpilih' : 'Riwayat lengkap'}</Button>}</>}</div></div><Notice message={notice} error={noticeError} onClose={clearNotice} />
  {periodPanel && !form ? <section className="card"><div className="card-heading"><h2>Periode akademik</h2><Button onClick={() => { setPeriodPanel(false); closeRecord(); }}>Kembali</Button></div>{['tahun', 'semester'].map(key => <section className="admin-period-section" key={key}><div className="card-heading"><h3>{key === 'tahun' ? 'Tahun ajaran' : 'Semester'}</h3><Button onClick={() => edit(key, null, key === 'semester' ? { id_tahun_ajaran: Number(year) } : {})}>Tambah</Button></div>{search.get('view') === key && search.get('record') ? <AdminRecordDetail resource={key} id={search.get('record')} spec={metadata[key]} reload={reload} onBack={closeRecord} {...tableProps}/> : <DataTable resource={key} rows={periodRows?.[key] || []} onOpen={(k, row) => setSearch(old => { const next = new URLSearchParams(old); next.set('view', k); next.set('record', String(row.id)); return next; })}/>}</section>)}</section> : form ? form.kind === 'student' || form.kind === 'parent' ? <StudentForm key={form.kind} metadata={metadata} studentId={form.studentId} initialClassId={form.initialClassId} onClose={() => setForm(null)} onSaved={saved} /> : form.kind === 'child' ? <ChildLinkForm metadata={metadata} parentId={form.parentId} parentName={form.parentName} onSaved={saved} onClose={() => setForm(null)} /> : form.kind === 'badge' ? <BadgeForm key={form.existing?.row.id || 'new'} catalog={catalog} semesters={semesters} existing={form.existing} onClose={() => setForm(null)} onSaved={saved} /> : <Editor key={form.resource + '-' + (form.row?.id || 'new')} resource={form.resource} spec={form.resource === 'guru' ? {...metadata.guru,label:primaryRoles.find(r=>r.id===Number(form.row?.id_peran_utama || form.preset?.id_peran_utama))?.nama || 'Guru'} : metadata[form.resource]} catalog={catalog} row={form.row} preset={form.preset} onSaved={saved} onClose={() => setForm(null)} registerGuard={guard} /> : <>{loading ? <LoadingState /> : error ? <section className="card admin-error"><h2>Data belum dapat ditampilkan</h2><p role="alert">{error}</p><Button onClick={() => setReload(n => n + 1)}>Coba lagi</Button></section> : data && section === 'dashboard' && !entity ? <><div className="admin-shortcuts">{[['Tambah siswa', () => setForm({
               kind: 'student'
             }), 'users'], ['Tambah guru', () => edit('guru', null), 'user'], ['Kelola kelas', () => switchSection('akademik'), 'school'], ['Buat badge', () => setForm({
@@ -479,7 +485,7 @@ function Workspace({
                 kind: 'badge',
                 existing: data
               })}>+ Versi Aturan Baru</Button>}</div></section><div className="admin-tabs" role="tablist"><Button role="tab" aria-selected={selected === 'identitas'} className={selected === 'identitas' ? 'selected' : ''} onClick={() => setParam('view', 'identitas')}>Identitas</Button>{['siswa', 'guru', 'orang_tua'].includes(entity) && <Button role="tab" aria-selected={selected === 'akun'} className={selected === 'akun' ? 'selected' : ''} onClick={() => setParam('view', 'akun')}>Akun</Button>}{groups.map(g => <Button role="tab" aria-selected={selected === g.resource} className={selected === g.resource ? 'selected' : ''} key={g.resource} onClick={() => setParam('view', g.resource)}>{g.label} <small>{g.total}</small></Button>)}</div>
- {selected === 'identitas' ? <section className="card"><div className="card-heading"><h2>Informasi {metadata?.[entity]?.label}</h2><Button className="danger-text" onClick={() => remove(entity, root)}>Hapus jika belum digunakan</Button></div><dl className="admin-info-grid">{metadata?.[entity]?.fields.filter(f => !f.name.startsWith('id_')).map(f => <div key={f.name}><dt>{f.label}</dt><dd><Cell name={f.name} value={root[f.name]} /></dd></div>)}{entity === 'guru' && <div><dt>Peran utama</dt><dd>{root.peran_utama?.nama}</dd></div>}</dl>{entity === 'guru' && ['GURU','GURU_BK'].includes(root.peran_utama?.kode) && <p className="admin-info">Satu peran utama per akun. Wali Kelas dan Pembina merupakan penugasan tambahan; atur melalui tab terkait.</p>}{entity === 'versi_badge' && data.locked && <p className="admin-info">Aturan yang berlaku atau sudah digunakan dilindungi. Buat versi baru melalui badge induk untuk semester mendatang.</p>}</section> : selected === 'akun' ? <section className="card"><h2>Akun & akses</h2><dl className="admin-info-grid"><div><dt>Identitas akun</dt><dd>{root.identitas_login}</dd></div><div><dt>Status</dt><dd><StatusBadge value={root.status_akun} /></dd></div><div><dt>Peran utama</dt><dd>{root.peran_utama?.nama || metadata[entity].label}</dd></div></dl><div className="form-actions"><Button onClick={() => edit(entity, root)}>Ubah akun</Button><Button onClick={() => setAction({
+ {selected === 'identitas' ? <section className="card"><div className="card-heading"><h2>Informasi {metadata?.[entity]?.label}</h2><Button className="danger-text" onClick={() => remove(entity, root)}>Hapus jika belum digunakan</Button></div><dl className="admin-info-grid">{metadata?.[entity]?.fields.filter(f => !f.name.startsWith('id_')).map(f => <div key={f.name}><dt>{f.label}</dt><dd><Cell name={f.name} value={root[f.name]} /></dd></div>)}{entity === 'guru' && <div><dt>Peran utama</dt><dd>{root.peran_utama?.nama}</dd></div>}</dl>{entity === 'guru' && ['GURU','GURU_BK'].includes(root.peran_utama?.kode) && <p className="admin-info">Satu peran utama per akun. Wali Kelas dan Pembina merupakan penugasan tambahan; atur melalui tab terkait.</p>}{entity === 'versi_badge' && data.locked && <p className="admin-info">Aturan yang berlaku atau sudah digunakan dilindungi. Buat versi baru melalui badge induk untuk semester mendatang.</p>}</section> : selected === 'akun' ? <section className="card"><h2>Akun & akses</h2><dl className="admin-info-grid"><div><dt>Identitas akun</dt><dd>{root.identitas_login}</dd></div><div><dt>Status</dt><dd><StatusBadge value={root.status_akun} /></dd></div><div><dt>Peran utama</dt><dd>{root.peran_utama?.nama || metadata[entity].label}</dd></div></dl>{entity === 'guru' && <AccountRoleGrants teacher={root} onSaved={saved} />}<div className="form-actions"><Button onClick={() => edit(entity, root)}>Ubah akun</Button><Button onClick={() => setAction({
                 kind: 'reset',
                 resource: entity,
                 row: root
@@ -491,7 +497,7 @@ function Workspace({
                 ...(['riwayat_kelas', 'wali', 'pembina', 'hubungan'].includes(g.resource) ? {
                   tanggal_mulai: at
                 } : {})
-              })}>+ {g.label}</Button>}{entity === 'kelas' && g.resource === 'riwayat_kelas' && <Button onClick={() => setForm({kind:'student',initialClassId:root.id})}>Buat siswa baru</Button>}{g.resource === 'versi_badge' && <Button className="primary" onClick={() => setForm({
+              })}>+ {g.label}</Button>}{entity === 'kelas' && g.resource === 'riwayat_kelas' && <><Button onClick={() => setBulkClassOpen(true)}>Tambah beberapa siswa</Button><Button onClick={() => setForm({kind:'student',initialClassId:root.id})}>Buat siswa baru</Button></>}{g.resource === 'versi_badge' && <Button className="primary" onClick={() => setForm({
                 kind: 'badge',
                 existing: data
               })}>+ Versi Baru</Button>}</div>{search.get('record') ? <AdminRecordDetail key={g.resource + search.get('record')} resource={g.resource} id={search.get('record')} spec={metadata[g.resource]} parentField={g.field} parentId={root.id} readOnly={entity === 'versi_badge' && data.locked} reload={reload} onBack={closeRecord} {...tableProps}/> : <><DataTable {...tableProps} resource={g.resource} rows={g.rows} /><Pager total={g.total} page={g.page} totalPages={g.totalPages} onPage={async page => {

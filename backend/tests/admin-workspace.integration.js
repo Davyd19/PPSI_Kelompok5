@@ -148,6 +148,17 @@ test('student, class, parent account and family relationship commit together or 
       identitas_login: parent.identitas_login
     }
   }), 1);
+  const relation = view.data.relations.find(r => r.resource === 'hubungan').rows[0];
+  assert.equal((await request(`/admin/hubungan/${relation.id}`, { tanggal_selesai: today() }, 'PATCH')).status, 409);
+  assert.equal((await request(`/admin/hubungan/${relation.id}/akhiri`, { tanggal_selesai: today() })).status, 422);
+  const ended = await request(`/admin/hubungan/${relation.id}/akhiri`, {
+    tanggal_selesai: today(), alasan: 'Perubahan wali yang disetujui sekolah'
+  });
+  assert.equal(ended.status, 200, JSON.stringify(ended));
+  assert.equal(ended.data.alasan_berakhir, 'Perubahan wali yang disetujui sekolah');
+  assert.equal((await request(`/admin/hubungan/${relation.id}/akhiri`, {
+    tanggal_selesai: today(), alasan: 'Tidak boleh dua kali'
+  })).status, 409);
 });
 test('badge creates identity, current version and all source levels atomically; invalid rules roll back', async () => {
   const semester = await models.semester.findOne({

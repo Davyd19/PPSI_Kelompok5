@@ -59,6 +59,11 @@ for (const [key, spec] of Object.entries(schema)) for (const f of spec.fields.fi
     onUpdate: 'RESTRICT'
   });
 }
+models.role_grant = sequelize.define('HibahPeranGuru', {
+  id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
+  id_guru: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  kode_peran: { type: DataTypes.STRING(32), allowNull: false }
+}, { tableName: 'hibah_peran_guru', timestamps: false, indexes: [{ unique: true, fields: ['id_guru', 'kode_peran'], name: 'uq_hibah_peran_guru' }] });
 module.exports = {
   sequelize,
   models,

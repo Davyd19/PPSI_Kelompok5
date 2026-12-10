@@ -8,6 +8,8 @@ import { useConfirm } from '../../hooks/useConfirm';
 const base = '/kesiswaan/achievement-submissions';
 export default function AchievementSubmissions({ rows, onChange, filtered, onReset }) {
   const [selected, setSelected] = useState(null), [detail, setDetail] = useState(null);
+  const [preview, setPreview] = useState(null);
+  useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url); }, [preview]);
   const [error, setError] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [retry, setRetry] = useState(0);
   const [message, setMessage] = useState('');
   const confirm = useConfirm();
@@ -18,13 +20,12 @@ export default function AchievementSubmissions({ rows, onChange, filtered, onRes
     return () => controller.abort();
   }, [selected, retry]);
   function open(row) { setDetail(null); setError(''); setNote(''); setMessage(''); setSelected(row.id); }
-  async function download() {
+  async function openPreview() {
     setError('');
     try {
       const blob = await apiRequest(`${base}/${selected}/attachment`, { responseType: 'blob' });
-      const url = URL.createObjectURL(blob), link = document.createElement('a');
-      link.href = url; link.download = detail.nama_berkas || 'Bukti_Prestasi.jpg'; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (!['image/jpeg', 'image/png'].includes(blob.type)) throw Error('Format bukti tidak dapat ditampilkan.');
+      setPreview({ url: URL.createObjectURL(blob), name: detail.nama_berkas || 'Bukti_Prestasi.jpg' });
     } catch (e) { setError(e.message); }
   }
   async function decide(keputusan) {
@@ -55,12 +56,13 @@ export default function AchievementSubmissions({ rows, onChange, filtered, onRes
       {!detail ? error ? <button onClick={() => setRetry(v => v + 1)}>Coba lagi</button> : <LoadingState/> : <>
         <h3>{detail.judul}</h3><p>{detail.siswa?.nama} · {detail.siswa?.nisn}</p><StatusBadge value={detail.status}/>
         <dl><dt>Tanggal prestasi</dt><dd>{detail.tanggal}</dd><dt>Tingkat</dt><dd>{detail.tingkat_prestasi}</dd><dt>Hasil</dt><dd>{detail.hasil_prestasi}</dd><dt>Deskripsi</dt><dd className="ks-report-text">{detail.deskripsi || 'Tidak ada deskripsi tambahan.'}</dd></dl>
-        <button type="button" onClick={download} disabled={busy || !detail.has_attachment}>Unduh bukti foto</button>
+        <button type="button" onClick={openPreview} disabled={busy || !detail.has_attachment}>Lihat bukti foto</button>
         {detail.status === 'MENUNGGU' ? <>
           <label className="ks-field"><span>Catatan pemeriksa (wajib untuk penolakan)</span><textarea rows={3} maxLength={1000} value={note} disabled={busy} onChange={e => setNote(e.target.value)}/></label>
           <footer className="mg-footer"><button type="button" disabled={busy} onClick={() => setSelected(null)}>Batal</button><button type="button" className="mg-danger" disabled={busy} onClick={() => decide('TOLAK')}>Tolak</button><button type="button" className="mg-primary" disabled={busy} onClick={() => decide('TERIMA')}>Terima</button></footer>
         </> : <><p>{detail.catatan_keputusan || 'Pengajuan telah diputuskan.'}</p><p>{detail.pemeriksa?.nama ? `Pemeriksa: ${detail.pemeriksa.nama}` : ''}</p><footer className="mg-footer"><button type="button" onClick={() => setSelected(null)}>Tutup</button></footer></>}
       </>}
     </Modal>}
+    {preview && <div className="evidence-preview-backdrop" role="presentation" onClick={() => setPreview(null)}><div className="evidence-preview" role="dialog" aria-modal="true" aria-label={`Pratinjau ${preview.name}`} onClick={event => event.stopPropagation()}><header><strong>{preview.name}</strong><button type="button" onClick={() => setPreview(null)} aria-label="Tutup pratinjau">×</button></header><img src={preview.url} alt={`Bukti ${preview.name}`} /><a href={preview.url} download={preview.name}>Unduh berkas</a></div></div>}
   </>;
 }

@@ -79,6 +79,8 @@ function KesiswaanWorkspace({
   const navigate = useNavigate();
   const leaveGuard = useRef(null);
   const [messageError, setMessageError] = useState(false);
+  const [filePreview, setFilePreview] = useState(null);
+  useEffect(() => () => { if (filePreview?.url) URL.revokeObjectURL(filePreview.url); }, [filePreview]);
   const closeNotice = useCallback(() => setMessage(''), []);
   const [data, setData] = useState(null),
     [lookups, setLookups] = useState({
@@ -252,6 +254,11 @@ function KesiswaanWorkspace({
         responseType: 'blob'
       });
       const url = URL.createObjectURL(blob);
+      if (path.startsWith('/attachments/')) {
+        if (!['application/pdf', 'image/jpeg', 'image/png'].includes(blob.type)) { URL.revokeObjectURL(url); throw Error('Format bukti tidak dapat ditampilkan.'); }
+        setFilePreview({ url, name, type: blob.type });
+        return;
+      }
       const a = document.createElement('a');
       a.href = url;
       a.download = name;
@@ -449,7 +456,7 @@ function KesiswaanWorkspace({
         <div className="ks-heading">
           <div><span className="ks-eyebrow">Manajemen kesiswaan</span><h1>{heading}</h1><p>{description}</p></div>
           <div className="ks-actions">
-            {['dashboard', 'reports', 'attendance'].includes(section) && <button onClick={() => download('/' + (section === 'dashboard' ? 'attendance' : endpoint) + '.csv?' + qs, section === 'reports' ? 'pelanggaran.csv' : 'presensi.csv')}><Icon name="download" size={16} /> Unduh CSV</button>}
+            {['dashboard', 'reports', 'attendance'].includes(section) && <button onClick={() => download('/' + (section === 'dashboard' ? 'attendance' : endpoint) + '.pdf?' + qs, section === 'reports' ? 'pelanggaran.pdf' : 'presensi.pdf')}><Icon name="download" size={16} /> Unduh PDF</button>}
             {['dashboard', 'reports'].includes(section) && <button className="ks-primary" onClick={() => setModal({
             kind: 'createReport'
           })}>＋ Catat Pelanggaran</button>}
@@ -594,6 +601,7 @@ function KesiswaanWorkspace({
       {['achievement', 'attachment', 'reportAttachment'].includes(modal.kind) && <UploadField required={modal.kind !== 'achievement'} initialFile={modal.file} />}
     </WorkForm>}
 
+    {filePreview && <div className="evidence-preview-backdrop" role="presentation" onClick={() => setFilePreview(null)}><div className="evidence-preview" role="dialog" aria-modal="true" aria-label={`Pratinjau ${filePreview.name}`} onClick={event => event.stopPropagation()}><header><strong>{filePreview.name}</strong><button type="button" onClick={() => setFilePreview(null)} aria-label="Tutup pratinjau">×</button></header>{filePreview.type === 'application/pdf' ? <iframe title={filePreview.name} src={filePreview.url} /> : <img src={filePreview.url} alt={`Bukti ${filePreview.name}`} />}<a href={filePreview.url} download={filePreview.name}>Unduh berkas</a></div></div>}
   </PortalShell>;
 }
 export default function KesiswaanPage(props) {

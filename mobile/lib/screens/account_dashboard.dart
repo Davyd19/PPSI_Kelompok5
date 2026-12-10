@@ -17,6 +17,7 @@ const roleNames = {
   'GURU': 'Guru',
   'WALI_KELAS': 'Wali Kelas',
   'GURU_BK': 'Guru BK',
+  'KESISWAAN': 'Kesiswaan',
   'PEMBINA_EKSTRAKURIKULER': 'Pembina Ekstrakurikuler',
 };
 
@@ -26,6 +27,7 @@ const roleIcons = {
   'GURU': Icons.co_present_outlined,
   'WALI_KELAS': Icons.groups_outlined,
   'GURU_BK': Icons.support_agent_outlined,
+  'KESISWAAN': Icons.assignment_ind_outlined,
   'PEMBINA_EKSTRAKURIKULER': Icons.emoji_events_outlined,
 };
 

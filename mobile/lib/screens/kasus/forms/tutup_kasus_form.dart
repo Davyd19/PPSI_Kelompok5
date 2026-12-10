@@ -42,8 +42,6 @@ class _TutupKasusFormState extends State<TutupKasusForm> {
   Map<String, String> _validate() => {
     if (_alasan.text.trim().isEmpty)
       'alasan': 'Alasan penutupan kasus wajib diisi.',
-    if (_pendukung.text.trim().isEmpty)
-      'pendukung': 'Catatan pendukung wajib diisi.',
     if (_akhir.text.trim().isEmpty)
       'akhir': 'Catatan akhir penanganan wajib diisi.',
   };
@@ -142,7 +140,7 @@ class _TutupKasusFormState extends State<TutupKasusForm> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const KasusFieldLabel('Catatan Pendukung *'),
+                  const KasusFieldLabel('Catatan Pendukung (opsional)'),
                   TextField(
                     controller: _pendukung,
                     minLines: 2,

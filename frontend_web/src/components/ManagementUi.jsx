@@ -46,8 +46,9 @@ export function ManagementProvider({children}) {
     <p className="mg-confirm-description">{request.message}</p>
     {request.subject && <div className="mg-subject"><Icon name="file" size={19}/><strong>{request.subject}</strong></div>}
     {request.details?.length > 0 && <ul className="mg-impact">{request.details.map(item => <li key={item}>{item}</li>)}</ul>}
-    <form onSubmit={event => { event.preventDefault(); finish(request.date ? new FormData(event.currentTarget).get('date') : true); }}>
+    <form onSubmit={event => { event.preventDefault(); const fields = new FormData(event.currentTarget); finish(request.reason ? {date: fields.get('date'), reason: String(fields.get('reason') || '').trim()} : request.date ? fields.get('date') : true); }}>
       {request.date && <label className="mg-field"><span>Tanggal akhir masa berlaku *</span><input name="date" type="date" required defaultValue=""/><small>Akses berlaku sampai dengan tanggal yang dipilih.</small></label>}
+      {request.reason && <label className="mg-field"><span>Alasan *</span><textarea name="reason" required maxLength="191" rows="3" placeholder="Jelaskan alasan pengakhiran"/></label>}
       <footer className="mg-footer"><button data-initial-focus type="button" onClick={() => finish(null)}>Batal</button><button type="submit" className={request.danger ? 'mg-danger' : 'mg-primary'}>{request.accept || 'Lanjutkan'}</button></footer>
     </form>
   </Modal>}</ConfirmationContext.Provider>;

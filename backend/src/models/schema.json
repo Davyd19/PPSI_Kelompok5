@@ -390,6 +390,13 @@
         "nullable": true,
         "logicalType": "Tanggal",
         "type": "date"
+      },
+      {
+        "name": "alasan_berakhir",
+        "label": "Alasan berakhir",
+        "nullable": true,
+        "logicalType": "Teks",
+        "type": "string"
       }
     ],
     "unique": [

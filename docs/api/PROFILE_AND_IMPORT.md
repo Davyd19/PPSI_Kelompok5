@@ -1,4 +1,4 @@
-# Profil akun, impor siswa, dan aktivitas presensi
+# Profil akun, impor data master, dan aktivitas presensi
 
 Seluruh route menggunakan base `/api/v1`, Bearer token, format `{data}` atau `{error:{code,message,details?}}`. Hak akses diperiksa server pada setiap permintaan.
 
@@ -21,12 +21,13 @@ Kata sandi baru 10–128 karakter dan berbeda dari sandi lama. Sandi lama dan ko
 
 ## Impor siswa Admin
 
-Tersedia melalui Data Master → Siswa → Impor Excel. Impor hanya siswa; bukan pemindahan kelas, pergantian username, reset sandi akun lama, atau penghapusan massal.
+Tersedia melalui Data Master → Siswa → Impor Excel. Impor siswa bukan pemindahan kelas, pergantian username, reset sandi akun lama, atau penghapusan massal. Data Master → Guru dan Orang Tua memiliki impor tersendiri seperti dijelaskan di bawah.
 
 | Metode dan route | Perilaku |
 |---|---|
 | GET `/admin/student-import/template` | Workbook satu sheet dengan kolom teks. |
 | POST `/admin/student-import/preview?mode=ADD&year=<id>` | Body biner .xlsx; `mode` ADD atau UPDATE. |
+| PATCH `/admin/student-import/:id/rows/:line` | Ubah nilai satu baris pratinjau dan validasi ulang batch sebelum commit. |
 | POST `/admin/student-import/:id/commit` | JSON `{konfirmasi:true, decisions:[{line:2,action:"APPLY"}]}`; pemilik pratinjau harus sama. |
 
 Kolom: `nisn`, `nama`, `nis`, `jenis_kelamin`, `agama`, `identitas_login`, `kata_sandi_awal`, `email`, `telepon`, `kelas`, `tanggal_masuk`. Gunakan NISN sebagai teks sepuluh digit, jenis kelamin L/P, agama dari pilihan Admin, dan tanggal YYYY-MM-DD. Kolom opsional boleh kosong. File maksimal 5 MB, satu sheet, 1.000 baris data; formula, tautan dan tipe sel khusus ditolak. Ukuran arsip setelah dibuka dibatasi 25 MB.
@@ -40,6 +41,25 @@ Kolom: `nisn`, `nama`, `nis`, `jenis_kelamin`, `agama`, `identitas_login`, `kata
 Respons pratinjau memuat `batch_id`, `valid`, `counts` NEW/UPDATE/SKIP/CONFLICT/ERROR, serta baris `{line,nisn,name,status,errors,changes,allowed_actions}`. Tidak mengirim sandi/hash ke browser. Pratinjau berlaku 30 menit; payload server hanya menyimpan hash sandi untuk akun baru. Tidak ada siswa yang disimpan pada tahap ini.
 
 Commit memvalidasi ulang dalam transaksi dengan penguncian yang sama seperti pengelolaan akun Admin. Jika data berubah sejak pratinjau, respons 409 `IMPORT_STALE` dan seluruh batch batal. Pratinjau kedaluwarsa menghasilkan 409 `IMPORT_EXPIRED`. Semua baris yang akan diterapkan harus valid dan konflik harus diputuskan; kegagalan satu baris yang diterapkan membatalkan semuanya. Commit ulang batch yang sudah berhasil mengembalikan hasil sebelumnya tanpa menambah akun atau audit kedua. Unggah ulang file untuk pratinjau baru jika terjadi konflik perubahan data setelah pemeriksaan atau data tidak valid.
+
+## Impor Guru dan Orang Tua Admin
+
+Admin memilih tab Guru atau Orang Tua, mengunduh template yang sesuai, mengunggah satu file `.xlsx`, lalu melihat status serta perubahan setiap baris. Pratinjau dapat diedit sebelum commit; penyimpanan hanya dilakukan setelah seluruh kesalahan diperbaiki dan setiap konflik diberi pilihan **Lewati** atau **Timpa**. Tidak ada tindakan hapus massal. Berkas maksimal 5 MB dan 1.000 baris, menggunakan parser terisolasi dan batas ZIP yang sama dengan impor siswa.
+
+| Metode dan route | Perilaku |
+|---|---|
+| GET `/admin/account-import/:kind/template` | Template Guru atau Orang Tua; `kind` adalah `guru` atau `orang_tua`. |
+| POST `/admin/account-import/:kind/preview?mode=ADD` | Body biner `.xlsx`; mode `ADD` atau `UPDATE`. Menghasilkan `batch_id` dan `rows`. |
+| PATCH `/admin/account-import/:kind/:id/rows/:line` | JSON perubahan kolom template untuk satu baris; seluruh batch divalidasi ulang. |
+| POST `/admin/account-import/:kind/:id/commit` | JSON `{konfirmasi:true,decisions:{"2":"SKIP"|"OVERWRITE"}}`; pilihan wajib untuk setiap baris CONFLICT. |
+
+Guru memakai `identitas_pegawai`, `nama`, `identitas_login`, `kata_sandi_awal`, `email`, `telepon`. Orang Tua memakai `identitas_login`, `nama`, `kata_sandi_awal`, `email`, `telepon`, `nisn_anak`, `jenis_hubungan` (AYAH/IBU/WALI), `tanggal_mulai` (YYYY-MM-DD). Satu baris Orang Tua menghubungkan satu anak. Username yang sama boleh muncul pada beberapa baris Orang Tua hanya bila identitas dan kontak konsisten serta NISN anak berbeda. Akun lama tidak dapat diubah kata sandinya melalui impor; kata sandi baru minimal 10 karakter, hanya hash yang disimpan di batch server. NISN anak harus sudah terdaftar.
+
+Batch berlaku 30 menit dan hanya pemilik pratinjau yang dapat mengedit atau menyimpan. Commit atomik memeriksa perubahan akun sejak pratinjau. Baris ERROR menggagalkan commit; CONFLICT memerlukan keputusan eksplisit; NEW dan UPDATE diterapkan, SKIP diabaikan. Mengulang commit batch yang berhasil mengembalikan hasil yang sama. Akun Guru/Orang Tua yang sudah ada dikenali melalui username, bukan nama. Hubungan Orang Tua dengan anak tidak ditimpa diam-diam bila hubungan aktif berbeda.
+
+## Peran tambahan dan identitas unik
+
+Admin dapat memberi akun Guru yang sudah ada peran tambahan ADMIN, KESISWAAN, KEPALA_SEKOLAH, atau GURU_BK melalui `GET/PUT /admin/guru/:id/grants`; body PUT `{roles:[...]}` mengganti seluruh daftar peran tambahan. Perubahan mencabut sesi lama sehingga pengguna harus masuk ulang. Guru BK tetap memakai akun Guru, dengan penanda jelas di Data Master. NISN dan NIS siswa serta ID pegawai Guru memiliki indeks unik pada skema. Migrasi `20261210000200-global-login-identity.js` menambah registri username unik lintas Guru, Siswa, dan Orang Tua; migrasi berhenti sebelum perubahan skema jika menemukan bentrokan data lama.
 
 ## Aktivitas presensi Guru
 

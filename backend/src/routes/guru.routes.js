@@ -12,7 +12,7 @@ router.use((req, res, next) => {
   // Hanya guru (termasuk Guru BK) lewat mobile. Akun Kepala Sekolah dan Admin memakai portal web.
   // Tugas Wali Kelas/Pembina menambah fitur tanpa mengganti peran utama.
   if (req.authPlatform !== 'mobile' || req.user.kind !== 'guru'
-    || !['GURU', 'GURU_BK'].includes(req.user.primary_role)) {
+    || !req.user.available_roles.includes('GURU')) {
     throw fail(403, 'FORBIDDEN', 'Fitur ini hanya dapat diakses oleh Guru aktif melalui mobile.');
   }
   next();

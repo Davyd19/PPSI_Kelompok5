@@ -85,7 +85,17 @@ class _ZuhurDeclarationState extends State<ZuhurDeclaration> {
         );
       }
       final data = snapshot.data;
-      if (data?['can_declare'] != true) return const SizedBox.shrink();
+      if (data == null || data['eligible_student'] != true) return const SizedBox.shrink();
+      final canDeclare = data['can_declare'] == true;
+      final message = data['status'] != null
+          ? 'Presensi Zuhur hari ini sudah tercatat. Jika perlu koreksi, hubungi guru.'
+          : data['session_id'] == null
+          ? 'Sesi Zuhur hari ini belum dibuat oleh guru.'
+          : data['window'] == 'BERAKHIR'
+          ? 'Sesi Zuhur sudah berakhir. Hubungi guru jika perlu koreksi.'
+          : data['eligible'] != true
+          ? 'Anda belum tercatat sebagai peserta sesi Zuhur ini. Hubungi guru.'
+          : 'Sedang berhalangan? Anda dapat mencatat pernyataan untuk sesi hari ini.';
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: SchoolCard(
@@ -97,16 +107,22 @@ class _ZuhurDeclarationState extends State<ZuhurDeclaration> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Sedang berhalangan? Anda dapat mencatat pernyataan untuk sesi hari ini.',
-              ),
+              Text(message),
               const SizedBox(height: 12),
               OutlinedButton(
-                onPressed: _busy
+                onPressed: _busy || !canDeclare
                     ? null
-                    : () => _declare((data!['session_id'] as num).toInt()),
+                    : () => _declare((data['session_id'] as num).toInt()),
                 child: Text(_busy ? 'Menyimpan…' : 'Nyatakan Berhalangan'),
               ),
+              if (!canDeclare && data['status'] == null)
+                TextButton.icon(
+                  onPressed: _busy ? null : () => setState(() {
+                    _data = widget.api.studentZuhur();
+                  }),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Periksa sesi terbaru'),
+                ),
             ],
           ),
         ),

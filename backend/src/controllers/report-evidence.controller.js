@@ -7,7 +7,7 @@ const fail = require('../utils/api-error');
 const directories = [...new Set([path.resolve(process.env.PELANGGARAN_UPLOAD_DIR || path.join(__dirname, '../../storage/pelanggaran')), path.resolve(process.env.REPORT_UPLOAD_DIR || path.join(__dirname, '../../storage/reports'))])];
 // Independent authorization in addition to router authentication: never callable by other roles/platforms.
 function requireKesiswaan(req) {
-  if (req.authPlatform !== 'web' || req.user?.kind !== 'guru' || req.user?.primary_role !== 'KESISWAAN' || !Number.isInteger(req.user.id)) {
+  if (req.authPlatform !== 'web' || req.user?.kind !== 'guru' || !req.user?.available_roles?.includes('KESISWAAN') || !Number.isInteger(req.user.id)) {
     throw fail(403, 'FORBIDDEN', 'Bukti laporan hanya dapat dibaca Kesiswaan aktif melalui web.');
   }
   if (!/^[1-9][0-9]*$/.test(String(req.params.id))) throw fail(422, 'VALIDATION_ERROR', 'Identitas bukti tidak valid.');

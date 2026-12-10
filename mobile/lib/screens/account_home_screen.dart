@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../network/auth_api.dart';
 import '../services/urgent_notification_service.dart';
 import 'teacher/teacher_workspace.dart';
+import 'kesiswaan/kesiswaan_workspace.dart';
 import '../theme.dart';
 import '../widgets/shared.dart';
 import '../widgets/urgent_notification_dialog.dart';
@@ -71,7 +72,8 @@ class AccountHomeScreen extends StatefulWidget {
   final UrgentSeenStorage? seenStorage;
   final Duration pollInterval;
   String get role =>
-      profile.primaryRole ??
+      (profile.primaryRole != null && profile.roles.contains(profile.primaryRole)
+          ? profile.primaryRole : null) ??
       (isStaff(profile.roles) ? 'GURU' : profile.roles.first);
   final Future<void> Function() onLogout;
 
@@ -282,6 +284,10 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
         profile: widget.profile,
         onLogout: widget.onLogout,
       );
+    }
+    if (widget.role == 'KESISWAAN') {
+      return KesiswaanWorkspace(api: widget.api, profile: widget.profile,
+        onLogout: widget.onLogout);
     }
     final roles = widget.profile.roles;
     final tabs = _tabsFor(roles);

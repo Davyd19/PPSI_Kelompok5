@@ -61,6 +61,16 @@ module.exports = async function notifyChange({ key, id, before, after, action, e
       target: 'PENANGANAN',
       targetId: row.id_penanganan_siswa || null,
     });
+    notices.push({
+      eventKey: 'audit:' + eventId + ':siswa',
+      studentId: row.id_siswa,
+      audience: 'student',
+      type: 'PENANGANAN',
+      title: 'Laporan kejadian telah diperiksa',
+      content: 'Laporan kejadian Anda telah diverifikasi. Hubungi Kesiswaan untuk informasi tindak lanjut.',
+      target: 'PENANGANAN',
+      targetId: null,
+    });
   } else if (key === 'riwayat' && after?.ringkasan_diizinkan && (after.orang_tua_dilibatkan || after.jenis === 'RENCANA_KONSELING')) {
     const row = await models.riwayat.findByPk(id, opts);
     const owner = row.id_penanganan_siswa ? await models.penanganan.findByPk(row.id_penanganan_siswa, opts) : await models.laporan.findByPk(row.id_laporan_pelanggaran, opts);

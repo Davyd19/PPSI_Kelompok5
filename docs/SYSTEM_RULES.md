@@ -5,7 +5,7 @@ Dokumen ini menjadi rujukan aturan bisnis bersama tim dan AI. Instalasi ada di [
 ## Akun, platform dan tugas
 
 - Guru, Siswa dan Orang Tua memiliki tabel akun masing-masing. Guru memiliki tepat satu peran utama: GURU, GURU_BK, ADMIN, KESISWAAN atau KEPALA_SEKOLAH.
-- Admin, Kesiswaan dan Kepala Sekolah memakai web. Siswa, Orang Tua, Guru dan Guru BK memakai mobile.
+- Admin dan Kepala Sekolah memakai web. Kesiswaan memakai web serta ruang kerja mobile khusus. Siswa, Orang Tua, Guru dan Guru BK memakai mobile.
 - Guru BK memperoleh fitur dasar Guru dan fitur BK yang diizinkan. Wali Kelas dan Pembina Ekstrakurikuler merupakan penugasan aktif, bukan akun/peran utama baru.
 - Satu akun membuka satu workspace; menu tambahan mengikuti peran utama dan penugasan. Tidak ada pemilih peran setelah login. Akun Guru tidak otomatis mendapat portal Kesiswaan.
 - Backend memeriksa status akun, peran dan masa penugasan pada permintaan. Menyembunyikan menu bukan otorisasi.
@@ -16,6 +16,7 @@ Dokumen ini menjadi rujukan aturan bisnis bersama tim dan AI. Instalasi ada di [
 ## Akademik
 
 Tahun ajaran, semester, kelas dan riwayat kelas mempertahankan konteks tanggal. Penugasan dan masa keanggotaan tidak boleh bertumpuk sehingga menimbulkan kewenangan atau keanggotaan aktif ganda. Riwayat tidak dihapus hanya karena siswa pindah kelas atau guru berganti tugas.
+Hubungan orang tua–anak dan keanggotaan ekskul baru tetap aktif tanpa tanggal selesai. Tanggal mulai dicatat otomatis; pengakhiran memakai aksi khusus dengan alasan dan riwayat, bukan masa berlaku yang dijadwalkan. Ketika tahun ajaran baru diaktifkan, periode ekskul dibuat dengan pendaftaran tertutup; anggota serta pembina yang masih memiliki masa terbuka dari tahun sebelumnya dilanjutkan secara idempoten. Riwayat lama dengan tanggal akhir yang sudah terisi tidak diteruskan otomatis dan perlu ditinjau Admin. Tahun lama tetap dapat dibaca untuk laporan.
 
 ## Presensi sekolah
 
@@ -34,7 +35,7 @@ Tahun ajaran, semester, kelas dan riwayat kelas mempertahankan konteks tanggal. 
 
 - Kegiatan mempunyai periode tahun ajaran, pembina, pendaftaran, keanggotaan dan masa aktif. Siswa boleh mengikuti beberapa ekskul; satu kegiatan dapat memiliki beberapa pembina.
 - Siswa mengajukan pendaftaran; Pembina memeriksa sesuai penugasan dan kapasitas jika ditetapkan. Persetujuan dan pembentukan masa aktif dilakukan konsisten dalam transaksi.
-- Pertemuan bertanggal menyimpan status sesi presensi. **Presensi manual oleh guru Pembina atau anggota yang ditugaskan**, anggota dipilih satu per satu. Tidak ada QR ekskul. Siswa biasa tidak mencatat presensi sendiri; anggota yang ditunjuk boleh mencatat peserta termasuk dirinya pada pertemuan tugasnya.
+- Pertemuan bertanggal menyimpan status sesi presensi. **Presensi manual oleh guru Pembina atau anggota yang ditugaskan**; pengisian massal menampilkan Hadir sebagai draf untuk anggota yang belum tercatat dan baru disimpan setelah tinjauan. Tidak ada QR ekskul. Siswa biasa tidak mencatat presensi sendiri; anggota yang ditunjuk boleh mencatat peserta termasuk dirinya pada pertemuan tugasnya.
 - Pencatatan awal hanya pada sesi terbuka. Koreksi catatan yang sudah ada dapat dilakukan setelah ditutup dengan alasan dan riwayat. Penutupan tidak mengisi Alfa otomatis.
 - Satu catatan per keanggotaan–pertemuan; masa keanggotaan harus mencakup tanggal pertemuan.
 - Portofolio menyimpan kegiatan atau prestasi, dapat mempunyai beberapa peserta dan lampiran. Prestasi dapat individu/tim dan boleh di luar ekskul. Pengunggahan/unduhan tetap memeriksa kewenangan.
@@ -121,24 +122,26 @@ Presensi dan sesi menyimpan tepat satu jenis pelaku untuk setiap tindakan: guru 
 - Notifikasi tahap ini memakai kotak masuk, pop-up penting dan notifikasi lokal Android dari polling API setiap 30 detik untuk Siswa/Orang Tua. Belum ada push yang menerima pesan baru ketika proses aplikasi berhenti; notifikasi sistem iOS belum tersedia. Orang tua menerima presensi sekolah, pelanggaran terverifikasi, jadwal yang dibagikan dan tindak lanjut yang diizinkan. Siswa menerima keputusan pendaftaran ekskul, penugasan ekskul, dan perubahan status badge.
 - Notifikasi dibentuk bersama audit dalam transaksi bisnis yang sama, bukan saat halaman dibuka. Kunci kejadian mencegah penerima ganda. Kejadian gagal/rollback tidak mengirim notifikasi.
 - Notifikasi orang tua menyimpan siswa terkait. Penerima dan hubungan keluarga aktif diperiksa kembali saat membaca; notifikasi lama tanpa konteks anak tetap umum, tidak ditebak milik anak yang dipilih.
-- Navigasi bawah Siswa: Beranda, Riwayat, Ekskul, Badge, Profil. Badge juga dari Beranda dan notifikasi dari lonceng. Guru/BK/Wali/Pembina tetap empat tab Guru bersama, tanpa pemilih peran.
+- Navigasi bawah Siswa: Beranda, Riwayat, Ekskul, Badge, Profil. Badge juga dari Beranda dan notifikasi dari lonceng. Guru/BK/Wali/Pembina memakai workspace Guru bersama; guru yang juga diberi peran Kesiswaan memperoleh tab Kesiswaan tambahan tanpa kehilangan Presensi Guru.
 - Admin dapat menautkan atau membuat anak dari Orang Tua, serta orang tua dari Siswa. Hubungan dan akun baru atomik, memakai validasi yang sama dari kedua arah.
 
 ## Zuhur mandiri dan transisi data
 
 - Admin mengelola agama dan jenis_kelamin (L/P). Data lama yang belum lengkap ditandai, tidak ditebak atau diasumsikan Islam. Perubahan data tidak mengubah snapshot sesi sebelumnya.
-- Siswi Muslim dapat menyatakan Berhalangan pada sesi Zuhur hari ini yang jendela QR-nya terbuka, dengan konfirmasi tanpa verifikasi guru. Server memeriksa akun sendiri, agama, jenis kelamin, kepesertaan dan catatan sebelumnya. Satu catatan per siswa/sesi; tidak mengganti catatan yang sudah ada.
+- Siswi Muslim dapat menyatakan Berhalangan sejak sesi Zuhur hari ini dibuat sampai sesi ditutup atau jendela QR berakhir, termasuk sebelum QR aktif, dengan konfirmasi tanpa verifikasi guru. Server memeriksa akun sendiri, agama, jenis kelamin, kepesertaan dan catatan sebelumnya. Satu catatan per siswa/sesi; tidak mengganti catatan yang sudah ada.
 - Pernyataan disimpan sebagai PENGECUALIAN_SAH, metode PERNYATAAN_SISWI; tanpa rincian kesehatan, diaudit, tidak dihitung Alfa dan dilewati dalam syarat kehadiran badge. Guru tetap dapat mengoreksi kedua jenis kelamin dengan alasan.
 - Finalisasi berjalan setiap 10 detik serta sebelum akses API presensi terkait. TIDAK_SALAT hanya mengisi peserta snapshot yang belum tercatat. Penyimpanan dikunci per sesi; tidak menimpa Hadir, Berhalangan atau koreksi guru.
 - Ketika QR diperpanjang, catatan otomatis TIDAK_SALAT boleh diganti oleh scan yang sah. Catatan yang sudah dikoreksi guru tidak dapat diganti siswa.
 - Sesi sebelum migrasi tetap legacy: tidak ada backfill ketidakhadiran otomatis. Implementasi ini tidak menyimpulkan keadaan ibadah sebenarnya dari data kosong; label Tidak Salat merupakan status administratif yang bisa dikoreksi guru.
 - Riwayat menampilkan Masuk dan Salat Zuhur terpisah, tanpa pulang, penilaian cepat/lambat atau tepat waktu pada pencatatan baru. Siswa non-Muslim tidak diwajibkan pada sesi Zuhur baru. Orang tua dapat memilih setiap anak yang hubungan keluarganya masih berlaku.
 
-## Profil sendiri, impor siswa dan monitor presensi
+## Profil sendiri, impor data master dan monitor presensi
 
 - Semua akun web/mobile mengubah kontak dan foto sendiri melalui API profil bersama. Identitas resmi, agama, jenis kelamin, kelas, status dan peran hanya Admin. Siswa baru wajib memiliki agama dan jenis kelamin; data lama yang kosong tidak ditebak.
 - Ganti sandi memerlukan sandi lama, sandi baru dan konfirmasi; seluruh sesi lama dicabut dalam transaksi yang sama. Perangkat saat ini menerima token pengganti. Foto JPEG/PNG maksimal 2 MB diproses dan disajikan lewat API berizin.
-- Impor Excel hanya untuk siswa dengan pratinjau. NISN menjadi identitas pencocokan; file sama dilewati; mode UPDATE menampilkan pembaruan, sedangkan konflik data yang sah pada mode ADD harus dipilih per baris: Lewati atau Gunakan perubahan dari file. Baris baru/pembaruan boleh dilewati. Baris tidak valid atau konflik identitas tetap wajib diperbaiki, tidak dapat dipaksa timpa. Tidak mengganti username/sandi lama, tidak mengosongkan kolom opsional yang kosong dan tidak memindahkan kelas. Batch atomik, berlaku 30 menit dan idempoten ketika commit diulang.
+- Impor Excel untuk Siswa, Guru, dan Orang Tua memakai pratinjau yang bisa diedit. NISN menjadi identitas pencocokan siswa; username menjadi identitas akun Guru dan Orang Tua, sedangkan ID pegawai Guru membantu mendeteksi bentrokan identitas. Satu baris Orang Tua menghubungkan satu anak berdasarkan NISN; username yang sama boleh muncul untuk beberapa anak dengan profil konsisten. File sama dilewati; perubahan akun lama pada mode ADD memerlukan keputusan Lewati atau Timpa. Baris tidak valid wajib diperbaiki. Impor tidak mengganti username/sandi akun lama, tidak mengosongkan kolom opsional yang kosong, dan tidak memindahkan kelas. Batch atomik, berlaku 30 menit dan idempoten ketika commit diulang.
+- Username unik lintas Guru, Siswa, dan Orang Tua. NISN, NIS bila terisi, dan identitas pegawai Guru bila terisi unik sesuai jenisnya. Jenis kelamin dan agama siswa tetap hanya dapat diubah Admin. Guru yang sudah ada dapat memperoleh peran tambahan Admin, Kesiswaan, Kepala Sekolah, atau Guru BK; hak lama dan sesi diperiksa ulang setelah perubahan peran.
+- Kesiswaan mobile menggunakan endpoint khusus untuk membuat dan memeriksa laporan pelanggaran, memutuskan usulan tindak lanjut yang memang boleh dibaca Kesiswaan, meninjau pengajuan prestasi siswa berikut foto buktinya, melihat prestasi resmi, dan melihat ekskul yang dibina akun tersebut. Akun Kesiswaan saja tidak memperoleh presensi. Bukti laporan web dapat dipratinjau untuk PDF/JPEG/PNG sesuai akses yang sudah ada. Ekspor laporan web menggunakan PDF dan mengikuti filter yang aktif; Kepala Sekolah dapat mengunduh PDF per ekskul.
 - Guru membaca aktivitas pencatatan/koreksi terpisah dari input manual. Pembaruan snapshot Zuhur hanya menambahkan peserta yang memenuhi syarat sebelum QR berakhir; tidak menghapus presensi. Pembukaan sesi baru tanpa peserta ditolak.
 - Rincian kontrak dan batas validasi: [Profil dan impor](api/PROFILE_AND_IMPORT.md).
 

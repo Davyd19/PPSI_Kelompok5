@@ -34,21 +34,55 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
     'ALFA': cBrick,
   };
   final _changes = <String, String>{};
+  String _query = '';
   bool _saving = false;
   bool _denied = false;
   String _reason = '';
 
-  Future<void> _save() async {
-    if (_changes.isEmpty || _saving) return;
-    final reason = await showEkskulForm(
-      context,
-      'Simpan presensi',
-      ['Keterangan / alasan koreksi'],
-      initial: [_reason],
-      action: 'Simpan',
+  Future<void> _save(List<Map<String, dynamic>> members, bool canCreate) async {
+    if (_saving) return;
+    final pending = members.where((m) {
+      final key = _s(m['id_keanggotaan']);
+      return _changes.containsKey(key) && _changes[key] != m['status_kehadiran'] ||
+          canCreate && m['status_kehadiran'] == null;
+    }).toList();
+    if (pending.isEmpty) return;
+    final corrections = pending.any((m) => m['status_kehadiran'] != null);
+    final counts = {
+      for (final status in statuses)
+        status: pending.where((m) => (_changes[_s(m['id_keanggotaan'])] ?? 'HADIR') == status).length,
+    };
+    final controller = TextEditingController(text: _reason);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Periksa presensi ekskul'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${pending.length} anggota akan disimpan. Anggota di luar hasil pencarian tetap termasuk.'),
+          const SizedBox(height: 8),
+          for (final entry in counts.entries) Text('${entry.key}: ${entry.value}'),
+          const SizedBox(height: 12),
+          TextField(controller: controller, maxLength: 5000,
+            decoration: InputDecoration(labelText: corrections ? 'Alasan koreksi *' : 'Keterangan (opsional)')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Periksa lagi')),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => FilledButton(
+              onPressed: corrections && value.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(dialog, value.text.trim()),
+              child: const Text('Simpan'),
+            ),
+          ),
+        ],
+      ),
     );
-    if (reason == null || !mounted) return;
-    _reason = reason.first;
+    if (reason == null || !mounted) { controller.dispose(); return; }
+    _reason = reason;
+    controller.dispose();
     setState(() => _saving = true);
     final ok = await runEkskulAction(
       context,
@@ -60,10 +94,10 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
             method: 'PUT',
             body: {
               'presensi': [
-                for (final e in _changes.entries)
+                for (final m in pending)
                   {
-                    'id_keanggotaan': int.parse(e.key),
-                    'status_kehadiran': e.value,
+                    'id_keanggotaan': int.parse(_s(m['id_keanggotaan'])),
+                    'status_kehadiran': _changes[_s(m['id_keanggotaan'])] ?? 'HADIR',
                     'keterangan': _reason,
                   },
               ],
@@ -91,11 +125,17 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
       builder: (context, raw, reload) {
         final data = raw as Map;
         final members = _list(data['anggota']);
+        final visible = members.where((m) => '${m['nama']} ${m['nisn'] ?? ''}'.toLowerCase().contains(_query.toLowerCase())).toList();
         final contextActive = data['konteks_aktif'] != false;
         final writable =
             !_denied &&
             (!widget.delegated ||
                 (data['pertemuan'] as Map)['status_presensi'] == 'DIBUKA');
+        final canCreate = writable && contextActive &&
+            (data['pertemuan'] as Map)['status_presensi'] == 'DIBUKA';
+        final pendingCount = members.where((m) =>
+          _changes.containsKey(_s(m['id_keanggotaan'])) && _changes[_s(m['id_keanggotaan'])] != m['status_kehadiran'] ||
+          canCreate && m['status_kehadiran'] == null).length;
         if (_denied) {
           return const SchoolEmpty(
             'Kewenangan sudah berakhir. Kembali ke daftar tugas.',
@@ -115,7 +155,21 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
                   'Ekskul/periode nonaktif. Hanya catatan yang sudah ada yang dapat dikoreksi, dengan alasan.',
                 ),
               ),
-            for (final m in members)
+            TextField(
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama atau NISN anggota'),
+              onChanged: (value) => setState(() => _query = value.trim()),
+            ),
+            if (visible.isEmpty) const SchoolEmpty('Tidak ada anggota yang cocok.'),
+            if (writable && visible.isNotEmpty) TextButton.icon(
+              onPressed: () => setState(() {
+                for (final m in visible) {
+                  if (m['status_kehadiran'] != null || canCreate) _changes[_s(m['id_keanggotaan'])] = 'HADIR';
+                }
+              }),
+              icon: const Icon(Icons.done_all),
+              label: const Text('Tandai hasil pencarian Hadir'),
+            ),
+            for (final m in visible)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: AppPanel(
@@ -142,15 +196,15 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color:
-                                    (_changes[_s(m['id_keanggotaan'])] ??
-                                            m['status_kehadiran']) ==
+                                  (_changes[_s(m['id_keanggotaan'])] ??
+                                          m['status_kehadiran'] ?? (canCreate ? 'HADIR' : null)) ==
                                         s
                                     ? _statusColor[s]!.$1
                                     : navy,
                               ),
                               selected:
                                   (_changes[_s(m['id_keanggotaan'])] ??
-                                      m['status_kehadiran']) ==
+                                      m['status_kehadiran'] ?? (canCreate ? 'HADIR' : null)) ==
                                   s,
                               onSelected:
                                   !writable ||
@@ -170,11 +224,11 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
               ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: !writable || _changes.isEmpty || _saving
+              onPressed: !writable || pendingCount == 0 || _saving
                   ? null
-                  : _save,
+                  : () => _save(members, canCreate),
               child: Text(
-                _saving ? 'Menyimpan…' : 'Simpan Presensi (${_changes.length})',
+                _saving ? 'Menyimpan…' : 'Simpan Presensi ($pendingCount)',
               ),
             ),
           ],

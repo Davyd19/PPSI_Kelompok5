@@ -156,8 +156,8 @@ async function linkParent(req, studentId, input, t) {
     id_siswa: Number(studentId),
     id_orang_tua: parent.id,
     jenis_hubungan: input.jenis_hubungan,
-    tanggal_mulai: input.tanggal_mulai,
-    tanggal_selesai: input.tanggal_selesai || null
+    tanggal_mulai: today(),
+    tanggal_selesai: null
   }, t);
 }
 exports.student = async (req, res) => {
@@ -200,6 +200,28 @@ exports.child = async (req, res) => {
     return linkParent(req,student.id,{ id_orang_tua:parentId, jenis_hubungan:req.body.jenis_hubungan, tanggal_mulai:req.body.tanggal_mulai, tanggal_selesai:req.body.tanggal_selesai },t);
   });
   res.status(201).json({data:safe(row)});
+};
+
+exports.endParentRelation = async (req, res) => {
+  const id = identifier(req.params.id);
+  const date = req.body?.tanggal_selesai;
+  const reason = String(req.body?.alasan || '').trim();
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date || date > today())
+    throw invalid('Pilih tanggal terakhir hubungan berlaku, paling lambat hari ini.');
+  if (!reason || reason.length > 191) throw invalid('Alasan pengakhiran wajib diisi, maksimal 191 karakter.');
+  const row = await sequelize.transaction(async t => {
+    const relation = await models.hubungan.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
+    if (!relation) throw fail(404, 'NOT_FOUND', 'Hubungan tidak ditemukan.');
+    if (relation.tanggal_selesai && relation.tanggal_selesai <= today())
+      throw fail(409, 'ALREADY_ENDED', 'Hubungan sudah berakhir.');
+    if (date < relation.tanggal_mulai) throw invalid('Tanggal akhir mendahului awal hubungan.');
+    const before = relation.toJSON();
+    await relation.update({ tanggal_selesai: date, alasan_berakhir: reason }, { transaction: t });
+    await audit(req, 'hubungan', id, before, relation.toJSON(), 'AKHIRI_HUBUNGAN_ORANG_TUA', t);
+    return relation;
+  });
+  res.json({ data: safe(row) });
 };
 
 exports.badge = async (req, res) => {

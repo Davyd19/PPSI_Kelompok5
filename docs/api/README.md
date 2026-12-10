@@ -16,6 +16,8 @@ Base URL: `/api/v1`. Keberhasilan memakai `data`; kegagalan memakai `error.code`
 
 Nama route rinci mengikuti berkas `backend/src/routes`. Jangan menganggap semua operasi tersedia hanya dari namespace ini. Endpoint demo hanya untuk pengembangan dan bukan sumber data operasional.
 
+`POST /admin/hubungan/:id/akhiri` memerlukan Admin web dan body `{ "tanggal_selesai": "YYYY-MM-DD", "alasan": "..." }`. Tanggal merupakan hari terakhir hubungan berlaku (tidak boleh mendahului tanggal mulai atau melewati hari ini); alasan 1–191 karakter. Riwayat dipertahankan dan permintaan kedua setelah hubungan berakhir menghasilkan 409. Pembuatan hubungan melalui workflow Admin mengisi tanggal mulai hari ini dan tanggal selesai kosong. Saat aktivasi tahun ajaran, periode ekskul, anggota dan pembina aktif diteruskan tanpa membuka pendaftaran; aktivasi ulang tidak menggandakan catatan.
+
 [API Admin](ADMIN.md) · [Workspace Kesiswaan](KESISWAAN_WORKSPACE.md) · [API BK/Wali](../development/BK_WALI.md) · [QR sekolah](SCHOOL_ATTENDANCE.md) · [Aturan sistem](../SYSTEM_RULES.md)
 
 ### Perpanjangan sesi web

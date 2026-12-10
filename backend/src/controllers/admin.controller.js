@@ -56,11 +56,14 @@ function whereFor(key, req) {
   if (key === 'guru' && req.query.primary_role) {
     const code=req.query.primary_role;
     if (!require('../utils/account-access').PRIMARY_ROLES.includes(code)) throw invalid('Peran utama tidak sah.');
-    where.id_peran_utama={[Op.in]:sequelize.literal("(SELECT id FROM peran WHERE kode='"+code+"')")};
+    where.id={[Op.in]:sequelize.literal("(SELECT g.id FROM guru g JOIN peran p ON p.id=g.id_peran_utama WHERE p.kode='"+code+"' UNION SELECT id_guru FROM hibah_peran_guru WHERE kode_peran='"+code+"')")};
   }
   if (key === 'guru' && ['teaching','teachers'].includes(req.query.group) && req.query.primary_role && !['GURU','GURU_BK'].includes(req.query.primary_role)) throw invalid('Kelompok guru tidak sesuai peran utama.');
   if (key === 'guru' && req.query.group === 'teaching') {
     where.id_peran_utama={[Op.in]:sequelize.literal("(SELECT id FROM peran WHERE kode IN ('GURU','GURU_BK'))")};
+  }
+  if (key === 'guru' && req.query.group === 'bk') {
+    where.id={[Op.in]:sequelize.literal("(SELECT g.id FROM guru g JOIN peran p ON p.id=g.id_peran_utama WHERE p.kode='GURU_BK' UNION SELECT id_guru FROM hibah_peran_guru WHERE kode_peran='GURU_BK')")};
   }
   if(key==='guru' && req.query.group==='teachers'){where.id_peran_utama={[Op.in]:sequelize.literal("(SELECT id FROM peran WHERE kode IN ('GURU','GURU_BK'))")};where.status_akun='AKTIF';}
   return where;
@@ -285,6 +288,7 @@ exports.create = async (req, res) => {
       transaction: t
     });
     await audit(req, key, row.id, null, data, 'TAMBAH', t);
+    if (key === 'tahun' && row.aktif) await require('../utils/ekskul-year-rollover')(req, row, t);
     return row;
   });
   const safe = row.toJSON();
@@ -306,6 +310,8 @@ exports.update = async (req, res) => {
   const key = resource(req);
   if (key === 'peran') throw fail(403, 'FIXED_ROLES', 'Peran sistem bersifat tetap.');
   const patch = clean(key, req.body, false);
+  if (key === 'hubungan' && ('tanggal_selesai' in patch || 'alasan_berakhir' in patch))
+    throw fail(409, 'END_RELATION_EXPLICITLY', 'Akhiri hubungan melalui tindakan khusus dengan alasan.');
   if (req.body.kata_sandi) throw invalid('Gunakan tindakan reset kata sandi.');
   const row = await sequelize.transaction(async t => {
     await lock(t);
@@ -340,6 +346,7 @@ exports.update = async (req, res) => {
     await row.update(patch, {
       transaction: t
     });
+    if (key === 'tahun' && row.aktif && patch.aktif) await require('../utils/ekskul-year-rollover')(req, row, t);
     if (accounts.includes(key) && ((before.status_akun === 'AKTIF' && row.status_akun !== 'AKTIF') || (key === 'guru' && before.id_peran_utama !== row.id_peran_utama))) await revokeAccountSessions(key, row.id, t);
     await protectLastAdmin(t);
     await audit(req, key, row.id, before, row.toJSON(), 'UBAH', t);

@@ -87,7 +87,7 @@ exports.authenticate = async (req, res, next) => {
   next();
 };
 exports.requireAdmin = (req, res, next) => {
-  if (req.authPlatform !== 'web' || req.user.primary_role !== 'ADMIN') throw fail(403, 'FORBIDDEN', 'Fitur ini hanya dapat diakses Admin aktif.');
+  if (req.authPlatform !== 'web' || !req.user.available_roles.includes('ADMIN')) throw fail(403, 'FORBIDDEN', 'Fitur ini hanya dapat diakses Admin aktif.');
   next();
 };
 exports.me = (req, res) => res.json({

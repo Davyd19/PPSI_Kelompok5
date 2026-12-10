@@ -10,7 +10,7 @@ const n = v => Number(v || 0);
 const pct = (a, b) => (b ? Math.round(a / b * 1000) / 10 : null);
 
 exports.guard = (req, res, next) => {
-  if (req.authPlatform !== 'web' || req.user.primary_role !== 'KEPALA_SEKOLAH') {
+  if (req.authPlatform !== 'web' || !req.user.available_roles.includes('KEPALA_SEKOLAH')) {
     throw fail(403, 'FORBIDDEN', 'Fitur ini hanya dapat diakses Kepala Sekolah aktif.');
   }
   res.set('Cache-Control', 'no-store');
@@ -104,8 +104,8 @@ async function casesData(f) {
 exports.cases = async (req, res) => res.json({ data: await casesData(range(req)) });
 
 // Ringkasan per kegiatan ekskul tahun ajaran aktif; dipakai halaman Ekstrakurikuler dan Laporan Sekolah.
-async function ekskulRows(f) {
-  const rows = await select(`SELECT e.nama, p.kapasitas,
+async function ekskulRows(f, periodId = null) {
+  const rows = await select(`SELECT p.id, e.nama, p.kapasitas,
       (SELECT COUNT(*) FROM keanggotaan_ekstrakurikuler k WHERE k.id_periode_ekstrakurikuler=p.id
         AND EXISTS (SELECT 1 FROM masa_keanggotaan m WHERE m.id_keanggotaan_ekstrakurikuler=k.id AND m.tanggal_selesai IS NULL)) AS anggota,
       (SELECT COUNT(*) FROM pertemuan_ekstrakurikuler m WHERE m.id_periode_ekstrakurikuler=p.id AND m.status_presensi='DITUTUP' AND m.tanggal BETWEEN :start AND :end) AS pertemuan,
@@ -115,8 +115,8 @@ async function ekskulRows(f) {
         WHERE m.id_periode_ekstrakurikuler=p.id AND m.tanggal BETWEEN :start AND :end) AS tercatat,
       (SELECT COUNT(*) FROM portofolio o WHERE o.id_periode_ekstrakurikuler=p.id AND o.status_catatan='AKTIF' AND o.jenis='PRESTASI' AND o.tanggal BETWEEN :start AND :end) AS prestasi
     FROM periode_ekstrakurikuler p JOIN ekstrakurikuler e ON e.id=p.id_ekstrakurikuler JOIN tahun_ajaran t ON t.id=p.id_tahun_ajaran AND t.aktif=1
-    ORDER BY e.nama`, f);
-  return rows.map(r => ({ nama: r.nama, kapasitas: r.kapasitas, anggota: n(r.anggota),
+    WHERE (:periodId IS NULL OR p.id=:periodId) ORDER BY e.nama`, { ...f, periodId });
+  return rows.map(r => ({ id: r.id, nama: r.nama, kapasitas: r.kapasitas, anggota: n(r.anggota),
     pertemuan: n(r.pertemuan), persen_hadir: pct(n(r.hadir), n(r.tercatat)), prestasi: n(r.prestasi) }));
 }
 
@@ -125,16 +125,21 @@ exports.ekskul = async (req, res) => {
   res.json({ data: { periode: { mulai: f.start, sampai: f.end }, kegiatan: await ekskulRows(f) } });
 };
 
-// Laporan Sekolah: isi yang sama untuk tampilan tabel di web dan unduhan CSV/Excel/PDF (hanya agregat).
+// Laporan Sekolah: isi agregat yang sama untuk tampilan tabel dan unduhan.
 // Isi unduhan mengikuti halaman: ?bagian=ringkasan|kasus|ekskul|lengkap (bawaan lengkap).
 async function schoolReport(req) {
   const f = range(req);
   const scope = req.query.bagian ?? 'lengkap';
   if (!report.SCOPES.includes(scope)) throw invalid('Bagian laporan tidak valid.');
+  const periodId = req.query.id_periode_ekskul;
+  if (periodId != null && (scope !== 'ekskul' || !/^[1-9]\d*$/.test(String(periodId)))) throw invalid('Pilihan ekskul tidak valid.');
   const need = { d: scope === 'ringkasan' || scope === 'lengkap', kegiatan: scope === 'ekskul' || scope === 'lengkap',
     kasus: scope === 'kasus' || scope === 'lengkap' };
-  const [d, kegiatan, kasus] = await Promise.all([need.d && snapshot(f), need.kegiatan && ekskulRows(f), need.kasus && casesData(f)]);
-  return report.buildReport({ scope, periode: { mulai: f.start, sampai: f.end }, d, kegiatan, kasus });
+  const [d, kegiatan, kasus] = await Promise.all([need.d && snapshot(f), need.kegiatan && ekskulRows(f, periodId ? Number(periodId) : null), need.kasus && casesData(f)]);
+  if (periodId && !kegiatan.length) throw invalid('Ekskul pada tahun ajaran aktif tidak ditemukan.');
+  const result = report.buildReport({ scope, periode: { mulai: f.start, sampai: f.end }, d, kegiatan, kasus });
+  if (periodId) { result.judul = `Laporan Ekstrakurikuler ${kegiatan[0].nama}`; result.slug = `ekstrakurikuler-${periodId}`; }
+  return result;
 }
 exports.report = async (req, res) => res.json({ data: await schoolReport(req) });
 exports.exportCsv = async (req, res) => {

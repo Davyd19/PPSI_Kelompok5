@@ -16,17 +16,13 @@ const sectionInfo = {
   dashboard: ['Ringkasan Eksekutif', 'Gambaran kehadiran, kasus, dan kegiatan siswa pada periode terpilih.'],
   kasus: ['Kasus & Penanganan', 'Jumlah dan status penanganan. Isi konseling dan identitas siswa tidak ditampilkan.'],
   ekskul: ['Ekstrakurikuler', 'Keanggotaan, pertemuan, kehadiran, dan prestasi kegiatan tahun ajaran aktif.'],
-  laporan: ['Laporan Sekolah', 'Rekap angka agregat per bagian untuk rapat atau arsip pimpinan, siap diunduh sebagai PDF, Excel, atau CSV.'],
+  laporan: ['Laporan Sekolah', 'Rekap angka agregat per bagian untuk rapat atau arsip pimpinan, siap diunduh sebagai PDF.'],
 };
 const endpoints = { dashboard: 'dashboard', laporan: 'laporan', kasus: 'kasus', ekskul: 'ekskul' };
 // Unduhan berisi tabel halaman yang sedang dibuka; halaman Laporan Sekolah mengunduh semuanya.
 const exportScope = { dashboard: ['ringkasan', 'ringkasan-eksekutif'], kasus: ['kasus', 'kasus-penanganan'], ekskul: ['ekskul', 'ekstrakurikuler'], laporan: ['lengkap', 'laporan-sekolah'] };
 // Format unduhan laporan; isi tabelnya sama dengan yang tampil di halaman Laporan Sekolah.
-const formats = [
-  ['pdf', 'PDF', 'Siap cetak dan dibagikan'],
-  ['xlsx', 'Excel', 'Untuk diolah di spreadsheet'],
-  ['csv', 'CSV', 'Data mentah, dipisah koma'],
-];
+const formats = [['pdf', 'PDF', 'Siap cetak dan dibagikan']];
 const palette = ['navy', 'teal', 'amber', 'green', 'heather', 'brick'];
 const paletteHex = { navy: '#26476f', teal: '#2b7c86', amber: '#b3842f', green: '#3f7f5f', heather: '#77679a', brick: '#b0584f' };
 const caseTone = { TERBUKA: 'brick', DALAM_PENANGANAN: 'amber', SELESAI: 'green', DITUTUP: 'navy' };
@@ -173,28 +169,28 @@ function SearchInput({ value, onChange, label, placeholder }) {
 }
 const matches = (text, term) => String(text ?? '').toLowerCase().includes(term.trim().toLowerCase());
 
-function Clubs({ data }) {
+function Clubs({ data, onDownload }) {
   const [term, setTerm] = useState('');
   const rows = data.kegiatan.map((c, i) => ({ ...c, tone: palette[i % palette.length] })).filter(c => matches(c.nama, term));
   return <section className="ks-panel ks-table-panel">
     <div className="ks-panel-heading"><div><h2>Ringkasan kegiatan</h2><p>{longDate(data.periode.mulai)} – {longDate(data.periode.sampai)}</p></div>
       <div className="kp-search"><SearchInput value={term} onChange={setTerm} label="Cari kegiatan" placeholder="Cari kegiatan…"/>
         <span className="ks-chip">{term ? `${rows.length} dari ${data.kegiatan.length}` : data.kegiatan.length} kegiatan</span></div></div>
-    <TableFrame label="Ringkasan kegiatan ekstrakurikuler" className="ks-table-scroll"><table><thead><tr><th scope="col">Kegiatan</th><th scope="col" className="sim-number">Anggota / kapasitas</th><th scope="col" className="sim-number">Pertemuan</th><th scope="col" className="sim-number">Kehadiran</th><th scope="col" className="sim-number">Prestasi</th></tr></thead>
-      <tbody>{rows.map(c => <tr key={c.nama}>
+    <TableFrame label="Ringkasan kegiatan ekstrakurikuler" className="ks-table-scroll"><table><thead><tr><th scope="col">Kegiatan</th><th scope="col" className="sim-number">Anggota / kapasitas</th><th scope="col" className="sim-number">Pertemuan</th><th scope="col" className="sim-number">Kehadiran</th><th scope="col" className="sim-number">Prestasi</th><th scope="col">Laporan</th></tr></thead>
+      <tbody>{rows.map(c => <tr key={c.id}>
         <td><strong className="kp-club"><i className={`kp-dot c-${c.tone}`}/>{c.nama}</strong></td>
         <td className="sim-number"><span className="kp-num">{c.anggota}{c.kapasitas ? ` / ${c.kapasitas}` : ''}</span>
           {c.kapasitas ? <div className="kp-meter small"><span style={{ width: `${Math.min(100, c.anggota / c.kapasitas * 100)}%` }}/></div> : null}</td>
         <td className="kp-num sim-number">{c.pertemuan}</td>
         <td className="sim-number"><span className={`ks-status ${c.persen_hadir != null && c.persen_hadir < 85 ? 'ks-danger' : ''}`}>{percent(c.persen_hadir)}</span></td>
-        <td className="kp-num sim-number">{c.prestasi}</td></tr>)}</tbody></table></TableFrame>
+        <td className="kp-num sim-number">{c.prestasi}</td><td><button type="button" onClick={() => onDownload('pdf', c.id)}>Unduh PDF</button></td></tr>)}</tbody></table></TableFrame>
     {!data.kegiatan.length ? <p className="ks-empty">Belum ada kegiatan pada tahun ajaran aktif.</p>
       : !rows.length && <p className="ks-empty">Tidak ada kegiatan yang cocok dengan “{term.trim()}”.</p>}
   </section>;
 }
 
 /**
- * Tombol unduh dengan pilihan format (PDF, Excel, CSV).
+ * Tombol unduh PDF berdasarkan filter yang sedang aktif.
  * Menu dirender ke document.body agar tidak terpotong kotak judul (overflow tersembunyi) dan
  * ditempatkan tepat di bawah tombol; tertutup saat klik di luar, tekan Esc, gulir, atau ubah ukuran.
  */
@@ -279,13 +275,13 @@ export default function KepalaSekolahPage({ profile, onLogout }) {
   const { loading, error, data, retry } = useData(`${base}/${endpoints[section] ?? 'dashboard'}${query}`);
   const invalid = range.mulai > range.sampai;
   const preset = [7, 30, 90].find(d => { const r = rangeOf(d); return r.mulai === range.mulai && r.sampai === range.sampai; });
-  const download = useCallback(async (ext = 'pdf') => {
+  const download = useCallback(async (ext = 'pdf', periodId = null) => {
     setNotice('');
     try {
       const [scope, slug] = exportScope[section] ?? exportScope.laporan;
-      const blob = await apiRequest(`${base}/laporan.${ext}${query}&bagian=${scope}`, { responseType: 'blob' });
+      const blob = await apiRequest(`${base}/laporan.${ext}${query}&bagian=${scope}${periodId ? '&id_periode_ekskul=' + periodId : ''}`, { responseType: 'blob' });
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = `${slug}-${range.mulai}_${range.sampai}.${ext}`; a.click();
+      a.href = url; a.download = `${slug}${periodId ? '-' + periodId : ''}-${range.mulai}_${range.sampai}.${ext}`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) { setNotice(e.message); }
   }, [query, range, section]);
@@ -313,7 +309,7 @@ export default function KepalaSekolahPage({ profile, onLogout }) {
       {invalid ? <p className="ks-error" role="alert">Tanggal awal tidak boleh setelah tanggal akhir.</p>
         : error ? <div className="ks-error" role="alert">{error} <button className="ks-link" onClick={retry}>Coba lagi</button></div>
         : loading || !data ? <p className="ks-message" role="status">Memuat informasi…</p>
-        : section === 'kasus' ? <Cases data={data}/> : section === 'ekskul' ? <Clubs data={data}/>
+        : section === 'kasus' ? <Cases data={data}/> : section === 'ekskul' ? <Clubs data={data} onDownload={download}/>
         : section === 'laporan' ? <Report data={data} onDownload={download}/>
         : <Overview data={data}/>}
     </div>

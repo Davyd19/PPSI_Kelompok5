@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 let server, Workspace;
 before(async () => {
-  server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
+  server = await createServer({ configLoader: 'runner', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
   Workspace = (await server.ssrLoadModule('/src/pages/admin/EkskulWorkspace.jsx')).default;
 
 });

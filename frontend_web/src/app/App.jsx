@@ -7,7 +7,7 @@ import KepalaSekolahPage from '../pages/kepsek/KepalaSekolahPage';
 import { apiRequest, setAccessToken } from '../api/client';
 import { watchWebSession } from '../utils/web-session';
 
-// Setiap akun langsung masuk ke satu portal: Admin, Kepala Sekolah, atau Kesiswaan sesuai peran utama.
+// Portal awal mengikuti peran yang tersedia di web; akun dengan peran tambahan dapat berpindah portal.
 const homes = { ADMIN:'/admin/dashboard', KESISWAAN:'/kesiswaan/dashboard', KEPALA_SEKOLAH:'/kepala-sekolah/dashboard' };
 
 export default function App() {
@@ -48,16 +48,17 @@ export default function App() {
       }
     });
   }, [profile]);
-  const home = homes[profile?.activeRole] ?? '/';
+  const home = homes[profile?.activeRole] ?? homes[profile?.available_roles?.[0]] ?? '/';
+  const permits = role => profile?.available_roles?.includes(role);
   return <>
     {error && <div className="auth-notice" role="alert">{error} <button onClick={()=>setError('')}>Tutup</button></div>}
     <Routes>
       <Route path="/" element={profile ? <Navigate to={home} replace/> : <LoginPage onSelect={setProfile}/>}/>
-      <Route path="/admin/:section/:entity/:id" element={profile?.activeRole==='ADMIN' ? <AdminPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
-      <Route path="/admin/:section" element={profile?.activeRole==='ADMIN' ? <AdminPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
-      <Route path="/kesiswaan/:section/:id" element={profile?.activeRole==='KESISWAAN' ? <KesiswaanPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
-      <Route path="/kesiswaan/:section" element={profile?.activeRole==='KESISWAAN' ? <KesiswaanPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
-      <Route path="/kepala-sekolah/:section" element={profile?.activeRole==='KEPALA_SEKOLAH' ? <KepalaSekolahPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
+      <Route path="/admin/:section/:entity/:id" element={permits('ADMIN') ? <AdminPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
+      <Route path="/admin/:section" element={permits('ADMIN') ? <AdminPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
+      <Route path="/kesiswaan/:section/:id" element={permits('KESISWAAN') ? <KesiswaanPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
+      <Route path="/kesiswaan/:section" element={permits('KESISWAAN') ? <KesiswaanPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
+      <Route path="/kepala-sekolah/:section" element={permits('KEPALA_SEKOLAH') ? <KepalaSekolahPage profile={profile} onLogout={logout}/> : <Navigate to={home} replace/>}/>
       <Route path="*" element={<Navigate to={home} replace/>}/>
     </Routes>
   </>;

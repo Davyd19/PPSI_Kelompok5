@@ -29,10 +29,10 @@ export default function AdminRecordDetail({resource, id, spec, parentField, pare
     {result?.key !== key ? <LoadingState/> : result.error ? <div role="alert"><p>{result.error}</p><Button onClick={() => setRetry(n => n + 1)}>Coba Lagi</Button></div> : <>
       <dl className="admin-info-grid">{spec?.fields.map(f => <div key={f.name}><dt>{f.label}</dt><dd>{f.name.startsWith('status') || f.name === 'aktif' ? <StatusBadge value={f.name === 'aktif' ? row[f.name] ? 'AKTIF' : 'NONAKTIF' : row[f.name]}/> : display(f.ref ? row[f.name.slice(3)] || row[f.name] : row[f.name])}</dd></div>)}</dl>
       {readOnly ? <p className="admin-info">Aturan yang berlaku atau sudah digunakan dilindungi. Buat versi baru melalui badge induk.</p> : <div className="form-actions">
-        <Button onClick={() => onEdit(resource, row)}>Ubah</Button>
-        {['riwayat_kelas', 'hubungan', 'wali', 'pembina'].includes(resource) && <Button onClick={() => onEnd(resource, row)}>Akhiri masa berlaku</Button>}
+        {resource !== 'hubungan' && <Button onClick={() => onEdit(resource, row)}>Ubah</Button>}
+        {['riwayat_kelas', 'hubungan', 'wali', 'pembina'].includes(resource) && !row.tanggal_selesai && <Button onClick={() => onEnd(resource, row)}>{resource === 'hubungan' ? 'Akhiri hubungan' : 'Akhiri masa berlaku'}</Button>}
         {['riwayat_kelas', 'wali', 'pembina'].includes(resource) && <Button onClick={() => onReplace(resource, row)}>Ganti</Button>}
-        <Button className="danger-text" onClick={async () => { if (await onDelete(resource, row)) onBack(); }}>Hapus jika belum digunakan</Button>
+        {resource !== 'hubungan' && <Button className="danger-text" onClick={async () => { if (await onDelete(resource, row)) onBack(); }}>Hapus jika belum digunakan</Button>}
       </div>}
     </>}
   </section>;
