@@ -89,6 +89,7 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
   bool _checkingUrgent = false;
   bool _dialogOpen = false;
   int _bellVersion = 0;
+  int? _selectedParentChildId;
   final _nativeBridge = const NativeUrgentNotificationBridge();
   late final UrgentSeenStorage _seenStorage =
       widget.seenStorage ?? SecureUrgentSeenStorage();
@@ -441,15 +442,18 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
     ),
     _Tab.attendance when widget.role == 'ORANG_TUA' => ParentAttendanceScreen(
       api: widget.api,
+      childId: _selectedParentChildId,
       onBack: () => _navigate(_Tab.home),
     ),
     _Tab.achievement when widget.role == 'ORANG_TUA' =>
       ParentAchievementsBadgesScreen(
         api: widget.api,
+        childId: _selectedParentChildId,
         onBack: () => _navigate(_Tab.home),
       ),
     _Tab.counseling when widget.role == 'ORANG_TUA' => ParentCounselingScreen(
       api: widget.api,
+      childId: _selectedParentChildId,
       onBack: () => _navigate(_Tab.home),
     ),
     _Tab.badge => BadgeCollection(load: widget.api.badges),
@@ -479,6 +483,12 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
       onAttendance: () => _navigate(_Tab.attendance),
       onAchievements: () => _navigate(_Tab.achievement),
       onCounseling: () => _navigate(_Tab.counseling),
+      selectedParentChildId: _selectedParentChildId,
+      onParentChildSelected: (childId) {
+        if (_selectedParentChildId != childId) {
+          setState(() => _selectedParentChildId = childId);
+        }
+      },
       onPembina: () => showUnavailable(context, 'Ekskul Binaan'),
       // Tombol "Scan Presensi Sekolah": pindai QR yang ditampilkan pembina.
       onScanQr: () async {

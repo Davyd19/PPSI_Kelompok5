@@ -254,4 +254,75 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'parent badge keeps the selected child through tab and home card navigation',
+    (tester) async {
+      final requestedChildren = <String>[];
+      final api = await apiFor('ORANG_TUA', (req) async {
+        final path = req.url.path;
+        final childId = req.url.queryParameters['child_id'] ?? '1';
+        if (path.endsWith('/parent/dashboard')) {
+          return json({
+            'children': [
+              {'id': 1, 'name': 'Naufal'},
+              {'id': 2, 'name': 'Alya'},
+            ],
+            'child': {
+              'id': int.parse(childId),
+              'name': childId == '2' ? 'Alya' : 'Naufal',
+            },
+            'points_summary': {
+              'earned_badges': childId == '2' ? 13 : 14,
+              'total_badges': 24,
+            },
+          });
+        }
+        if (path.endsWith('/parent/achievements') ||
+            path.endsWith('/parent/badges')) {
+          requestedChildren.add(childId);
+          return json({
+            'child': {
+              'id': int.parse(childId),
+              'name': childId == '2' ? 'Alya' : 'Naufal',
+            },
+            'summary': {'earned': childId == '2' ? 13 : 14, 'total': 24},
+            'items': [],
+          });
+        }
+        return json({'groups': [], 'unread_count': 0});
+      });
+      await mount(
+        tester,
+        AccountHomeScreen(
+          api: api,
+          profile: const AccountProfile('Orang Tua', 'uji', [
+            'ORANG_TUA',
+          ], primaryRole: 'ORANG_TUA'),
+          onLogout: () async {},
+        ),
+      );
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Alya'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Prestasi'));
+      await tester.pumpAndSettle();
+      expect(requestedChildren.take(2), ['2', '2']);
+      expect(find.text('Alya'), findsWidgets);
+      await tester.tap(find.text('Badge Karakter'));
+      await tester.pumpAndSettle();
+      expect(find.text('13 dari 24 Badge Terbuka'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Beranda'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Bintang Kedisiplinan & Prestasi'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Bintang Kedisiplinan & Prestasi'));
+      await tester.pumpAndSettle();
+      expect(requestedChildren.skip(2).take(2), ['2', '2']);
+      expect(find.text('Alya'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

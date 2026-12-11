@@ -115,6 +115,8 @@ class AccountDashboard extends StatelessWidget {
     this.onScanQr,
     this.onSchoolAttendance,
     this.onAttendanceRecap,
+    this.selectedParentChildId,
+    this.onParentChildSelected,
   });
 
   final String name;
@@ -130,6 +132,8 @@ class AccountDashboard extends StatelessWidget {
   final VoidCallback? onPembina;
   final VoidCallback? onSchoolAttendance;
   final VoidCallback? onAttendanceRecap;
+  final int? selectedParentChildId;
+  final ValueChanged<int>? onParentChildSelected;
 
   /// Siswa: membuka pemindai QR presensi sekolah.
   final VoidCallback? onScanQr;
@@ -158,6 +162,8 @@ class AccountDashboard extends StatelessWidget {
         onCounseling: onCounseling,
         onNotifications: onNotifications,
         onProfile: onProfile,
+        selectedChildId: selectedParentChildId,
+        onChildSelected: onParentChildSelected,
       );
     }
     final assignments = staff ? assignmentsOf(roles) : const <String>[];

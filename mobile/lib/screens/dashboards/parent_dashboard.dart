@@ -16,6 +16,8 @@ class ParentDashboard extends StatefulWidget {
     this.onCounseling,
     this.onNotifications,
     this.onProfile,
+    this.selectedChildId,
+    this.onChildSelected,
   });
 
   final AuthApi? api;
@@ -26,6 +28,8 @@ class ParentDashboard extends StatefulWidget {
   final VoidCallback? onCounseling;
   final VoidCallback? onNotifications;
   final VoidCallback? onProfile;
+  final int? selectedChildId;
+  final ValueChanged<int>? onChildSelected;
 
   @override
   State<ParentDashboard> createState() => _ParentDashboardState();
@@ -36,10 +40,12 @@ class _ParentDashboardState extends State<ParentDashboard> {
   String? _error;
   Map<String, dynamic>? _backendData;
   int? _selectedChildId;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    _selectedChildId = widget.selectedChildId;
     if (widget.api != null) {
       _loadDashboard();
     }
@@ -47,26 +53,32 @@ class _ParentDashboardState extends State<ParentDashboard> {
 
   Future<void> _loadDashboard() async {
     if (widget.api == null) return;
+    final generation = ++_loadGeneration;
+    final requestedChildId = _selectedChildId;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final res = await widget.api!.parentDashboard(childId: _selectedChildId);
-      if (mounted) {
+      final res = await widget.api!.parentDashboard(childId: requestedChildId);
+      if (mounted && generation == _loadGeneration) {
+        final resolvedChildId = (res['child'] as Map?)?['id'] as int?;
         setState(() {
           _backendData = res;
-          _selectedChildId = (res['child'] as Map?)?['id'] as int?;
+          _selectedChildId = resolvedChildId;
         });
+        if (resolvedChildId != null) widget.onChildSelected?.call(resolvedChildId);
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && generation == _loadGeneration) {
         setState(() {
           _error = e.toString();
         });
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -211,7 +223,9 @@ class _ParentDashboardState extends State<ParentDashboard> {
                               fontSize: 12,
                             ),
                             onSelected: (_) {
-                              setState(() => _selectedChildId = c['id'] as int);
+                              final childId = c['id'] as int;
+                              setState(() => _selectedChildId = childId);
+                              widget.onChildSelected?.call(childId);
                               _loadDashboard();
                             },
                           ),
