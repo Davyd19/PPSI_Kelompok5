@@ -150,8 +150,18 @@ class TeacherWorkspaceState extends State<TeacherWorkspace> {
       api: SchoolAttendanceApi(widget.api),
     ),
     _Tab.cases => MyReportsScreen(api: _violations),
-    _Tab.kesiswaan => KesiswaanWorkspace(api: widget.api,
-      profile: widget.profile, onLogout: widget.onLogout, embedded: true),
+    _Tab.kesiswaan => TeacherPageLayout(
+      api: widget.api,
+      title: 'Beranda Kesiswaan',
+      name: widget.profile.name,
+      onProfile: () => _select(_Tab.profile),
+      child: KesiswaanWorkspace(
+        api: widget.api,
+        profile: widget.profile,
+        onLogout: widget.onLogout,
+        embedded: true,
+      ),
+    ),
     _Tab.profile => ProfileScreen(
       api: TeacherProfileApi(widget.api),
       onLogout: widget.onLogout,

@@ -44,6 +44,8 @@ Keseragaman berlaku pada gaya dan perilaku komponen, bukan menyamakan isi halama
 
 Siswa mempertahankan presensi sekolah, riwayat, notifikasi, prestasi, konseling, ekskul, dan badge. Orang Tua mempertahankan konteks anak dan detail yang diizinkan. Pembina mempertahankan pertemuan, anggota, pendaftaran, prestasi, dan presensi manual. BK/Wali mempertahankan pemisahan akses serta catatan konseling privat.
 
+Kesiswaan mobile memakai gaya beranda Guru dan tab Beranda, Pelanggaran, Prestasi, Ekskul, Profil. Beranda menampilkan ringkasan dashboard, antrean laporan, usulan tindak lanjut, pengajuan prestasi, dan ekskul binaan dari API yang sudah ada. Daftar dan dialog memakai kartu, penanda status, baris detail, panel konteks, serta keadaan memuat/kosong/gagal yang seragam dengan peran lain. Kartu beranda membuka bagian terkait; data yang gagal dimuat tidak ditampilkan sebagai angka nol. Pelanggaran dan Prestasi tetap memakai API serta izin Kesiswaan. Akun Guru yang diberi tugas Kesiswaan membuka beranda fitur di tab Guru tanpa bilah navigasi kedua. Akun Kesiswaan utama tidak mempunyai menu Presensi.
+
 Formulir khusus tetap berada dekat fiturnya. Komponen input, tanggal, judul, kartu, dan tombol digunakan bersama; jangan menyatukan formulir yang mempunyai aturan bisnis berbeda hanya untuk mengurangi jumlah file.
 
 ## Responsif dan keadaan
