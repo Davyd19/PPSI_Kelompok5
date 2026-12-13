@@ -67,7 +67,9 @@ class _ParentDashboardState extends State<ParentDashboard> {
           _backendData = res;
           _selectedChildId = resolvedChildId;
         });
-        if (resolvedChildId != null) widget.onChildSelected?.call(resolvedChildId);
+        if (resolvedChildId != null) {
+          widget.onChildSelected?.call(resolvedChildId);
+        }
       }
     } catch (e) {
       if (mounted && generation == _loadGeneration) {

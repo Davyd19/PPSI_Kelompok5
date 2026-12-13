@@ -267,7 +267,13 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
       setState(_resetInputs);
       _toast('$count presensi kelas ${_class!.name} tersimpan.');
       await _loadStudents();
-      if (_listScroll.hasClients) _listScroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      if (_listScroll.hasClients) {
+        _listScroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
     } catch (error) {
       if (mounted) _toast(error);
       await _loadStudents();

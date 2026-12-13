@@ -128,17 +128,20 @@ if ! git -C "$APP_DIR" diff --quiet "$PREVIOUS_SHA" "$TARGET_SHA" -- \
   die 'Konfigurasi systemd/Nginx berubah dan memerlukan penerapan manual.'
 fi
 if ! git -C "$APP_DIR" diff --quiet "$PREVIOUS_SHA" "$TARGET_SHA" -- \
-    backend/database/migrations; then
+    backend/database/migrations backend/.sequelizerc; then
   die 'Ada perubahan migrasi database. Tanpa backup DB, rilis ini perlu keputusan tersendiri.'
 fi
-if ! git -C "$APP_DIR" diff --quiet "$PREVIOUS_SHA" "$TARGET_SHA" -- backend; then
+if ! git -C "$APP_DIR" diff --quiet "$PREVIOUS_SHA" "$TARGET_SHA" -- \
+    backend/src backend/database backend/package.json backend/package-lock.json; then
   BACKEND_CHANGED=1
 fi
-if ! git -C "$APP_DIR" diff --quiet "$PREVIOUS_SHA" "$TARGET_SHA" -- frontend_web; then
+if ! git -C "$APP_DIR" diff --quiet "$PREVIOUS_SHA" "$TARGET_SHA" -- \
+    frontend_web/src frontend_web/public frontend_web/index.html \
+    frontend_web/vite.config.js frontend_web/package.json frontend_web/package-lock.json; then
   WEB_CHANGED=1
 fi
 if [[ "$BACKEND_CHANGED" == 0 && "$WEB_CHANGED" == 0 ]]; then
-  say 'Perubahan tidak menyentuh web/API (misalnya hanya mobile). EC2 tidak diperbarui.'
+  say 'Perubahan tidak menyentuh web/API (misalnya hanya mobile atau pengujian). EC2 tidak diperbarui.'
   wait_for_health || die 'API lokal tidak sehat.'
   exit 0
 fi

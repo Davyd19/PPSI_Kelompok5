@@ -363,5 +363,7 @@ test('changing active academic year is atomic and audited', async () => {
   assert.equal((await call(`/admin/tahun/${old.id}`, 'PATCH', {
     aktif: true
   })).status, 200);
-  assert.equal((await call(`/admin/tahun/${y.data.id}`, 'DELETE')).status, 200);
+  const deletion = await call(`/admin/tahun/${y.data.id}`, 'DELETE');
+  assert.equal(deletion.status, 409);
+  assert.equal(deletion.error.code, 'DATA_IN_USE');
 });

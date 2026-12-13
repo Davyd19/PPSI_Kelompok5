@@ -141,7 +141,13 @@ void main() {
         recorded = true;
         return support.json({});
       }
-      return support.json({'can_declare': !recorded, 'session_id': 9});
+      return support.json({
+        'eligible_student': true,
+        'eligible': true,
+        'can_declare': !recorded,
+        'session_id': 9,
+        'status': recorded ? 'PENGECUALIAN_SAH' : null,
+      });
     });
     var opened = 0;
     await support.mount(
@@ -161,7 +167,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(writes, 1);
     expect(opened, 1);
-    expect(find.text('Nyatakan Berhalangan'), findsNothing);
+    final declareButton = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Nyatakan Berhalangan'),
+    );
+    expect(declareButton.onPressed, isNull);
   });
   testWidgets(
     'temporary read failure retries but attendance writes are never repeated',

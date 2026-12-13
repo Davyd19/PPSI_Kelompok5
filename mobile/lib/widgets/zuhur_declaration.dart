@@ -85,7 +85,9 @@ class _ZuhurDeclarationState extends State<ZuhurDeclaration> {
         );
       }
       final data = snapshot.data;
-      if (data == null || data['eligible_student'] != true) return const SizedBox.shrink();
+      if (data == null || data['eligible_student'] != true) {
+        return const SizedBox.shrink();
+      }
       final canDeclare = data['can_declare'] == true;
       final message = data['status'] != null
           ? 'Presensi Zuhur hari ini sudah tercatat. Jika perlu koreksi, hubungi guru.'
@@ -117,9 +119,11 @@ class _ZuhurDeclarationState extends State<ZuhurDeclaration> {
               ),
               if (!canDeclare && data['status'] == null)
                 TextButton.icon(
-                  onPressed: _busy ? null : () => setState(() {
-                    _data = widget.api.studentZuhur();
-                  }),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _data = widget.api.studentZuhur();
+                        }),
                   icon: const Icon(Icons.refresh),
                   label: const Text('Periksa sesi terbaru'),
                 ),

@@ -95,7 +95,9 @@ class _TeacherHomeState extends State<TeacherHome> {
       _sessionError = sessionError;
       _weekError = weekError;
       _homeroomError = homeroomError;
-      if (widget.capabilities.isHomeroom && results.length > 2 && results[2] != null) {
+      if (widget.capabilities.isHomeroom &&
+          results.length > 2 &&
+          results[2] != null) {
         _homeroomClasses = List<String>.from(results[2] as List);
       }
       _loading = false;
@@ -123,13 +125,27 @@ class _TeacherHomeState extends State<TeacherHome> {
             ),
             if (widget.capabilities.isHomeroom) ...[
               const SizedBox(height: 12),
-              SchoolCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Kelas wali aktif', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Text(_homeroomError != null ? 'Kelas belum dapat dimuat. Tarik layar untuk mencoba lagi.' :
-                  _loading && _homeroomClasses.isEmpty ? 'Memuat kelas…' :
-                  _homeroomClasses.isEmpty ? 'Belum ada kelas yang ditugaskan.' : _homeroomClasses.join(', ')),
-              ])),
+              SchoolCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Kelas wali aktif',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _homeroomError != null
+                          ? 'Kelas belum dapat dimuat. Tarik layar untuk mencoba lagi.'
+                          : _loading && _homeroomClasses.isEmpty
+                          ? 'Memuat kelas…'
+                          : _homeroomClasses.isEmpty
+                          ? 'Belum ada kelas yang ditugaskan.'
+                          : _homeroomClasses.join(', '),
+                    ),
+                  ],
+                ),
+              ),
             ],
             const SizedBox(height: 18),
             _title('Presensi Hari Ini', Icons.today_outlined, sectionBlue),

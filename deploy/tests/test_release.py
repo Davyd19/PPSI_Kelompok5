@@ -53,6 +53,8 @@ def scenario(root: Path, kind: str) -> None:
 
     if kind == "mobile":
         write(source / "mobile" / "version.txt", "2")
+    elif kind == "test_only":
+        write(source / "backend" / "tests" / "ci.js", "updated test")
     elif kind in ("web", "ci_fail", "health_fail"):
         write(source / "frontend_web" / "index.html", "new source")
     elif kind in ("backend", "backend_fail"):
@@ -125,7 +127,7 @@ exit 0
         assert result.returncode == 0 and current == new and dist == "old build", result.stderr
         assert (server / "backend" / "node_modules" / "marker").read_text() == "new modules"
         assert list((server / "backend").glob("node_modules-prev-*"))
-    elif kind == "mobile":
+    elif kind in ("mobile", "test_only"):
         assert result.returncode == 0 and current == old and dist == "old build", result.stderr
     else:
         assert result.returncode != 0 and current == old and dist == "old build", result.stderr
@@ -137,7 +139,7 @@ exit 0
 def main() -> None:
     base = Path(tempfile.mkdtemp(prefix="release-test-", dir=HERE))
     try:
-        for kind in ("mobile", "web", "backend", "ci_fail", "migration", "health_fail", "backend_fail"):
+        for kind in ("mobile", "test_only", "web", "backend", "ci_fail", "migration", "health_fail", "backend_fail"):
             folder = base / kind
             folder.mkdir()
             scenario(folder, kind)

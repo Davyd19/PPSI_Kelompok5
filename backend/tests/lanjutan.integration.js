@@ -73,7 +73,7 @@ test('role choices follow live assignments and a mobile token cannot operate the
 });
 
 test('password reset and account status revoke all active sessions',async()=>{
-  const user=await post('/admin/siswa',{nama:'Siswa Auth QA',nisn:'0199900000',identitas_login:'qa.sesi.siswa',kata_sandi:'Contoh123!',status_akun:'AKTIF',status_siswa:'AKTIF'},admin);
+  const user=await post('/admin/siswa',{nama:'Siswa Auth QA',nisn:'0199900000',identitas_login:'qa.sesi.siswa',kata_sandi:'Contoh123!',jenis_kelamin:'L',agama:'ISLAM',status_akun:'AKTIF',status_siswa:'AKTIF'},admin);
   assert.equal(user.status,201,JSON.stringify(user));
   const first=await login('qa.sesi.siswa','mobile');
   const second=await login('qa.sesi.siswa','mobile');

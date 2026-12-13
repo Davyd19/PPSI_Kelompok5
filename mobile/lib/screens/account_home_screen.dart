@@ -72,8 +72,10 @@ class AccountHomeScreen extends StatefulWidget {
   final UrgentSeenStorage? seenStorage;
   final Duration pollInterval;
   String get role =>
-      (profile.primaryRole != null && profile.roles.contains(profile.primaryRole)
-          ? profile.primaryRole : null) ??
+      (profile.primaryRole != null &&
+              profile.roles.contains(profile.primaryRole)
+          ? profile.primaryRole
+          : null) ??
       (isStaff(profile.roles) ? 'GURU' : profile.roles.first);
   final Future<void> Function() onLogout;
 
@@ -287,8 +289,11 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
       );
     }
     if (widget.role == 'KESISWAAN') {
-      return KesiswaanWorkspace(api: widget.api, profile: widget.profile,
-        onLogout: widget.onLogout);
+      return KesiswaanWorkspace(
+        api: widget.api,
+        profile: widget.profile,
+        onLogout: widget.onLogout,
+      );
     }
     final roles = widget.profile.roles;
     final tabs = _tabsFor(roles);
