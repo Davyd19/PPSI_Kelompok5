@@ -5,6 +5,10 @@
 !**/.env.production.example
 **/node_modules/
 **/dist/
+frontend_web/dist-prev-*/
+backend/node_modules-prev-*/
+.release-stage.*/
+deploy/tests/release-test-*/
 **/coverage/
 **/.dart_tool/
 **/build/
