@@ -1,7 +1,4 @@
-// Model data untuk modul Kasus (Laporan & Penanganan Kasus).
-// Digunakan oleh Guru BK dan Wali Kelas.
 
-/// Status kasus yang menentukan warna badge.
 enum StatusKasus {
   menungguVerifikasi('Menunggu Verifikasi'),
   dalamPembinaan('Dalam Pembinaan'),
@@ -30,7 +27,6 @@ enum StatusKasus {
   };
 }
 
-/// Satu kasus siswa beserta laporan pelanggarannya.
 class Kasus {
   const Kasus({
     required this.id,
@@ -100,7 +96,6 @@ class Kasus {
       );
 }
 
-/// Satu entri riwayat penanganan kasus.
 class RiwayatPenanganan {
   const RiwayatPenanganan({
     required this.id,
@@ -128,7 +123,6 @@ class RiwayatPenanganan {
   final String oleh;
 }
 
-/// Rencana konseling siswa.
 class RencanaKonseling {
   const RencanaKonseling({
     required this.id,

@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Penyimpanan daftar ID notifikasi urgent yang sudah pernah ditampilkan pop-up
-/// agar tiap notifikasi hanya muncul satu kali per akun.
 abstract interface class UrgentSeenStorage {
   Future<Set<int>> readSeenIds(String accountKey);
   Future<void> markSeenIds(String accountKey, Iterable<int> ids);
@@ -21,7 +19,6 @@ class SecureUrgentSeenStorage implements UrgentSeenStorage {
   static const _prefix = 'ppsik5.urgent_notif.seen.v1.';
   static const _maxStoredIds = 300;
 
-  // Fallback memori bila platform channel tidak tersedia (mis. pada widget test).
   static final Map<String, Set<int>> _memoryFallback = {};
 
   @override
@@ -63,16 +60,13 @@ class SecureUrgentSeenStorage implements UrgentSeenStorage {
     try {
       await _storage.write(key: key, value: jsonEncode(trimmed.toList()));
     } on MissingPluginException {
-      // Abaikan pada lingkungan pengujian tanpa plugin native.
     } on PlatformException {
-      // Abaikan kegagalan penyimpanan platform agar UI tetap berjalan lancar.
     }
   }
 
   static void clearMemoryForTest() => _memoryFallback.clear();
 }
 
-/// Evaluasi apakah item notifikasi bersifat urgent sesuai aturan bisnis Siswa & Orang Tua.
 bool isUrgentNotificationItem(
   Map<String, dynamic> item, {
   required bool isParent,
@@ -97,7 +91,6 @@ bool isUrgentNotificationItem(
   return false;
 }
 
-/// Jembatan ke Android NotificationManager untuk menampilkan notifikasi di Notification Bar HP.
 class NativeUrgentNotificationBridge {
   const NativeUrgentNotificationBridge();
 
@@ -121,9 +114,7 @@ class NativeUrgentNotificationBridge {
         onTap?.call(launchedId);
       }
     } on MissingPluginException {
-      // Aman pada widget test / platform non-Android.
     } on PlatformException {
-      // Aman jika izin ditolak pengguna.
     }
   }
 
@@ -139,9 +130,7 @@ class NativeUrgentNotificationBridge {
         'body': body,
       });
     } on MissingPluginException {
-      // Aman pada widget test / platform non-Android.
     } on PlatformException {
-      // Aman jika izin notifikasi sistem dinonaktifkan.
     }
   }
 

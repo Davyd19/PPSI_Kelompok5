@@ -23,7 +23,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String _activeFilter = 'all';
   String _query = '';
 
-  /// Notifikasi tampil bila cocok dengan tab aktif dan kata pencarian.
   bool _visible(Map<String, dynamic> it) =>
       (_activeFilter == 'all' ||
           (it['type'] as String? ?? '') == _activeFilter) &&
@@ -178,14 +177,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     children: [
-                      // Pencarian selalu di paling atas halaman.
                       SchoolSearchField(
                         hint: 'Cari notifikasi',
                         initialValue: _query,
                         onChanged: (v) => setState(() => _query = v),
                       ),
                       const SizedBox(height: 14),
-                      // Header Bar: Unread Count + Button Tandai semua dibaca
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -247,7 +244,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Dynamic Filter Tabs
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -307,7 +303,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                         const SizedBox(height: 40),
                       ] else ...[
-                        // Grouped Notifications
                         ...groups.map((group) {
                           final items =
                               (group['items'] as List?)
@@ -321,7 +316,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Group Header
                               Row(
                                 children: [
                                   Text(
@@ -373,7 +367,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               const SizedBox(height: 10),
 
-                              // Items
                               ...filtered.map(
                                 (item) => _buildNotificationCard(item),
                               ),

@@ -1,4 +1,3 @@
-// Additive migration: attendance values and legacy cutoffs are deliberately preserved.
 module.exports = {
   async up(query, Sequelize) {
     const columns = await query.describeTable('sesi_presensi_sekolah');

@@ -236,7 +236,6 @@ class EkskulAttendanceScreenState extends State<EkskulAttendanceScreen> {
                           for (final s in statuses)
                             ChoiceChip(
                               label: Text(s),
-                              // Warna tiap status berbeda agar pilihan mudah dibaca sekilas.
                               selectedColor: _statusColor[s]!.$2,
                               checkmarkColor: _statusColor[s]!.$1,
                               labelStyle: TextStyle(

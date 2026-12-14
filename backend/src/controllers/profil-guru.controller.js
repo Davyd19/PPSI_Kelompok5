@@ -1,5 +1,3 @@
-// Profil akun Guru (aplikasi mobile): lihat data diri & tugas, ubah kontak, ganti kata sandi.
-// Nama, NIP, dan identitas login dikelola Admin sehingga hanya dapat dibaca di sini.
 const { QueryTypes } = require('sequelize');
 const { sequelize, models } = require('../models');
 const { today } = require('./auth.controller');
@@ -32,15 +30,11 @@ async function view(guruId) {
   };
 }
 
-// GET /guru/profil
 exports.show = async (req, res) => {
   res.set('Cache-Control', 'no-store').json({ data: await view(req.user.id) });
 };
 
-// POST /guru/profil — Body: { email?, telepon? } (string kosong = hapus).
 exports.update=(req,res)=>require('./profile.controller').update(req,res);
 
-// POST /guru/profil/kata-sandi — Body: { kata_sandi_lama, kata_sandi_baru }.
-// Semua sesi lain dicabut; perangkat ini menerima sesi baru agar tetap masuk.
 exports.changePassword=async(req,res)=>{req.body={...req.body,konfirmasi_kata_sandi:req.body?.kata_sandi_baru};return require('./profile.controller').password(req,res);};
 exports.view=view;

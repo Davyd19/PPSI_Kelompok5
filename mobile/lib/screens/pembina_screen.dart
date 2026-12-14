@@ -253,7 +253,6 @@ class _PembinaActivityScreenState extends State<PembinaActivityScreen> {
   }
 }
 
-// ---- Pertemuan, sesi, dan presensi ----
 class _Meetings extends StatelessWidget {
   const _Meetings({required this.api, required this.periodId});
   final AuthApi api;
@@ -301,7 +300,6 @@ class _Meetings extends StatelessWidget {
                 2: EkskulFieldKind.time,
               },
               onSave: (v) async {
-                // Jam sudah dirapikan ke HH:MM sehingga bisa dibandingkan sebagai teks.
                 if (v[2].compareTo(v[1]) <= 0) {
                   throw const EkskulFormError(
                     'Jam selesai harus setelah jam mulai.',
@@ -471,7 +469,6 @@ class _Meetings extends StatelessWidget {
   );
 }
 
-// ---- Pendaftaran & keanggotaan ----
 class _Registrations extends StatelessWidget {
   const _Registrations({
     required this.api,
@@ -578,8 +575,6 @@ class _Registrations extends StatelessWidget {
   );
 }
 
-/// Status pendaftaran periode ekskul dan tombol buka/tutup oleh Pembina.
-/// Rentang tanggal pendaftaran (bila ada) diatur Admin; Pembina hanya membuka atau menutup.
 class _RegistrationStatusCard extends StatefulWidget {
   const _RegistrationStatusCard({
     required this.api,
@@ -796,7 +791,6 @@ class _Members extends StatelessWidget {
   );
 }
 
-// ---- Rekap kehadiran ----
 class _Recap extends StatelessWidget {
   const _Recap({required this.api, required this.periodId});
   final AuthApi api;
@@ -849,7 +843,6 @@ class _Recap extends StatelessWidget {
   );
 }
 
-// ---- Prestasi ----
 class _Achievements extends StatelessWidget {
   const _Achievements({required this.api, required this.periodId});
   final AuthApi api;
@@ -997,7 +990,6 @@ class _AchievementFormState extends State<_AchievementForm> {
     });
   }
 
-  /// Pesan kekurangan isian; null bila siap disimpan.
   String? _missing() {
     if (_title.text.trim().isEmpty) return 'Isi judul lomba atau prestasi.';
     if (normalizeDate(_date.text) == null) {
@@ -1110,7 +1102,6 @@ class _AchievementFormState extends State<_AchievementForm> {
                     ),
                   ),
                   gap,
-                  // Tanggal dan tingkat berdampingan bila layar cukup lebar.
                   LayoutBuilder(
                     builder: (context, box) => box.maxWidth >= 360
                         ? Row(
@@ -1272,7 +1263,6 @@ class _AchievementFormState extends State<_AchievementForm> {
   }
 }
 
-/// Baris hasil pencarian siswa; ketuk untuk memilih atau membatalkan.
 class _StudentPickRow extends StatelessWidget {
   const _StudentPickRow({
     required this.name,

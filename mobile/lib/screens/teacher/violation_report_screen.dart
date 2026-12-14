@@ -12,9 +12,6 @@ import '../../widgets/attendance_widgets.dart';
 
 const _red = Color(0xFFC62828);
 
-/// Use case Guru: "Menginput Laporan Pelanggaran".
-/// Pilih siswa -> isi waktu, tempat, jenis, deskripsi, bukti (opsional) ->
-/// kirim -> validasi kelengkapan -> notifikasi berhasil (menunggu verifikasi).
 class ViolationReportScreen extends StatefulWidget {
   const ViolationReportScreen({super.key, required this.api, this.onOpenMine});
   final ViolationReportApi api;
@@ -71,7 +68,6 @@ class _ViolationReportScreenState extends State<ViolationReportScreen> {
   void _toast(Object m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$m')));
 
-  // ---------- input ----------
 
   Future<void> _pickStudent() async {
     final picked = await showModalBottomSheet<ReportableStudent>(
@@ -135,9 +131,7 @@ class _ViolationReportScreenState extends State<ViolationReportScreen> {
     }
   }
 
-  // ---------- kirim ----------
 
-  /// Validasi kelengkapan di perangkat (server tetap memvalidasi ulang).
   Map<String, String> _validate() => {
     if (_student == null) 'id_siswa': 'Pilih siswa yang dilaporkan.',
     if (_time.isAfter(DateTime.now().add(const Duration(minutes: 1))))
@@ -181,7 +175,6 @@ class _ViolationReportScreenState extends State<ViolationReportScreen> {
       await _showSuccess(failedUploads);
     } on AuthError catch (e) {
       if (!mounted) return;
-      // Tidak lengkap -> kembali ke formulir dengan pesan per kolom.
       final details = e.details;
       if (details != null) {
         setState(
@@ -239,7 +232,6 @@ class _ViolationReportScreenState extends State<ViolationReportScreen> {
     }
   }
 
-  // ---------- tampilan ----------
 
   @override
   Widget build(BuildContext context) {
@@ -530,7 +522,6 @@ class _ViolationReportScreenState extends State<ViolationReportScreen> {
   );
 }
 
-/// Lembar pemilihan siswa: cari nama/NIS + filter kelas.
 class _StudentPicker extends StatefulWidget {
   const _StudentPicker({required this.api, required this.classes});
   final ViolationReportApi api;

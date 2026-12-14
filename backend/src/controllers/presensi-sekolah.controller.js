@@ -1,9 +1,3 @@
-// Presensi sekolah utama (pagi & salat Zuhur) berbasis QR.
-// Guru pertama yang membuka sesi membuat SATU QR untuk sesi itu (sekali per hari per jenis);
-// kode yang ditampilkan berganti setiap 20 detik (anti-foto/sebar), sedangkan rahasia sesi tetap;
-// waktu mulai/tutup WIB dapat diedit Guru/Guru BK selama sesi hari ini terbuka.
-// Kedaluwarsa QR hanya menolak scan; input manual tetap tersedia sampai sesi ditutup.
-// Bila pemindaian gagal, guru menginput manual dengan alasan wajib (berjejak).
 const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
 const { Op, QueryTypes } = require('sequelize');
 const { sequelize, models } = require('../models');
@@ -21,7 +15,6 @@ const {
   rotatingToken, acceptedStep
 } = require('../utils/qr-window');
 const MANUAL_STATUS = ['HADIR', 'IZIN', 'SAKIT', 'ALFA', 'PENGECUALIAN_SAH', 'TIDAK_SALAT'];
-// Late records remain readable, but cannot be created by new attendance writes.
 const FILTER_STATUS = [...MANUAL_STATUS, 'TERLAMBAT', 'BELUM_DIISI'];
 
 const conflict = message => fail(409, 'STATE_CONFLICT', message);
@@ -39,8 +32,6 @@ function qrSecret() {
   if (!secret || secret.length < 32) throw fail(503, 'AUTH_NOT_CONFIGURED', 'Konfigurasi autentikasi belum lengkap.');
   return secret;
 }
-// Penanda QR sesi (hanya hash-nya yang disimpan di hash_token_qr). Kode yang dipindai siswa
-// adalah turunan berputar dari rahasia server + nomor periode 20 detik (lihat qr-window).
 function qrToken(session) {
   return createHmac('sha256', qrSecret())
     .update(`presensi-qr:${session.id}:${session.tanggal}:${session.jenis_sesi}`)
@@ -64,7 +55,6 @@ function qrView(session) {
     pilihan_menit: QR_MINUTES
   };
 }
-// Sesi aktif hari ini beserta hash QR-nya (scope bawaan menyembunyikan hash).
 async function lockedQrSession(req, t) {
   const row = await models.sesi.unscoped().findByPk(id(req.params.id), { transaction: t, lock: t.LOCK.UPDATE });
   if (!row) throw missing();
@@ -74,8 +64,6 @@ async function lockedQrSession(req, t) {
   return row;
 }
 
-// Siswa yang wajib presensi pada sesi: siswa dengan riwayat kelas aktif pada tanggal sesi
-// di tahun ajaran semester sesi (sama dengan dasar rekap Kesiswaan).
 function rosterSql(extra = '') {
   return `SELECT ss.id AS id_sesi, s.id AS id_siswa, s.nama, s.nisn, s.nis, c.id AS id_kelas, c.nama AS kelas, c.tingkat,
     COALESCE(p.status_kehadiran,'BELUM_DIISI') AS status_kehadiran, p.metode, p.waktu_presensi,
@@ -117,7 +105,6 @@ async function lockedSession(req, t) {
   return row;
 }
 
-// GET /guru/presensi/sesi — sesi hari ini (PAGI & ZUHUR) beserta ringkasannya.
 exports.todaySessions = async (req, res) => {
   const day = today();
   const [semester, rows] = await Promise.all([
@@ -136,7 +123,6 @@ exports.todaySessions = async (req, res) => {
   } });
 };
 
-// POST /guru/presensi/sesi — membuka sesi presensi sekolah hari ini.
 exports.open = async (req, res) => {
   const type = req.body?.jenis_sesi;
   if (!TYPES.includes(type)) throw invalid('Jenis sesi harus PAGI atau ZUHUR.');
@@ -145,13 +131,11 @@ exports.open = async (req, res) => {
   const day = today();
   const window = schedule(req.body, day);
   const result = await sequelize.transaction(async t => {
-    // Kunci semester agar dua guru tidak membuka sesi yang sama bersamaan.
     const semester = await models.semester.findOne({
       where: { tanggal_mulai: { [Op.lte]: day }, tanggal_selesai: { [Op.gte]: day } },
       transaction: t, lock: t.LOCK.UPDATE
     });
     if (!semester) throw conflict('Belum ada semester yang berlaku hari ini.');
-    // QR tiap sesi hanya dibuat sekali sehari (dijamin juga oleh unique index tanggal+jenis).
     const existing = await models.sesi.findOne({ where: { tanggal: day, jenis_sesi: type }, transaction: t });
     if (existing) {
       const [opener] = await select('SELECT nama FROM guru WHERE id=:id', { id: existing.id_guru_pembuka }, t);
@@ -174,8 +158,6 @@ exports.open = async (req, res) => {
   res.status(201).json({ data: result });
 };
 
-// GET /guru/presensi/sesi/:id/qr — menampilkan ULANG QR yang sudah dibuat (tidak membuat baru).
-// QR yang sama boleh ditampilkan guru mana pun karena memang dibagikan ke seluruh siswa.
 exports.qr = async (req, res) => {
   const row = await models.sesi.unscoped().findByPk(id(req.params.id));
   if (!row) throw missing();
@@ -185,8 +167,6 @@ exports.qr = async (req, res) => {
   res.set('Cache-Control', 'no-store').json({ data: qrView(row) });
 };
 
-// POST /guru/presensi/sesi/:id/qr/tutup — menutup masa berlaku QR lebih awal secara manual.
-// Sesi tetap AKTIF sehingga guru masih dapat menginput presensi manual.
 exports.closeQr = async (req, res) => {
   const result = await sequelize.transaction(async t => {
     const row = await lockedQrSession(req, t);
@@ -200,8 +180,6 @@ exports.closeQr = async (req, res) => {
   res.set('Cache-Control', 'no-store').json({ data: result });
 };
 
-// POST /guru/presensi/sesi/:id/qr/berlaku — atur ulang waktu berlaku QR yang SAMA
-// (memperpanjang atau mengaktifkan lagi), tanpa membuat QR baru.
 exports.extendQr = async (req, res) => {
   const result = await sequelize.transaction(async t => {
     const row = await lockedQrSession(req, t);
@@ -214,7 +192,6 @@ exports.extendQr = async (req, res) => {
   res.set('Cache-Control', 'no-store').json({ data: result });
 };
 
-// POST /guru/presensi/sesi/:id/tutup
 exports.close = async (req, res) => {
   const result = await sequelize.transaction(async t => {
     const row = await lockedSession(req, t);
@@ -228,7 +205,6 @@ exports.close = async (req, res) => {
   res.json({ data: result });
 };
 
-// GET /guru/presensi/sesi/:id/kelas — daftar kelas peserta sesi beserta jumlah yang belum tercatat.
 exports.classes = async (req, res) => {
   const row = await models.sesi.findByPk(id(req.params.id));
   if (!row) throw missing();
@@ -238,8 +214,6 @@ exports.classes = async (req, res) => {
   res.json({ data: rows.map(r => ({ ...r, total: Number(r.total), belum_diisi: Number(r.belum_diisi) })) });
 };
 
-// GET /guru/presensi/sesi/:id/siswa?kelas=&q=&status=&page=
-// Dengan filter kelas, seluruh siswa kelas dikembalikan sekaligus (maks. 200).
 exports.students = async (req, res) => {
   const row = await models.sesi.findByPk(id(req.params.id));
   if (!row) throw missing();
@@ -260,10 +234,6 @@ exports.students = async (req, res) => {
   res.json({ data: rows, meta: { total: Number(total), page, page_size: size } });
 };
 
-// POST /guru/presensi/sesi/:id/manual-kelas — input manual massal satu kelas.
-// Body: { id_kelas, alasan?, entri: [{ id_siswa, status_kehadiran, alasan? }] }. Alasan per siswa
-// diutamakan; `alasan` di luar entri menjadi alasan umum untuk baris yang kosong. Semua entri
-// disimpan atau tidak sama sekali; tiap baris mencatat guru pencatat, waktu, alasan, dan audit.
 exports.manualBatch = async (req, res) => {
   const classId = id(req.body?.id_kelas);
   const common = string(req.body?.alasan, 'Alasan umum', 191, true);
@@ -305,7 +275,6 @@ exports.manualBatch = async (req, res) => {
   res.status(201).json({ data: saved });
 };
 
-// POST /guru/presensi/sesi/:id/manual — input manual berjejak bila pemindaian gagal.
 exports.manual = async (req, res) => {
   const studentId = id(req.body?.id_siswa);
   const status = req.body?.status_kehadiran;
@@ -332,10 +301,6 @@ exports.manual = async (req, res) => {
   res.status(201).json({ data: saved });
 };
 
-// POST /guru/presensi/sesi/:id/koreksi — use case "Mengubah Presensi".
-// Guru mengoreksi status presensi siswa yang sudah tercatat (mis. mengantisipasi kecurangan
-// pemindaian QR), atau mengisi presensi yang belum tercatat pada sesi yang sudah ditutup.
-// Body: { id_siswa, status_kehadiran, alasan }. Alasan wajib; nilai lama & baru tercatat di audit.
 exports.correct = async (req, res) => {
   const studentId = id(req.body?.id_siswa);
   const status = req.body?.status_kehadiran;
@@ -366,7 +331,6 @@ exports.correct = async (req, res) => {
     }
     if (row.status_kehadiran === status) throw invalid('Status kehadiran sama dengan sebelumnya.');
     const before = row.toJSON();
-    // Waktu & metode presensi asli dipertahankan sebagai jejak; pencatat menjadi guru pengoreksi.
     await row.update({ status_kehadiran: status, keterangan: reason, id_guru_pencatat: req.user.id }, { transaction: t });
     await audit(auditReq, 'presensi', row.id, before, row.toJSON(), 'UBAH_PRESENSI', t);
     return { id: row.id, status_sebelum: before.status_kehadiran, status_kehadiran: status };
@@ -374,8 +338,6 @@ exports.correct = async (req, res) => {
   res.json({ data: saved });
 };
 
-// POST /student/presensi/scan — QR sekolah berputar tiap 20 detik; server menerima kode periode
-// sekarang dan satu periode sebelumnya, serta memeriksa jendela waktu QR.
 exports.scan = async (req, res) => {
   if (req.authPlatform !== 'mobile' || req.user.kind !== 'siswa') {
     throw fail(403, 'FORBIDDEN', 'Pemindaian presensi hanya untuk siswa.');

@@ -30,7 +30,6 @@ const sectionInfo = {
   achievements: ['Pencatatan Prestasi', 'Kelola prestasi individu dan tim beserta bukti pendukungnya.'],
   attendance: ['Rekap & Laporan', 'Tinjau dan unduh kehadiran atau pelanggaran dengan filter yang sama.']
 };
-// Halaman yang punya kolom pencarian beserta petunjuk isiannya.
 const searchInfo = {
   students: 'Nama siswa atau NISN',
   reports: 'Nama siswa, NISN, kategori, atau pelapor',
@@ -104,7 +103,6 @@ function KesiswaanWorkspace({
   const [search, setSearch] = useState(initialQuery.get('q') || ''),
     [q, setQ] = useState(initialQuery.get('q') || ''),
     [proposalStatus, setProposalStatus] = useState(initialQuery.get('status') || '');
-  // Tunda pencarian ke server sampai pengguna berhenti mengetik.
   useEffect(() => {
     const next = search.trim();
     if (next === q) return;

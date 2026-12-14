@@ -8,7 +8,6 @@ import '../../theme.dart';
 import '../../widgets/attendance_widgets.dart';
 import 'kasus_list_screen.dart';
 
-// Forms Guru BK
 import 'forms/verifikasi_form.dart';
 import 'forms/rencana_konseling_form.dart';
 import 'forms/catatan_konseling_form.dart';
@@ -17,11 +16,9 @@ import 'forms/eskalasi_form.dart';
 import 'forms/tutup_kasus_form.dart';
 import 'forms/pemantauan_form.dart';
 
-// Forms Wali Kelas
 import 'forms/catatan_pembinaan_form.dart';
 import 'forms/usulan_penutupan_eskalasi_form.dart';
 
-/// Detail kasus + riwayat penanganan + aksi-aksi sesuai role.
 class KasusDetailScreen extends StatefulWidget {
   const KasusDetailScreen({
     super.key,
@@ -101,21 +98,17 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
-            // ─── Header ───
             _infoHeader(k, statusColor, statusIcon),
             const SizedBox(height: 14),
 
-            // ─── Detail Informasi ───
             _detailInfo(k),
             const SizedBox(height: 14),
 
-            // ─── Aksi-aksi sesuai role ───
             if (widget.role == 'GURU_BK') ..._guruBkActions(k),
             if (widget.role == 'WALI_KELAS') ..._waliKelasActions(k),
 
             const SizedBox(height: 14),
 
-            // ─── Riwayat Penanganan (Timeline) ───
             _timelineSection(k),
           ],
         ),
@@ -174,7 +167,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
     ),
   );
 
-  // ─── Timeline Riwayat ───
   Widget _timelineSection(Kasus k) => SectionCard(
     title: 'Riwayat Penanganan',
     icon: Icons.timeline,
@@ -273,7 +265,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
     }
   }
 
-  // ━━━━━━━━━━━━━ GURU BK ACTIONS ━━━━━━━━━━━━━
 
   List<Widget> _guruBkActions(Kasus k) => [
     SectionCard(
@@ -291,7 +282,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               sectionBlue,
               _linkReport,
             ),
-          // 1. Verifikasi (hanya jika status Menunggu Verifikasi)
           if (k.status == StatusKasus.menungguVerifikasi)
             _actionButton(
               'Verifikasi Laporan',
@@ -302,7 +292,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 2. Rencana Konseling
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -318,7 +307,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 3. Catatan Konseling
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -334,7 +322,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 4. Tindak Lanjut & Orang Tua
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -350,7 +337,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 5. Pemantauan
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -367,7 +353,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 6. Eskalasi / Rujukan
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -379,7 +364,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 7. Tutup Kasus
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -395,7 +379,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
     ),
   ];
 
-  // ━━━━━━━━━━━━━ WALI KELAS ACTIONS ━━━━━━━━━━━━━
 
   List<Widget> _waliKelasActions(Kasus k) => [
     SectionCard(
@@ -405,7 +388,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Catatan Pembinaan
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -421,7 +403,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 2. Tindak Lanjut & Orang Tua
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -437,7 +418,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 3. Pemantauan
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(
@@ -454,7 +434,6 @@ class _KasusDetailScreenState extends State<KasusDetailScreen> {
               ),
             ),
 
-          // 4. Usulan Penutupan/Eskalasi
           if (k.status != StatusKasus.selesaiDitutup &&
               k.status != StatusKasus.menungguVerifikasi)
             _actionButton(

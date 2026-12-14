@@ -100,9 +100,6 @@ async function formatSession(s, userId, activeStudentsCount) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// 1. PRESENSI SEKOLAH (SESI, QR, MANUAL)
-// ---------------------------------------------------------------------------
 exports.todaySessions = async (req, res) => {
   requireGuru(req);
   const today = jakartaDate();
@@ -440,9 +437,6 @@ exports.manualBatchAttendance = async (req, res) => {
   });
 };
 
-// ---------------------------------------------------------------------------
-// 2. REKAP KEHADIRAN
-// ---------------------------------------------------------------------------
 exports.recapClasses = async (req, res) => {
   requireGuru(req);
   const classes = await models.kelas.findAll({
@@ -639,9 +633,6 @@ exports.studentRecapHistory = async (req, res) => {
   res.set('Cache-Control', 'no-store').json({ data: { riwayat } });
 };
 
-// ---------------------------------------------------------------------------
-// 3. LAPORAN PELANGGARAN
-// ---------------------------------------------------------------------------
 const EVIDENCE_ROOT = path.resolve(__dirname, '../../uploads/pelanggaran');
 
 function countEvidenceFiles(reportId) {

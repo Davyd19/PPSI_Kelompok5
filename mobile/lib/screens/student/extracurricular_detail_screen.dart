@@ -175,7 +175,6 @@ class _ExtracurricularDetailScreenState
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                           children: [
-                            // Banner container
                             Container(
                               height: 140,
                               width: double.infinity,
@@ -235,7 +234,6 @@ class _ExtracurricularDetailScreenState
                             ),
                             const SizedBox(height: 16),
 
-                            // Titles
                             Text(
                               _detail?['school'] as String? ?? 'SMAN 12 Padang',
                               style: const TextStyle(
@@ -268,7 +266,6 @@ class _ExtracurricularDetailScreenState
                             ],
                             const SizedBox(height: 12),
 
-                            // Coach Box
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -303,7 +300,6 @@ class _ExtracurricularDetailScreenState
                             ),
                             const SizedBox(height: 14),
 
-                            // 3 Metric Boxes
                             Row(
                               children: [
                                 _buildMetricItem(
@@ -324,7 +320,6 @@ class _ExtracurricularDetailScreenState
                             ),
                             const SizedBox(height: 18),
 
-                            // Tentang Ekstrakurikuler
                             const Text(
                               'Tentang Ekstrakurikuler',
                               style: TextStyle(
@@ -345,7 +340,6 @@ class _ExtracurricularDetailScreenState
                             ),
                             const SizedBox(height: 18),
 
-                            // Waktu & Tempat Latihan
                             const Text(
                               'Waktu & Tempat Latihan',
                               style: TextStyle(
@@ -417,7 +411,6 @@ class _ExtracurricularDetailScreenState
                             ),
                             const SizedBox(height: 18),
 
-                            // Persyaratan Bergabung
                             const Text(
                               'Persyaratan Bergabung',
                               style: TextStyle(
@@ -471,7 +464,6 @@ class _ExtracurricularDetailScreenState
                       ),
                     ),
 
-                    // Sticky Bottom Bar: Sisa Kuota & Button Daftar Sekarang
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,

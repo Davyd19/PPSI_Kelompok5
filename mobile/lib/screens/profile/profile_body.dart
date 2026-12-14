@@ -7,8 +7,6 @@ import '../../widgets/school_ui.dart';
 
 const profileRed = Color(0xFFC62828);
 
-/// Data yang ditampilkan halaman profil, sama untuk semua peran
-/// (Guru, Guru BK, Siswa, Orang Tua).
 class ProfileData {
   const ProfileData({
     required this.name,
@@ -29,26 +27,19 @@ class ProfileData {
   final String name, login, roleLabel;
   final Uint8List? avatar;
 
-  /// Status akun ('AKTIF' / lainnya); null bila tidak diketahui.
   final String? status;
 
-  /// Nomor identitas resmi, mis. ('NIP', '1980...') atau ('NISN', '00...').
   final List<(String, String?)> identities;
 
-  /// Catatan siapa yang boleh mengubah data diri.
   final String? identityNote;
   final String? email, phone;
 
-  /// Label peran/tugas yang ditampilkan sebagai pil.
   final List<String> roles;
 
-  /// Rincian tugas: (label, nilai, ikon), mis. wali kelas atau ekskul binaan.
   final List<(String, String, IconData)> tasks;
 
-  /// Baris tambahan di kepala profil, mis. "Wali Kelas X 1".
   final String? headerNote;
 
-  /// Panduan penggunaan sesuai peran.
   final String? guide;
 
   String get initials => name
@@ -59,7 +50,6 @@ class ProfileData {
       .map((p) => p[0].toUpperCase())
       .join();
 
-  /// Baris di bawah nama pada kepala profil.
   String get headerSubtitle {
     for (final (label, value) in identities) {
       if (value != null && value.trim().isNotEmpty) return '$label $value';
@@ -68,9 +58,6 @@ class ProfileData {
   }
 }
 
-/// Tampilan profil bersama untuk semua peran. Tombol ubah kontak dan ganti
-/// kata sandi hanya aktif bila callback-nya tersedia; bila tidak, pengguna
-/// diarahkan ke Admin sekolah.
 class ProfileBody extends StatelessWidget {
   const ProfileBody({
     super.key,
@@ -84,7 +71,6 @@ class ProfileBody extends StatelessWidget {
 
   final ProfileData data;
 
-  /// Dipanggil setelah pengguna mengonfirmasi keluar.
   final VoidCallback onLogout;
   final bool loggingOut;
   final VoidCallback? onEditContact;
@@ -268,7 +254,6 @@ class ProfileBody extends StatelessWidget {
       );
 }
 
-/// Kepala profil: avatar inisial, nama, nomor identitas, catatan tambahan.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, required this.data});
   final ProfileData data;
@@ -330,7 +315,6 @@ class ProfileHeader extends StatelessWidget {
   );
 }
 
-/// Tombol keluar merah dengan dialog konfirmasi.
 class ProfileLogoutButton extends StatelessWidget {
   const ProfileLogoutButton({
     super.key,
@@ -376,8 +360,6 @@ class ProfileLogoutButton extends StatelessWidget {
   );
 }
 
-/// ListTile dengan Material sendiri agar efek sentuh terlihat di atas
-/// latar berwarna SectionCard.
 class _Tappable extends StatelessWidget {
   const _Tappable({
     required this.leading,

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../theme.dart';
 import '../../widgets/school_ui.dart';
 
-/// Kartu catatan Kesiswaan dengan hierarki yang sama pada seluruh daftar.
 class KesiswaanRecordCard extends StatelessWidget {
   const KesiswaanRecordCard({
     super.key,

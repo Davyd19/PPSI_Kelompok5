@@ -1,7 +1,6 @@
 import 'widgets/design_tokens.dart';
 import 'package:flutter/material.dart';
 
-// Token warna yang sama dengan portal web (styles/portal.css) agar web dan mobile terasa satu sistem.
 const navy = Color(0xFF0E2A47),
     blue = Color(0xFF3D5F92),
     muted = Color(0xFF5A6A7C),
@@ -10,14 +9,12 @@ const navy = Color(0xFF0E2A47),
     soft = Color(0xFFF1F4F9),
     danger = Color(0xFFB0584F);
 
-/// Warna merek dari logo: navy tua, biru buku, dan kuning matahari.
 const brandDeep = Color(0xFF0A1F3A),
     brandMid = Color(0xFF12365E),
     brandBlue = Color(0xFF1E63A8),
     brandSun = Color(0xFFF2C14E),
     brandSky = Color(0xFF5FA8E8);
 
-/// Gradasi merek untuk kartu sapaan, kepala halaman, dan login.
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
@@ -25,17 +22,14 @@ const brandGradient = LinearGradient(
   stops: [0, .6, 1],
 );
 
-/// Bayangan lembut untuk kartu putih agar tidak terasa datar.
 const softShadow = [
   BoxShadow(color: Color(0x0F0E2A47), blurRadius: 18, offset: Offset(0, 6)),
 ];
 
-/// Bayangan untuk panel bergradasi.
 const brandShadow = [
   BoxShadow(color: Color(0x330A1F3A), blurRadius: 22, offset: Offset(0, 10)),
 ];
 
-/// Palet grafik dan aksen lembut: (warna utama, latar lembut).
 const cNavy = (Color(0xFF26476F), Color(0xFFE5EBF4)),
     cTeal = (Color(0xFF2B7C86), Color(0xFFE0F0F1)),
     cGreen = (Color(0xFF3F7F5F), Color(0xFFE3F1E9)),
@@ -44,7 +38,6 @@ const cNavy = (Color(0xFF26476F), Color(0xFFE5EBF4)),
     cHeather = (Color(0xFF77679A), Color(0xFFECE8F4));
 const accentCycle = [cNavy, cTeal, cAmber, cGreen, cHeather];
 
-/// Aksen khas tiap jenis akun, setara dengan warna aksen portal web.
 class PortalTone extends InheritedWidget {
   const PortalTone({
     super.key,
@@ -72,7 +65,6 @@ class PortalTone extends InheritedWidget {
     Color(0xFF24503A),
   );
 
-  /// Guru = teal (seperti portal Kesiswaan), siswa = biru batu, orang tua = hijau.
   factory PortalTone.forRoles(List<String> roles, {required Widget child}) {
     final t = roles.contains('SISWA')
         ? _slate
@@ -99,7 +91,6 @@ class PortalTone extends InheritedWidget {
 final appTheme = ThemeData(
   fontFamily: SchoolDesign.fontFamily,
   useMaterial3: true,
-  // Transisi halaman yang halus dan konsisten (memudar sambil bergeser).
   pageTransitionsTheme: const PageTransitionsTheme(
     builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
   ),
@@ -164,7 +155,6 @@ final appTheme = ThemeData(
     backgroundColor: Colors.white,
     surfaceTintColor: Colors.transparent,
     height: 68,
-    // Menu aktif ditandai pil navy (ikon putih) + label tebal.
     indicatorColor: brandMid,
     iconTheme: WidgetStateProperty.resolveWith(
       (states) => IconThemeData(
@@ -237,7 +227,6 @@ final appTheme = ThemeData(
       borderSide: const BorderSide(color: blue, width: 1.5),
     ),
   ),
-  // Warna teks chip ditulis eksplisit agar tetap terbaca (tanpa warna, teks bisa putih di atas latar terang).
   chipTheme: ChipThemeData(
     backgroundColor: Colors.white,
     selectedColor: const Color(0xFFE0EFF1),

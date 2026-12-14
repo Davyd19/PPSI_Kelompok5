@@ -19,9 +19,7 @@ const sectionInfo = {
   laporan: ['Laporan Sekolah', 'Rekap angka agregat per bagian untuk rapat atau arsip pimpinan, siap diunduh sebagai PDF.'],
 };
 const endpoints = { dashboard: 'dashboard', laporan: 'laporan', kasus: 'kasus', ekskul: 'ekskul' };
-// Unduhan berisi tabel halaman yang sedang dibuka; halaman Laporan Sekolah mengunduh semuanya.
 const exportScope = { dashboard: ['ringkasan', 'ringkasan-eksekutif'], kasus: ['kasus', 'kasus-penanganan'], ekskul: ['ekskul', 'ekstrakurikuler'], laporan: ['lengkap', 'laporan-sekolah'] };
-// Format unduhan laporan; isi tabelnya sama dengan yang tampil di halaman Laporan Sekolah.
 const formats = [['pdf', 'PDF', 'Siap cetak dan dibagikan']];
 const palette = ['navy', 'teal', 'amber', 'green', 'heather', 'brick'];
 const paletteHex = { navy: '#26476f', teal: '#2b7c86', amber: '#b3842f', green: '#3f7f5f', heather: '#77679a', brick: '#b0584f' };
@@ -35,7 +33,6 @@ const shortDate = s => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { d
 const longDate = s => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 const rangeOf = days => { const e = new Date(), s = new Date(e - (days - 1) * 86400000); return { mulai: iso(s), sampai: iso(e) }; };
 
-// Data disimpan bersama path asalnya agar bagian baru tidak pernah dirender dengan data milik bagian lain.
 function useData(path) {
   const [state, setState] = useState({ path: null, error: '', data: null });
   const [attempt, setAttempt] = useState(0);
@@ -162,7 +159,6 @@ function Cases({ data }) {
   </div>;
 }
 
-// Kolom cari kecil untuk menyaring daftar yang sudah dimuat (tanpa permintaan ke server).
 function SearchInput({ value, onChange, label, placeholder }) {
   return <label className="kp-search"><input type="search" value={value} onChange={e => onChange(e.target.value)}
     aria-label={label} placeholder={placeholder}/></label>;
@@ -189,11 +185,6 @@ function Clubs({ data, onDownload }) {
   </section>;
 }
 
-/**
- * Tombol unduh PDF berdasarkan filter yang sedang aktif.
- * Menu dirender ke document.body agar tidak terpotong kotak judul (overflow tersembunyi) dan
- * ditempatkan tepat di bawah tombol; tertutup saat klik di luar, tekan Esc, gulir, atau ubah ukuran.
- */
 function DownloadMenu({ onDownload, disabled, primary = false, what }) {
   const [anchor, setAnchor] = useState(null);
   const button = useRef(null), menu = useRef(null);
@@ -218,7 +209,6 @@ function DownloadMenu({ onDownload, disabled, primary = false, what }) {
   const toggle = () => {
     if (open) return setAnchor(null);
     const r = button.current.getBoundingClientRect();
-    // Rata kiri dengan tombol; bila tidak muat di layar, rata kanan.
     const fitsLeft = r.left + 260 <= window.innerWidth - 8;
     setAnchor(fitsLeft ? { top: r.bottom + 8, left: r.left } : { top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
   };
@@ -241,7 +231,6 @@ const reportCell = (value, column) => value == null || value === '' ? '–'
   : column.includes('(%)') ? percent(value)
   : typeof value === 'number' ? value.toLocaleString('id-ID')
   : /^\d{4}-\d{2}-\d{2}$/.test(value) ? longDate(value) : value;
-// Tabel lebar (banyak kolom atau banyak baris) dibuat selebar halaman; sisanya dua kolom.
 const wideTable = b => b.kolom.length > 3 || b.baris.length > 8;
 
 function ReportTable({ section }) {

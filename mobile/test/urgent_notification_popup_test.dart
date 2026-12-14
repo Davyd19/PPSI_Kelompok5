@@ -116,7 +116,6 @@ void main() {
         ),
       );
 
-      // Pop-up muncul untuk notifikasi urgent #102, bukan untuk #101 (HADIR).
       expect(find.text('PEMBERITAHUAN PENTING'), findsOneWidget);
       expect(
         find.text('Laporan pelanggaran telah diverifikasi'),
@@ -134,7 +133,6 @@ void main() {
         '[Budi] Laporan pelanggaran telah diverifikasi',
       );
 
-      // Klik "Nanti": dialog tertutup dan tidak muncul ulang pada siklus 30 detik berikutnya.
       await tester.tap(find.text('Nanti'));
       await tester.pumpAndSettle();
       expect(find.text('PEMBERITAHUAN PENTING'), findsNothing);
@@ -143,7 +141,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('PEMBERITAHUAN PENTING'), findsNothing);
 
-      // Saat ada notifikasi urgent baru (#103 ALFA), cek berkala 30 detik menampilkannya.
       includeSecondUrgent = true;
       await tester.pump(const Duration(seconds: 30));
       await tester.pumpAndSettle();

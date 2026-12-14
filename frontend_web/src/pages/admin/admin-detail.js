@@ -1,4 +1,3 @@
-// Fallback owner for relations opened outside a parent's relation tab.
 export function relatedDestination(resource, row) {
   const owners = {
     riwayat_kelas: ['siswa', 'id_siswa'], hubungan: ['siswa', 'id_siswa'],

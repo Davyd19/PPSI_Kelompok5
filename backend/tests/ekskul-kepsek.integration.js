@@ -39,7 +39,6 @@ test('Pembina: alur pertemuan, presensi manual, koreksi, rekap, dan prestasi',as
   const period = home.data.activities[0];
   assert.ok(period.anggota_aktif >= 1);
 
-  // Pembina membuka/menutup pendaftaran; rentang tanggal tetap dari Admin.
   assert.ok('pendaftaran_mulai' in period && 'pendaftaran_selesai' in period);
   const periodPath = '/pembina/kegiatan/' + period.id;
   const closed = await request(periodPath,{method:'PATCH',token,body:{status_pendaftaran:'DITUTUP'}});
@@ -56,7 +55,6 @@ test('Pembina: alur pertemuan, presensi manual, koreksi, rekap, dan prestasi',as
   assert.equal((await request(`/pembina/kegiatan/${period.id}/pertemuan`,{method:'POST',token,
     body:{tanggal:today(),jam_mulai:'16:00',jam_selesai:'15:00',lokasi:'X'}})).status,422);
 
-  // Presensi sebelum sesi dibuka ditolak.
   const list0 = await request(`/pembina/pertemuan/${meeting}/presensi`,{token});
   const member = list0.data.anggota[0].id_keanggotaan;
   assert.equal((await request(`/pembina/pertemuan/${meeting}/presensi`,{method:'PUT',token,
@@ -84,19 +82,16 @@ test('Pembina: alur pertemuan, presensi manual, koreksi, rekap, dan prestasi',as
   assert.equal(win.status,201,JSON.stringify(win));
   assert.equal((await request(`/pembina/kegiatan/${period.id}/prestasi`,{method:'POST',token,
     body:{judul:'X',tanggal:today(),tingkat_prestasi:'GALAKSI',hasil_prestasi:'J',peserta:[1],nama_tim:'T'}})).status,422);
-  // Pembina tidak boleh menyentuh periode lain.
   assert.equal((await request('/pembina/kegiatan/999999/anggota',{token})).status,403);
 });
 
 test('Kepala Sekolah: dashboard agregat, ringkasan kasus tanpa data pribadi, ekspor CSV',async()=>{
   const signIn = (identitas_akun,platform) => request('/auth/login',{method:'POST',body:{identitas_akun,kata_sandi:'Contoh123!',platform}});
-  // Tanpa memilih peran: guru langsung Kesiswaan, Kepala Sekolah memakai akun sendiri dan tidak masuk mobile.
   assert.equal((await signIn('contoh.guru','web')).status,403);
   assert.deepEqual((await signIn('contoh.kesiswaan','web')).data.user.available_roles,['KESISWAAN']);
   assert.deepEqual((await signIn('contoh.kepsek','web')).data.user.available_roles,['KEPALA_SEKOLAH']);
   assert.equal((await signIn('contoh.kepsek','mobile')).status,403);
   const token = await login('contoh.kepsek','web');
-  // Guru biasa tidak dapat membuka portal Kepala Sekolah; token mobile juga ditolak.
   assert.equal((await request('/kepala-sekolah/dashboard',{token:await login('contoh.kesiswaan','web')})).status,403);
   assert.equal((await request('/kepala-sekolah/dashboard',{token:await login('contoh.guru','mobile')})).status,403);
   const d = await request('/kepala-sekolah/dashboard',{token});
@@ -109,13 +104,11 @@ test('Kepala Sekolah: dashboard agregat, ringkasan kasus tanpa data pribadi, eks
   const csv = await request('/kepala-sekolah/laporan.csv',{token});
   assert.equal(csv.status,200);
   assert.match(csv.text,/"Ringkasan utama"/);
-  // Laporan Sekolah: tabel yang sama untuk web, Excel, dan PDF.
   const report = await request('/kepala-sekolah/laporan',{token});
   assert.equal(report.status,200);
   assert.ok(report.data.bagian.length >= 6);
   for (const b of report.data.bagian) assert.ok(Array.isArray(b.kolom) && Array.isArray(b.baris), b.judul);
   assert.ok(!JSON.stringify(report.data).match(/nisn|isi_internal|identitas_login/i),'laporan tanpa data pribadi');
-  // Unduhan per halaman: isi mengikuti halaman yang dibuka.
   const titles = { ringkasan: 'Ringkasan utama', kasus: 'Usia kasus aktif', ekskul: 'Ekstrakurikuler per kegiatan' };
   for (const [scope, title] of Object.entries(titles)) {
     const page = await request('/kepala-sekolah/laporan.csv?bagian='+scope,{token});
@@ -166,7 +159,6 @@ test('Buka/tutup pendaftaran oleh Pembina terbaca di layar ekskul siswa',async()
 
     assert.equal((await setStatus('DIBUKA')).status,200);
     assert.equal((await listed()).registration_open,true,'status DIBUKA dari Pembina dianggap terbuka');
-    // contoh.siswa sudah anggota, jadi lolos cek pendaftaran lalu ditolak karena sudah terdaftar.
     const open = await request('/student/extracurriculars/'+period.id+'/register',{method:'POST',token:student,body:{}});
     assert.equal(open.status,409,JSON.stringify(open));
     assert.equal(open.error.code,'ALREADY_ENROLLED');

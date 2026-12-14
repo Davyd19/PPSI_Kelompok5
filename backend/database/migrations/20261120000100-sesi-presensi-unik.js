@@ -1,5 +1,3 @@
-// Satu sesi presensi sekolah per tanggal per jenis (PAGI/ZUHUR): QR hanya bisa
-// dibuat sekali sehari per sesi, oleh guru yang pertama membukanya.
 module.exports = {
   async up(q) {
     await q.addIndex('sesi_presensi_sekolah', ['tanggal', 'jenis_sesi'], {

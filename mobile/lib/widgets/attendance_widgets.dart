@@ -39,10 +39,8 @@ String formatHhmm(DateTime? t) => t == null
     : '${t.hour.toString().padLeft(2, '0')}:'
           '${t.minute.toString().padLeft(2, '0')}';
 
-/// "20 Nov 2026"
 String formatDateId(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
-/// Dari "2026-11-20" -> "20 Nov 2026".
 String formatYmd(String ymd) {
   final d = DateTime.tryParse(ymd);
   return d == null ? ymd : formatDateId(d);
@@ -60,7 +58,6 @@ class AttendanceStatusBadge extends StatelessWidget {
   );
 }
 
-/// Kotak angka kecil berwarna, mis. "Hadir 12".
 class AttendanceCountTile extends StatelessWidget {
   const AttendanceCountTile({
     super.key,
@@ -101,13 +98,11 @@ class AttendanceCountTile extends StatelessWidget {
   }
 }
 
-// Warna aksen pembeda antar bagian.
 const sectionBlue = Color(0xFF2768B2);
 const sectionOrange = Color(0xFFB26A00);
 const sectionGreen = Color(0xFF1E7D4F);
 const sectionPurple = Color(0xFF6A4BB2);
 
-/// Kartu bagian dengan header berwarna sebagai batas pembeda.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -148,7 +143,6 @@ class SectionCard extends StatelessWidget {
   );
 }
 
-/// Compatibility wrapper; feature pages use the same solid context header.
 class HeroHeader extends StatelessWidget {
   const HeroHeader({
     super.key,
@@ -173,7 +167,6 @@ class HeroHeader extends StatelessWidget {
   );
 }
 
-/// Warna header & baris selang-seling untuk DataTable presensi.
 const tableHeadingColor = WidgetStatePropertyAll(attendanceSoft);
 const tableHeadingStyle = TextStyle(
   color: navy,
@@ -182,7 +175,6 @@ const tableHeadingStyle = TextStyle(
 );
 Color? zebra(int index) => index.isOdd ? const Color(0xFFF8FAFE) : null;
 
-/// Pil kecil berwarna, mis. "3 belum".
 class ColorPill extends StatelessWidget {
   const ColorPill(this.text, {super.key, required this.color, this.icon});
   final String text;
@@ -194,7 +186,6 @@ class ColorPill extends StatelessWidget {
       SchoolStatus(text, label: text, color: color, icon: icon);
 }
 
-/// Judul tahap bernomor untuk alur bertahap.
 class StepHeader extends StatelessWidget {
   const StepHeader({
     super.key,

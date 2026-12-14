@@ -7,7 +7,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Formulir catatan pembinaan (Wali Kelas).
 class CatatanPembinaanForm extends StatefulWidget {
   const CatatanPembinaanForm({
     super.key,

@@ -4,12 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Durasi dan kurva animasi bersama agar seluruh aplikasi bergerak dengan ritme yang sama.
 const motionFast = Duration(milliseconds: 180);
 const motionBase = Duration(milliseconds: 260);
 const motionCurve = Curves.easeOutCubic;
 
-/// Pop-up di tengah layar yang muncul dengan memudar dan sedikit membesar.
 Future<T?> showAppDialog<T>(
   BuildContext context, {
   required String title,
@@ -127,7 +125,6 @@ class _AppDialog extends StatelessWidget {
   }
 }
 
-/// Masuk dengan memudar dan naik sedikit. [index] membuat daftar muncul berurutan.
 class FadeSlideIn extends StatefulWidget {
   const FadeSlideIn({super.key, required this.child, this.index = 0});
   final Widget child;
@@ -182,7 +179,6 @@ class _FadeSlideInState extends State<FadeSlideIn>
   );
 }
 
-/// Sedikit mengecil saat ditekan agar kartu terasa responsif.
 class PressScale extends StatefulWidget {
   const PressScale({super.key, required this.child});
   final Widget child;

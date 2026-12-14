@@ -1,7 +1,6 @@
 const {Op,QueryTypes}=require('sequelize');
 const {models,sequelize}=require('../models');
 const audit=require('./audit');
-// Snapshot hanya untuk sesi yang dibuat setelah migrasi, tanpa menebak agama historis.
 const eligibility=(sessionAlias,studentExpr)=>"("+sessionAlias+".jenis_sesi<>'ZUHUR' OR "+sessionAlias+".aturan_zuhur_baru=0 OR EXISTS(SELECT 1 FROM peserta_sesi_zuhur zp WHERE zp.id_sesi_presensi_sekolah="+sessionAlias+".id AND zp.id_siswa="+studentExpr+"))";
 async function snapshot(session,t){
  if(session.jenis_sesi!=='ZUHUR'||!session.aturan_zuhur_baru)return;

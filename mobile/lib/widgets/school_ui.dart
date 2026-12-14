@@ -11,8 +11,6 @@ const schoolPurple = Color(0xFF6A4BB2);
 const schoolRed = Color(0xFFC62828);
 const schoolAccents = [schoolBlue, schoolOrange, schoolPurple, schoolGreen];
 
-/// Apakah semua kata pada [query] muncul di salah satu [fields]
-/// (tanpa membedakan huruf besar/kecil, urutan kata bebas).
 bool matchesSearch(String query, Iterable<String?> fields) {
   final words = query.trim().toLowerCase().split(RegExp(r'\s+'))
     ..removeWhere((w) => w.isEmpty);
@@ -21,8 +19,6 @@ bool matchesSearch(String query, Iterable<String?> fields) {
   return words.every(haystack.contains);
 }
 
-/// Kolom pencarian seragam untuk semua daftar: ikon cari, tombol hapus,
-/// dan jeda opsional ([debounce]) untuk pencarian ke server.
 class SchoolSearchField extends StatefulWidget {
   const SchoolSearchField({
     super.key,
@@ -52,7 +48,7 @@ class _SchoolSearchFieldState extends State<SchoolSearchField> {
   }
 
   void _changed(String value) {
-    setState(() {}); // tampilkan/sembunyikan tombol hapus
+    setState(() {});
     _timer?.cancel();
     if (widget.debounce == Duration.zero) {
       widget.onChanged(value);
@@ -94,10 +90,8 @@ class _SchoolSearchFieldState extends State<SchoolSearchField> {
   );
 }
 
-/// Lokasi berkas logo aplikasi.
 const schoolLogoAsset = 'assets/images/logo.png';
 
-/// Logo SIM Kesiswaan SMAN 12 Padang. Dipakai di login dan kepala halaman.
 class SchoolLogo extends StatelessWidget {
   const SchoolLogo({super.key, this.size = 36});
   final double size;
@@ -110,7 +104,6 @@ class SchoolLogo extends StatelessWidget {
     fit: BoxFit.contain,
     filterQuality: FilterQuality.medium,
     semanticLabel: 'Logo SIM Kesiswaan',
-    // Cadangan bila aset belum termuat (mis. sebelum build ulang).
     errorBuilder: (_, _, _) =>
         Icon(Icons.school_outlined, size: size * .8, color: navy),
   );
@@ -179,14 +172,12 @@ class SchoolCard extends StatelessWidget {
       border: Border.all(
         color: color == Colors.white ? line.withValues(alpha: .7) : color,
       ),
-      // Kartu putih diberi bayangan lembut agar tidak terasa datar.
       boxShadow: color == Colors.white ? softShadow : null,
     ),
     child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
-/// Cahaya lembut (gradasi radial ke transparan) untuk panel bergradasi.
 class SchoolGlow extends StatelessWidget {
   const SchoolGlow({
     super.key,
@@ -216,8 +207,6 @@ class SchoolGlow extends StatelessWidget {
   );
 }
 
-/// Panel bergradasi merek (navy -> biru logo) dengan cahaya lembut dan
-/// tanda air logo. Dipakai kartu sapaan beranda dan kepala halaman fitur.
 class SchoolBrandPanel extends StatelessWidget {
   const SchoolBrandPanel({
     super.key,
@@ -277,7 +266,6 @@ class SchoolGreeting extends StatelessWidget {
   final GreetingInfo first, second;
   final DateTime? date;
 
-  /// Bila diisi, kotak info dapat diketuk (mis. membuka notifikasi).
   final VoidCallback? onFirstTap, onSecondTap;
   @override
   Widget build(BuildContext context) {
@@ -355,7 +343,6 @@ class SchoolGreeting extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Garis aksen kuning matahari dari logo.
                 Container(
                   width: 32,
                   height: 3,
@@ -510,7 +497,6 @@ class SchoolMenuGrid extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  // Gradasi halus dari warna ikon agar tidak datar.
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -615,7 +601,6 @@ class SchoolStatus extends StatelessWidget {
   }
 }
 
-/// Shared dialog header, surface and actions; domain-specific content stays with its screen.
 class SchoolDialog extends StatelessWidget {
   const SchoolDialog({
     super.key,
@@ -713,7 +698,6 @@ class SchoolEmpty extends StatelessWidget {
   );
 }
 
-/// Solid context header for feature pages, sharing the application's typography and spacing.
 class SchoolContextHeader extends StatelessWidget {
   const SchoolContextHeader({
     super.key,
@@ -838,7 +822,6 @@ class SchoolPageTitle extends StatelessWidget {
   );
 }
 
-/// The caller decides whether to close its form after the success dialog is acknowledged.
 Future<bool> showSchoolSuccess(
   BuildContext context, {
   required Widget title,

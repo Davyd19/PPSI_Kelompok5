@@ -22,8 +22,6 @@ enum _Tab {
   final IconData icon;
 }
 
-/// Workspace Kesiswaan mengikuti pola Guru. Mode embedded berada di dalam tab
-/// Guru, jadi tidak menggambar bilah navigasi kedua.
 class KesiswaanWorkspace extends StatefulWidget {
   const KesiswaanWorkspace({
     super.key,

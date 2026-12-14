@@ -53,7 +53,6 @@ exports.login = async (req, res) => {
       };
     }
   }
-  // Same KDF work for unknown accounts to avoid a fast account-existence signal.
   const dummy = 'scrypt$00000000000000000000000000000000$' + '0'.repeat(128);
   const valid = await verifyPassword(password, found?.u.hash_kata_sandi || dummy);
   if (!found || !valid || found.u.status_akun !== 'AKTIF') throw fail(401, 'INVALID_CREDENTIALS', 'Identitas akun atau kata sandi tidak sesuai, atau akun tidak aktif.');

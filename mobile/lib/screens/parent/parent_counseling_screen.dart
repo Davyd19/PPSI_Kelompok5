@@ -66,7 +66,6 @@ class _ParentCounselingScreenState extends State<ParentCounselingScreen> {
     }
   }
 
-  // Activity Diagram 3.16: re-verify access via GET /parent/counseling/:id before displaying full details
   Future<void> _openCaseDetail(Map<String, dynamic> summaryCase) async {
     final caseId = summaryCase['id'] as int?;
     if (caseId == null) return;
@@ -369,7 +368,6 @@ class _ParentCounselingScreenState extends State<ParentCounselingScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                     children: [
-                      // Child header
                       Row(
                         children: [
                           const CircleAvatar(

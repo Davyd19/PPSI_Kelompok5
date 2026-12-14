@@ -7,7 +7,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Formulir mencatat asesmen dan konseling (Guru BK).
 class CatatanKonselingForm extends StatefulWidget {
   const CatatanKonselingForm({
     super.key,

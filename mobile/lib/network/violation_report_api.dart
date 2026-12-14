@@ -46,7 +46,6 @@ class MyReport {
   final String? classroom, place, description, verificationNote;
 }
 
-/// Klien API use case "Menginput Laporan Pelanggaran" (peran Guru).
 class ViolationReportApi {
   const ViolationReportApi(this._api);
   final AuthApi _api;
@@ -97,8 +96,6 @@ class ViolationReportApi {
     ];
   }
 
-  /// Kirim laporan; melempar [AuthError] dengan `details` per kolom bila
-  /// data belum lengkap (HTTP 422).
   Future<int> submit({
     required int studentId,
     required int categoryId,
@@ -140,8 +137,6 @@ class ViolationReportApi {
     );
   }
 
-  /// Laporan milik guru ini. [query] mencari nama/NIS siswa, kategori,
-  /// kelas, atau tempat kejadian di server.
   Future<({List<MyReport> rows, int total})> mine({
     int page = 1,
     String? query,
@@ -174,7 +169,6 @@ class ViolationReportApi {
   }
 }
 
-/// Waktu perangkat -> string ISO WIB (+07:00) yang diminta server.
 String _wib(DateTime local) {
   final w = local.toUtc().add(const Duration(hours: 7));
   String two(int v) => v.toString().padLeft(2, '0');

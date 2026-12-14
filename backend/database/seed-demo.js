@@ -53,7 +53,6 @@ async function seed({presentation=false,password=PASSWORD}={}){
     for(const kid of kids){await add('hubungan',{id_orang_tua:row.id,id_siswa:kid.id,jenis_hubungan:parentNo===0?'AYAH':'IBU',tanggal_mulai:yearStart});if(!familyForStudent.has(kid.id))familyForStudent.set(kid.id,[]);familyForStudent.get(kid.id).push(row.id);}
    }
   }
-  // Historical school sessions only; today's sessions are reserved for a live demo.
   let dayIndex=0;for(let d=start;d<day;d=shift(d,1)){const weekday=new Date(d+'T12:00:00Z').getUTCDay();if(weekday===0||weekday===6)continue;
    for(const type of ['PAGI','ZUHUR']){const session=await add('sesi',{id_semester:sem.id,id_guru_pembuka:teachers[6+dayIndex%18].id,jenis_sesi:type,tanggal:d,waktu_buka:at(d,type==='PAGI'?'06:30:00':'12:00:00'),waktu_tutup:at(d,type==='PAGI'?'08:00:00':'13:30:00'),status:'DITUTUP',aturan_zuhur_baru:type==='ZUHUR',zuhur_finalisasi_pada:type==='ZUHUR'?at(d,'13:30:00'):null});
     if(type==='ZUHUR')await bulk('peserta_zuhur',students.filter(s=>s.agama==='ISLAM').map(s=>({id_sesi_presensi_sekolah:session.id,id_siswa:s.id})));
@@ -151,7 +150,6 @@ async function seed({presentation=false,password=PASSWORD}={}){
   for(const [name,icon,source,method,targets,type]of definitions){const badge=await add('badge',{nama:name,deskripsi:'Pencapaian otomatis berdasarkan '+name.toLowerCase()+'.',ikon:icon,status:'AKTIF'});const version=await add('versi_badge',{id_badge:badge.id,nomor_versi:1,id_semester_mulai:sem.id,status:'AKTIF'});
    for(let i=0;i<targets.length;i++)await add('level',{id_versi_aturan_badge:version.id,urutan:i+1,nama:['Tunas','Berkembang','Teladan'][i],sumber_data:source,cara_hitung:method,target:targets[i],jenis_presensi:type||null,status_kehadiran_yang_dihitung:source.startsWith('PRESENSI_')?'HADIR':null,cakupan_perhitungan:'SEMESTER'});
   }
-  // Notifications are linked to real seeded events and only to their permitted recipients.
   const recentSession=await models.sesi.findOne({where:{jenis_sesi:'PAGI'},order:[['tanggal','DESC']],transaction:t});
   for(let i=0;i<180;i++)notify.push({student:students[i].id,time:at(recentSession.tanggal,'07:00:00'),type:'PRESENSI',title:'Presensi sekolah tercatat',body:'Informasi kehadiran anak pada '+recentSession.tanggal+' tersedia pada rekap presensi.',target:recentSession.id});
   for(const [i,n]of notify.entries()){const notification=await add('notifikasi',{jenis:n.type,judul:n.title,isi:n.body,waktu_dibuat:n.time,id_siswa_terkait:n.student,tujuan:n.type,identitas_tujuan:n.target,kunci_kejadian:'demo:'+database.database+':'+i});for(const parent of familyForStudent.get(n.student)||[])await add('penerima',{id_notifikasi:notification.id,id_orang_tua:parent,waktu_dibaca:i%3===0?new Date(n.time.getTime()+3600000):null});}

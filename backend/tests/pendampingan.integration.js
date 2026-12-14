@@ -23,7 +23,6 @@ before(async () => {
   const teacher = await models.guru.create({ nama: 'BK Integrasi QA', identitas_login: `qa.bk.${Date.now()}`, hash_kata_sandi: await hashPassword(password), status_akun: 'AKTIF', ...(primaryRole ? { id_peran_utama: role.id } : {}) });
   if (!primaryRole) await models.guru_peran.create({ id_guru: teacher.id, id_peran: role.id, tanggal_mulai: '2026-01-01' });
   bk = (await login(teacher.identitas_login)).access_token;
-  // The development teacher owns the sample class and retains ordinary Guru features.
   const teacherLogin = await login('contoh.guru');
   wali = teacherLogin.access_token;
   assert.ok(teacherLogin.user.available_roles.includes('WALI_KELAS'));

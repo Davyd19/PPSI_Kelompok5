@@ -29,7 +29,6 @@ function date(value, label) {
   if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw invalid(label + ' tidak valid.');
   return value;
 }
-// Pola LIKE aman: karakter wildcard dari pengguna diperlakukan sebagai teks biasa.
 function like(value) {
   const q = string(value, 'Pencarian', 100, true);
   return q ? '%' + q.replace(/[\\%_]/g, '\\$&') + '%' : null;
@@ -279,7 +278,6 @@ exports.proposals = async (req, res) => {
   if (status && !['MENUNGGU', 'DISETUJUI', 'DITOLAK', 'PERLU_REVISI'].includes(status)) throw invalid('Status tidak valid.');
   const jenis = req.query.jenis || null;
   if (jenis && !proposalTypes.includes(jenis)) throw invalid('Jenis usulan tidak valid.');
-  // Pencarian hanya pada ringkasan yang memang boleh dilihat Kesiswaan (bukan isi internal konseling).
   const search = q ? { [Op.or]: [
     { ringkasan_diizinkan: { [Op.like]: q } },
     { '$penanganan_siswa.ringkasan_diizinkan$': { [Op.like]: q } },

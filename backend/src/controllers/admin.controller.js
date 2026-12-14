@@ -264,7 +264,6 @@ async function badgeLocked(key, data, id, t, body) {
     transaction: t
   });
   if (used || semester.tanggal_mulai <= today()) {
-    // Only close the applicability range of an old version; its scoring fields stay immutable.
     if (key === 'versi_badge' && body && Object.keys(body).every(k => k === 'id_semester_selesai') && body.id_semester_selesai) {
       const end = await models.semester.findByPk(body.id_semester_selesai, {
         transaction: t

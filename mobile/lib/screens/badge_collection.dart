@@ -80,7 +80,6 @@ class _BadgeCollectionState extends State<BadgeCollection> {
         onRefresh: _reload,
         child: PortalList(
           children: [
-            // Pencarian selalu di paling atas halaman.
             SchoolSearchField(
               hint: 'Cari badge',
               initialValue: _query,

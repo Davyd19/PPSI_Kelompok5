@@ -36,7 +36,6 @@ async function membership(memberId, periodId, t, meetingDate = today()) {
   if (!student || student.status_siswa !== 'AKTIF' || student.status_akun !== 'AKTIF') throw denied();
   const spans = await models.masa.findAll({ where: { id_keanggotaan_ekstrakurikuler: member.id }, ...options(t) });
   const now = today();
-  // An explicit end-membership action ends access immediately, even though historical dates are inclusive.
   const current = spans.some(m => m.tanggal_mulai <= now && (!m.tanggal_selesai || m.tanggal_selesai > now || m.tanggal_selesai === now && !m.alasan_berakhir));
   const scheduled = spans.some(m => m.tanggal_mulai <= meetingDate && (!m.tanggal_selesai || m.tanggal_selesai >= meetingDate));
   if (!current || !scheduled) throw denied();

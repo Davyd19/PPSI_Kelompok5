@@ -33,7 +33,6 @@ void main() {
       recordedRequests.add(request);
       final p = request.url.path;
 
-      // Login endpoint
       if (p.endsWith('/auth/login') && request.method == 'POST') {
         return http.Response(
           jsonEncode({
@@ -54,7 +53,6 @@ void main() {
         );
       }
 
-      // GET /guru-bk/kasus or /wali-kelas/kasus
       if ((p.endsWith('/guru-bk/kasus') || p.endsWith('/wali-kelas/kasus')) &&
           request.method == 'GET') {
         return http.Response(
@@ -87,7 +85,6 @@ void main() {
         );
       }
 
-      // GET detail kasus
       if (RegExp(r'/kasus/\d+$').hasMatch(p) && request.method == 'GET') {
         final id = int.parse(request.url.pathSegments.last);
         return http.Response(
@@ -117,7 +114,6 @@ void main() {
         );
       }
 
-      // GET rencana konseling
       if (p.endsWith('/rencana-konseling') && request.method == 'GET') {
         if (p.contains('/kasus/1/')) {
           return http.Response(
@@ -142,7 +138,6 @@ void main() {
         );
       }
 
-      // All POST mutations return { data: { success: true } }
       if (request.method == 'POST') {
         return http.Response(
           jsonEncode({

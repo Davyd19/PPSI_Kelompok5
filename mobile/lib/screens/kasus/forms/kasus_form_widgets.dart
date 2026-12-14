@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../theme.dart';
 import '../../../widgets/design_tokens.dart';
 
-/// Label kolom yang diletakkan rapi di atas kotak input.
 class KasusFieldLabel extends StatelessWidget {
   const KasusFieldLabel(this.text, {super.key});
   final String text;
@@ -37,7 +36,6 @@ class KasusFieldLabel extends StatelessWidget {
   }
 }
 
-/// Dekorasi input seragam dan rapi tanpa floating label yang keluar dari kotak.
 InputDecoration kasusInputDecoration({
   required String hint,
   String? errorText,
@@ -50,7 +48,6 @@ InputDecoration kasusInputDecoration({
   );
 }
 
-/// Tombol pemilih tanggal yang jelas dan responsif saat ditekan.
 class KasusDatePickerField extends StatelessWidget {
   const KasusDatePickerField({
     super.key,

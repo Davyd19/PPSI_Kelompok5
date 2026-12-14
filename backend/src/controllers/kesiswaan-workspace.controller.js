@@ -44,7 +44,6 @@ async function sharedHistory(where) {
     attributes: historyFields,
     order: [['waktu', 'ASC'], ['id', 'ASC']]
   });
-  // Only explicitly shared narrative and official proposal responses leave the BK boundary.
   return rows.filter(r => r.ringkasan_diizinkan || ['USULAN_ESKALASI', 'USULAN_RUJUKAN', 'KEPUTUSAN', 'RESPONS'].includes(r.jenis));
 }
 async function currentClass(studentId) {

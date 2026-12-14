@@ -1,8 +1,6 @@
-// Snapshot migrasi tidak mengikuti perubahan model berikutnya.
 const {schema, checks} = require('./20261105000100-schema.json');
 module.exports = {
   async up(q, S) {
-    // MySQL DDL commits implicitly: run on an empty database; never use sync/alter.
     for (const [key, spec] of Object.entries(schema)) {
       const cols = {
         id: {

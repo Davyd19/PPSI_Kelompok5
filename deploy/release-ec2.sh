@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Dijalankan oleh ubuntu di EC2 setelah dipasang sebagai sim-kesiswaan-release.
-# Berkas ini tidak menyimpan kredensial atau mengubah database bila ada migrasi baru.
 APP_DIR=/srv/sim-kesiswaan
 DOMAIN=sim-kesiswaan.my.id
 SERVICE=sim-kesiswaan

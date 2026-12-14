@@ -77,7 +77,6 @@ class _ParentExtracurricularScreenState
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
-  // Activity Diagram 3.15: informasi kegiatan + riwayat sesi pertemuan + detail status tiap sesi
   void _showActivityDetail(Map<String, dynamic> item) {
     final sessions =
         (item['sessions'] as List?)?.cast<Map<String, dynamic>>() ?? [];
@@ -266,7 +265,6 @@ class _ParentExtracurricularScreenState
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                     children: [
-                      // Child summary card
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -358,7 +356,6 @@ class _ParentExtracurricularScreenState
                       ),
                       const SizedBox(height: 16),
 
-                      // Section header
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [

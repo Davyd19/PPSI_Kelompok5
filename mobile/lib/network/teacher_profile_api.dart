@@ -1,7 +1,5 @@
 import 'auth_api.dart';
 
-/// Profil akun Guru. Nama, NIP, dan identitas login dikelola Admin (baca saja);
-/// email & telepon dapat diubah sendiri.
 class TeacherProfile {
   const TeacherProfile({
     required this.name,
@@ -34,7 +32,6 @@ class TeacherProfile {
   final String? nip, email, phone;
   final List<String> roles, homeroomClasses, extracurriculars;
 
-  /// Inisial untuk avatar, mis. "Guru Contoh" -> "GC".
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     return parts.take(2).map((p) => p[0].toUpperCase()).join();

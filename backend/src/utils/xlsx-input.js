@@ -13,12 +13,11 @@ function extraFields(buffer) {
   for (let i = 0; i < buffer.length;) {
     if (i + 4 > buffer.length) throw invalid();
     const type = buffer.readUInt16LE(i), size = buffer.readUInt16LE(i + 2);
-    if (type === 1 || i + 4 + size > buffer.length) throw invalid(); // ZIP64 is not accepted.
+    if (type === 1 || i + 4 + size > buffer.length) throw invalid();
     i += 4 + size;
   }
 }
 
-// Validate both directory and local headers before any expansion. Nothing is extracted.
 function directory(buffer, limits) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 22 || buffer.length > limits.input || buffer.readUInt32LE(0) !== 0x04034b50) throw invalid();
   let end = -1;

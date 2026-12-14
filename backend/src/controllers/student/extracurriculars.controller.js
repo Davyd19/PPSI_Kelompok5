@@ -8,8 +8,6 @@ async function activeMember(member, transaction) { return member && await models
 const validId = value => { if(!/^[1-9]\d*$/.test(String(value))||!Number.isSafeInteger(Number(value)))throw fail(422,'VALIDATION_ERROR','ID ekstrakurikuler tidak valid.');return Number(value); };
 const fail = require('../../utils/api-error');
 const { ensureStudent } = require('./helpers');
-// Nilai status di database adalah DIBUKA/DITUTUP (sama dengan Admin dan Pembina).
-// Rentang pendaftaran dari Admin (datetime) ikut berlaku bila diisi.
 function registrationState(period, now = new Date()) {
   if (!['AKTIF','BERJALAN'].includes(period.status_kegiatan) || (period.ekstrakurikuler && period.ekstrakurikuler.status !== 'AKTIF') || period.status_pendaftaran !== 'DIBUKA') return 'closed';
   const start = period.pendaftaran_mulai ? new Date(period.pendaftaran_mulai) : null;
@@ -35,8 +33,6 @@ exports.extracurriculars = async (req, res) => {
 
   const memberships = await models.anggota.findAll({ where: { id_siswa: req.user.id } });
   const activeMemberships=(await Promise.all(memberships.map(async m=>await activeMember(m)?m:null))).filter(Boolean);
-  // Count every active member, independent of the student reading the catalog.
-  // A grouped query avoids one quota query per displayed extracurricular.
   const counts = await models.anggota.findAll({
     attributes: ['id_periode_ekstrakurikuler', [sequelize.fn('COUNT', sequelize.fn('DISTINCT', sequelize.col('KeanggotaanEkstrakurikuler.id'))), 'active_count']],
     where: { id_periode_ekstrakurikuler: { [Op.in]: periods.map(p => p.id) } },

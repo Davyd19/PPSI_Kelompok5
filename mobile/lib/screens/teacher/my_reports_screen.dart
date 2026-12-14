@@ -12,7 +12,6 @@ const _statusInfo = {
   'DITOLAK': ('Ditolak', Color(0xFFC62828), Icons.cancel_outlined),
 };
 
-/// Laporan pelanggaran yang dikirim guru ini beserta status verifikasinya.
 class MyReportsScreen extends StatefulWidget {
   const MyReportsScreen({super.key, required this.api});
   final ViolationReportApi api;
@@ -165,7 +164,6 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
               children: [
-                // Pencarian selalu di paling atas halaman.
                 SchoolSearchField(
                   hint: 'Cari nama siswa, NIS, jenis, atau tempat',
                   initialValue: _query,

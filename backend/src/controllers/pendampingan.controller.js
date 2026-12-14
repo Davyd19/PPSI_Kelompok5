@@ -198,7 +198,6 @@ exports.record = action => async (req, res) => {
   } else throw invalid('Tindakan tidak dikenal.');
   await sequelize.transaction(async t => {
     const ctx = await context(req, t, true); writable(ctx);
-    // All BK actions establish responsibility before saving any private notes.
     if (req.caseRole === 'GURU_BK') await ensureHandling(req, ctx, t);
     const rows = await histories(ctx, t);
     if (values.status_usulan && rows.some(row => row.jenis === values.jenis && row.status_usulan === 'MENUNGGU')) throw conflict('Masih ada usulan sejenis yang menunggu keputusan.');

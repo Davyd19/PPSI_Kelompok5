@@ -55,7 +55,6 @@ test('one active responsible member per meeting and replacement preserves histor
   assert.equal((await req(studentPath(m.id), undefined, 'GET', s1)).status, 403);
   assert.equal((await req(studentPath(m.id), undefined, 'GET', s2)).status, 200);
   const history = await req(taskPath(m.id)); assert.equal(history.data.length, 2); assert.equal(history.data.filter(x => !x.waktu_berakhir).length, 1);
-  // A stale revoke dialog must not remove a replacement assignment.
   assert.equal((await req(taskPath(m.id) + '/cabut', { id_penugasan: first.data.id })).status, 409);
   assert.equal((await req(taskPath(m.id) + '/cabut', { id_penugasan: replacement.data.id })).status, 200);
 });

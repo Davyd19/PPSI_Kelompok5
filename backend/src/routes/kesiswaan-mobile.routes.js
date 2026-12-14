@@ -7,7 +7,6 @@ const submissions = require('../controllers/achievement-submissions.controller')
 const { sequelize } = require('../models');
 const { QueryTypes } = require('sequelize');
 
-// A separate mobile surface keeps the web-only administrative endpoints closed.
 router.use(auth.authenticate, (req, res, next) => {
   if (req.authPlatform !== 'mobile' || req.user.kind !== 'guru' ||
       !req.user.available_roles?.includes('KESISWAAN')) {

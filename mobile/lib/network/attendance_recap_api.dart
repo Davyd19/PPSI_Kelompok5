@@ -7,7 +7,6 @@ String _ymd(DateTime d) =>
 
 int _n(Object? v) => (v as num?)?.toInt() ?? 0;
 
-/// Jumlah status kehadiran (per siswa atau total).
 class AttendanceCounts {
   const AttendanceCounts({
     required this.present,
@@ -42,8 +41,6 @@ class AttendanceCounts {
       sessions,
       notPrayed;
 
-  /// Persentase kehadiran (Hadir + Terlambat) dari sesi yang sudah tercatat,
-  /// tanpa menghitung Pengecualian Sah dan Belum Diisi (tidak otomatis Alfa).
   double? get rate {
     final base = sessions - excused - pending;
     return base <= 0 ? null : (present + late) / base;
@@ -130,10 +127,8 @@ class HistoryEntry {
   final int sessionId;
   final int? recordId;
 
-  /// Berapa kali presensi ini sudah diubah guru (dari jejak audit).
   final int corrections;
 
-  /// Status sebelum koreksi pertama (`null` = sebelumnya belum diisi).
   final String? originalStatus;
   final String date, type, classroom, status, sessionStatus;
   final String? method, note, recordedBy;
@@ -141,12 +136,9 @@ class HistoryEntry {
 
   bool get corrected => corrections > 0;
 
-  /// Bisa dikoreksi bila sudah tercatat, atau belum tercatat tetapi sesi sudah ditutup
-  /// (selama sesi dibuka, presensi kosong diisi lewat Input Manual).
   bool get editable => recordId != null || sessionStatus != 'AKTIF';
 }
 
-/// Filter rekap; `null` berarti semua.
 class RecapFilter {
   const RecapFilter({
     required this.start,
@@ -158,7 +150,6 @@ class RecapFilter {
   });
   final DateTime start, end;
 
-  /// `true` = semua periode (tanpa batas tanggal awal); [start] diabaikan.
   final bool all;
   final int? classId;
   final String? type;
@@ -183,7 +174,6 @@ class RecapFilter {
   };
 }
 
-/// Klien API modul "Melihat Rekap Kehadiran" untuk peran Guru.
 class AttendanceRecapApi {
   const AttendanceRecapApi(this._api);
   final AuthApi _api;
@@ -213,8 +203,6 @@ class AttendanceRecapApi {
     );
   }
 
-  /// Use case "Mengubah Presensi": koreksi status presensi seorang siswa
-  /// pada satu sesi. Alasan wajib (min. 5 karakter) dan tercatat di audit.
   Future<void> correct({
     required int sessionId,
     required int studentId,

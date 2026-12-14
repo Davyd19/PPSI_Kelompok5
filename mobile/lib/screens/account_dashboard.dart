@@ -6,7 +6,6 @@ import '../widgets/shared.dart';
 import 'dashboards/parent_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
 
-// Alias lama dipertahankan agar layar lain otomatis memakai token baru.
 const portalSoft = soft;
 const portalTeal = Color(0xFF226A75);
 const portalNavy = navy;
@@ -42,7 +41,6 @@ void showUnavailable(BuildContext context, String title) {
   );
 }
 
-/// Ikon dalam kotak lembut. Tanpa [accent], warnanya mengikuti aksen akun (PortalTone).
 class PortalIcon extends StatelessWidget {
   const PortalIcon(this.icon, {super.key, this.dark = false, this.accent});
   final IconData icon;
@@ -89,12 +87,9 @@ class PortalList extends StatelessWidget {
 
 typedef PortalAction = ({String label, IconData icon});
 
-/// Peran mobile yang menandakan akun guru. Guru tidak memilih peran:
-/// semua penugasan aktifnya (wali kelas, BK, pembina) tampil dalam satu beranda.
 const staffRoles = {'GURU', 'WALI_KELAS', 'GURU_BK', 'PEMBINA_EKSTRAKURIKULER'};
 bool isStaff(List<String> roles) => roles.any(staffRoles.contains);
 
-/// Penugasan tambahan guru, berurutan, tanpa peran dasar GURU.
 List<String> assignmentsOf(List<String> roles) =>
     ['WALI_KELAS', 'PEMBINA_EKSTRAKURIKULER'].where(roles.contains).toList();
 
@@ -135,7 +130,6 @@ class AccountDashboard extends StatelessWidget {
   final int? selectedParentChildId;
   final ValueChanged<int>? onParentChildSelected;
 
-  /// Siswa: membuka pemindai QR presensi sekolah.
   final VoidCallback? onScanQr;
 
   @override
@@ -417,7 +411,6 @@ String _greeting() {
       : 'Selamat malam';
 }
 
-/// Judul bagian bergaya label kecil berwarna aksen, sama seperti eyebrow di portal web.
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
   final String title;
@@ -513,7 +506,6 @@ class _ActionCards extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Warna ikon bergantian agar deret aksi tidak monoton.
                       PortalIcon(
                         action.icon,
                         accent: accentCycle[i % accentCycle.length],

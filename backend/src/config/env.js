@@ -1,5 +1,4 @@
 const path = require('node:path');
-// Tests use explicit dummy/QA configuration, never a developer's local credentials.
 if (process.env.NODE_ENV !== 'test') require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 function port(value, name) {
   const number = Number(value);

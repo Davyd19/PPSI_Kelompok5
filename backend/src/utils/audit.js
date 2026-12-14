@@ -1,7 +1,6 @@
 const { models, schema } = require('../models');
 
 async function audit(req, key, id, before, after, action, t) {
-  // Pelaku dicatat pada kolom sesuai jenis akunnya (siswa juga dapat mencatat, misalnya daftar ekskul atau presensi QR).
   const kind = req.user?.kind ?? 'guru';
   const row = await models.audit.create({
     id_guru: kind === 'guru' ? req.user?.id ?? null : null,

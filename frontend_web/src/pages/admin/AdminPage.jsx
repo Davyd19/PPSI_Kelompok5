@@ -316,7 +316,6 @@ function Workspace({
     if (!(await mayLeave())) return;
     setForm(null);
     setPeriodPanel(false);
-    // Menu aktif mempertahankan data dan filter; detail tetap kembali ke daftar.
     if (key === section && !entity && !id) return;
     setData(null);
     setLoading(true);

@@ -149,7 +149,6 @@ class _KesiswaanAppState extends State<KesiswaanApp>
       title: 'SIM Kesiswaan',
       debugShowCheckedModeBanner: false,
       theme: appTheme,
-      // Login, beranda, dan layar status berganti dengan memudar.
       home: AnimatedSwitcher(
         duration: motionBase,
         switchInCurve: motionCurve,

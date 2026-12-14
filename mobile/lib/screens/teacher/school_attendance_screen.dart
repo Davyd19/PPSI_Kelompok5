@@ -23,7 +23,6 @@ void _toast(BuildContext context, Object message) => ScaffoldMessenger.of(
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-/// Sisa waktu berlaku, mis. "09:58" atau "1:00:00".
 String _countdown(Duration d) => d.inHours > 0
     ? '${d.inHours}:${_two(d.inMinutes % 60)}:${_two(d.inSeconds % 60)}'
     : '${_two(d.inMinutes)}:${_two(d.inSeconds % 60)}';
@@ -34,7 +33,6 @@ String _dmy(DateTime? time) {
   return '${_two(t.day)}-${_two(t.month)}-${t.year}';
 }
 
-/// Shared WIB schedule form for creating and editing the same QR.
 Future<(DateTime, DateTime)?> _pickSchedule(
   BuildContext context, {
   required String title,
@@ -157,8 +155,6 @@ Future<(DateTime, DateTime)?> _pickSchedule(
   );
 }
 
-/// Use case Guru: "Membuka Sesi Presensi Sekolah" (presensi pagi & salat Zuhur)
-/// dengan QR sekolah dan input manual berjejak bila pemindaian gagal.
 class SchoolAttendanceScreen extends StatefulWidget {
   const SchoolAttendanceScreen({super.key, required this.api});
   final SchoolAttendanceApi api;
@@ -262,7 +258,6 @@ class _SchoolAttendanceScreenState extends State<SchoolAttendanceScreen> {
             _QrPage(api: widget.api, session: session, initialToken: token),
       ),
     );
-    // Status QR (ditutup / diaktifkan lagi) mungkin berubah di halaman QR.
     if (mounted) await _reload();
   }
 
@@ -401,7 +396,6 @@ class _SchoolAttendanceScreenState extends State<SchoolAttendanceScreen> {
               style: const TextStyle(fontSize: 12, color: muted),
             ),
             const SizedBox(height: 8),
-            // QR sesi ini sudah dibuat (1x per hari) — tampilkan siapa pembuatnya.
             Align(
               alignment: Alignment.centerLeft,
               child: ColorPill(
@@ -431,7 +425,6 @@ class _SchoolAttendanceScreenState extends State<SchoolAttendanceScreen> {
             _SummaryRow(summary: session.summary),
             if (session.isActive) ...[
               const SizedBox(height: 12),
-              // Semua guru dapat melihat QR yang sama; tidak ada pembuatan QR baru.
               FilledButton.icon(
                 onPressed: _busy ? null : () => _showQr(session),
                 icon: const Icon(Icons.qr_code_2),
@@ -508,10 +501,6 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-/// Layar QR sesi: satu QR per sesi untuk seluruh siswa. Kode berganti setiap
-/// 20 detik (diambil otomatis dari server) agar foto QR tidak bisa disebar.
-/// Menampilkan sisa waktu berlaku; guru dapat menutup QR lebih awal atau
-/// mengubah jadwalnya.
 class _QrPage extends StatefulWidget {
   const _QrPage({required this.api, required this.session, this.initialToken});
   final SchoolAttendanceApi api;
@@ -536,8 +525,6 @@ class _QrPageState extends State<_QrPage> {
     super.initState();
     _summary = widget.session.summary;
     _token = widget.initialToken;
-    // Setiap detik: perbarui hitung mundur, dan ambil kode baru saat kode
-    // lama berganti (setiap 20 detik).
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       final token = _token;
       if (!mounted || token == null) return;
@@ -553,7 +540,6 @@ class _QrPageState extends State<_QrPage> {
     super.dispose();
   }
 
-  /// Ambil QR (kode sama, masa berlaku terbaru) dan ringkasan terbaru.
   Future<void> _refresh() async {
     if (_loading) return;
     setState(() => _loading = true);
@@ -575,7 +561,6 @@ class _QrPageState extends State<_QrPage> {
     }
   }
 
-  /// Ambil kode QR periode berikutnya (tanpa memuat ulang ringkasan).
   Future<void> _rotate() async {
     if (_rotating || _loading) return;
     _rotating = true;
@@ -583,8 +568,6 @@ class _QrPageState extends State<_QrPage> {
       final token = await widget.api.qr(widget.session.id);
       if (mounted) setState(() => _token = token);
     } catch (_) {
-      // Koneksi terputus: coba lagi pada detik berikutnya; kode lama tetap
-      // diterima server selama masa toleransi.
     } finally {
       _rotating = false;
     }
@@ -805,7 +788,6 @@ class _QrPageState extends State<_QrPage> {
   }
 }
 
-/// Kartu QR: identitas sekolah, nama sesi, tanggal, QR, dan batas berlaku.
 class _QrCard extends StatelessWidget {
   const _QrCard({required this.session, required this.token});
   final SchoolSession session;
@@ -875,7 +857,6 @@ class _QrCard extends StatelessWidget {
   }
 }
 
-/// Hitung mundur pergantian kode QR (setiap 20 detik).
 class _RotationIndicator extends StatelessWidget {
   const _RotationIndicator({required this.token});
   final QrToken token;
@@ -917,7 +898,6 @@ class _RotationIndicator extends StatelessWidget {
   }
 }
 
-/// Status masa berlaku: hitung mundur saat aktif, atau keterangan tidak aktif.
 class _ValidityBanner extends StatelessWidget {
   const _ValidityBanner({required this.token});
   final QrToken token;

@@ -22,7 +22,6 @@ before(async()=>{
 });
 after(async()=>{if(server){server.closeAllConnections();await new Promise(r=>server.close(r));}await sequelize.close();});
 test('schedule, server scan boundary, manual after expiry, editing and historic records',async()=>{
- // The database is dedicated to this suite; no reset is performed on existing records.
  const badgeRules=JSON.stringify((await models.level.findAll({order:[['id','ASC']]})).map(r=>r.toJSON()));
  const created=await request('/guru/presensi/sesi',teacher,{jenis_sesi:'PAGI',qr_aktif_mulai:iso(60000),qr_aktif_sampai:iso(120000)});
  assert.equal(created.status,201,JSON.stringify(created));session=created.data.sesi;code=created.data.qr.kode;
@@ -33,14 +32,11 @@ test('schedule, server scan boundary, manual after expiry, editing and historic 
  const edit=await request(`/guru/presensi/sesi/${session.id}/qr/berlaku`,bk,{qr_aktif_mulai:iso(-60000),qr_aktif_sampai:iso(60000)});
  assert.equal(edit.status,200,JSON.stringify(edit));assert.match(edit.data.kode,codePattern(session.id));assert.equal(edit.data.status,'AKTIF');
  assert.equal(edit.data.interval_detik,20);
- // Rotating QR: a code from two periods ago (e.g. a shared photo) is rejected.
  const row=await models.sesi.unscoped().findByPk(session.id);const old=step()-2;
  const stale=`SIMK-PRESENSI:${session.id}:${old}:${rotatingToken(process.env.AUTH_SECRET,row,old)}`;
  assert.equal((await request('/student/attendance/scan',student,{qr_code:stale})).status,422);
- // Static legacy format (no period) is rejected too.
  assert.equal((await request('/student/attendance/scan',student,{qr_code:`SIMK-PRESENSI:${session.id}:${'A'.repeat(43)}`})).status,422);
  code=(await request(`/guru/presensi/sesi/${session.id}/qr`,teacher)).data.kode;
- // Old cutoff is deliberately before scan: it must no longer produce TERLAMBAT.
  await models.sesi.update({batas_tepat_waktu:new Date(Date.now()-120000)},{where:{id:session.id}});
  const results=await Promise.all([request('/student/attendance/scan',student,{qr_code:code}),request('/student/attendance/scan',student,{qr_code:code})]);
  assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);assert.equal(results.find(r=>r.status===201).data.status_kehadiran,'HADIR');
@@ -61,7 +57,6 @@ test('schedule, server scan boundary, manual after expiry, editing and historic 
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/qr/tutup`,teacher,{})).status,200);
  assert.equal((await models.sesi.findByPk(session.id)).status,'AKTIF');
  assert.equal(JSON.stringify((await models.level.findAll({order:[['id','ASC']]})).map(r=>r.toJSON())),badgeRules);
- // Zuhur expiry now fills automatic absence; teacher corrects that record.
  const z=await request('/guru/presensi/sesi',teacher,{jenis_sesi:'ZUHUR',berlaku_menit:15});assert.equal(z.status,201,JSON.stringify(z));
  await models.sesi.update({token_kedaluwarsa:new Date(Date.now()-1)},{where:{id:z.data.sesi.id}});
  const saved=await request(`/guru/presensi/sesi/${z.data.sesi.id}/koreksi`,teacher,{id_siswa:child.id,status_kehadiran:'PENGECUALIAN_SAH',alasan:'Pengecualian sah Zuhur QA'});
@@ -69,7 +64,6 @@ test('schedule, server scan boundary, manual after expiry, editing and historic 
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/tutup`,teacher,{})).status,200);
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/qr/berlaku`,bk,{berlaku_menit:15})).status,409);
  assert.equal((await request(`/guru/presensi/sesi/${session.id}/qr`,teacher)).status,409);
- // Read legacy records: insertion here represents historical imported data, not API writes.
  const legacy=await models.sesi.findOne({where:{jenis_sesi:'PAGI'},order:[['tanggal','ASC']]});
  if(legacy.id!==session.id) {
   const existing=await models.presensi.findOne({where:{id_sesi_presensi_sekolah:legacy.id,id_siswa:child.id}});

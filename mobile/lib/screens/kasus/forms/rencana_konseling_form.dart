@@ -8,7 +8,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Formulir tambah/ubah rencana konseling (Guru BK).
 class RencanaKonselingForm extends StatefulWidget {
   const RencanaKonselingForm({
     super.key,

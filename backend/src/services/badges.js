@@ -123,7 +123,6 @@ async function collection(id) {
 async function reconcile({studentIds} = {}) {
   const target = studentIds === undefined ? null : [...new Set(studentIds.map(Number))];
   if(target && (!target.length || target.some(id=>!Number.isSafeInteger(id)||id<1))) return {skipped:false,changed:0};
-  // A database advisory lock serializes scheduled jobs and the manual command across processes.
   const connection = await sequelize.connectionManager.getConnection({type:'WRITE'});
   const query = sql => new Promise((resolve,reject)=>connection.query(sql,(error,result)=>error?reject(error):resolve(result)));
   let acquired = false;

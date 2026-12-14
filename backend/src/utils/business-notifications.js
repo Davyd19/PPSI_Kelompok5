@@ -19,7 +19,6 @@ async function dispatchNotice({ eventKey, studentId, audience, type, title, cont
   if (created) await models.penerima.bulkCreate(recipients.map(r => ({ ...r, id_notifikasi: notification.id })), opts);
 }
 
-// Called by audit inside the business transaction. Never notify from private text.
 module.exports = async function notifyChange({ key, id, before, after, action, eventId, transaction }) {
   const opts = { transaction };
   const notices = [];

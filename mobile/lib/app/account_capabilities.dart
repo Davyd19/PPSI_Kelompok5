@@ -7,7 +7,6 @@ enum TeacherFeature {
   extracurricular,
 }
 
-/// UI capabilities reflect the authenticated profile; API permission checks remain authoritative.
 class AccountCapabilities {
   AccountCapabilities(this.profile);
   final AccountProfile profile;

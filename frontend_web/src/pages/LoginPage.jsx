@@ -53,13 +53,11 @@ export default function LoginPage({ onSelect }) {
       <span className="auth-glow auth-glow--b" aria-hidden="true" />
 
       <div className="auth-layout">
-        {/* Kiri: foto sekolah */}
         <section className="auth-visual" aria-label="Tentang SIM Kesiswaan">
           <img className="auth-school-background" src={photo} alt="SMA Negeri 12 Padang" />
           <div className="auth-school-caption"><span className="auth-eyebrow">SMAN 12 PADANG</span><h2>SIM Kesiswaan</h2><p>Sistem Informasi Kesiswaan<br/>SMAN 12 Padang.</p></div>
         </section>
 
-        {/* Kanan: sama seperti tampilan mobile */}
         <section className="auth-side">
           <div className="auth-brand">
             <div className="auth-logo"><img src={logo} alt="Logo SMAN 12 Padang" /></div>

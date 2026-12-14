@@ -7,7 +7,6 @@ import KepalaSekolahPage from '../pages/kepsek/KepalaSekolahPage';
 import { apiRequest, setAccessToken } from '../api/client';
 import { watchWebSession } from '../utils/web-session';
 
-// Portal awal mengikuti peran yang tersedia di web; akun dengan peran tambahan dapat berpindah portal.
 const homes = { ADMIN:'/admin/dashboard', KESISWAAN:'/kesiswaan/dashboard', KEPALA_SEKOLAH:'/kepala-sekolah/dashboard' };
 
 export default function App() {
@@ -40,7 +39,6 @@ export default function App() {
         return { apply: () => setAccessToken(data.access_token) };
       },
       expire: () => {
-        // Cabut sesi server bila masih terjangkau; akses lokal langsung dibersihkan.
         void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
         setAccessToken(null);
         setProfile(null);

@@ -9,7 +9,6 @@ import '../../theme.dart';
 import '../../widgets/attendance_widgets.dart';
 import 'kasus_detail_screen.dart';
 
-/// Warna & ikon badge per status kasus.
 const kasusStatusStyle = <StatusKasus, (Color, IconData)>{
   StatusKasus.menungguVerifikasi: (Color(0xFFB8860B), Icons.hourglass_top),
   StatusKasus.dalamPembinaan: (Color(0xFF2768B2), Icons.groups_outlined),
@@ -18,7 +17,6 @@ const kasusStatusStyle = <StatusKasus, (Color, IconData)>{
   StatusKasus.selesaiDitutup: (Color(0xFF1E7D4F), Icons.check_circle_outline),
 };
 
-/// Daftar seluruh kasus. Digunakan oleh Guru BK dan Wali Kelas.
 class KasusListScreen extends StatefulWidget {
   const KasusListScreen({
     super.key,
@@ -107,7 +105,6 @@ class _KasusListScreenState extends State<KasusListScreen> {
 
   Widget _buildContent() {
     final all = _list ?? [];
-    // Pencarian lokal: nama siswa, kelas, kategori, atau tempat kejadian.
     final list = [
       for (final k in all)
         if (matchesSearch(_query, [
@@ -153,7 +150,6 @@ class _KasusListScreenState extends State<KasusListScreen> {
                   },
                 ),
               ),
-            // Pencarian selalu di paling atas halaman.
             SchoolSearchField(
               hint: 'Cari nama siswa, kelas, atau kategori',
               initialValue: _query,

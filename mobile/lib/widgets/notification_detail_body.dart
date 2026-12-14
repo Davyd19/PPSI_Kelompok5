@@ -5,7 +5,6 @@ import '../theme.dart';
 import 'notification_target.dart';
 import 'school_ui.dart';
 
-/// Isi detail bersama; kerangka halaman dimiliki layar siswa/orang tua.
 class NotificationDetailBody extends StatelessWidget {
   const NotificationDetailBody({
     super.key,

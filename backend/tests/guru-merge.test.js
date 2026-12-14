@@ -4,7 +4,6 @@ const express = require('express');
 const auth = require('../src/controllers/auth.controller');
 const { sequelize } = require('../src/models');
 
-// Exercise router composition without querying or changing a real database.
 const mappings = [
   ['GET', '/presensi/sesi', 'presensi-sekolah', 'todaySessions'],
   ['POST', '/presensi/sesi', 'presensi-sekolah', 'open'],

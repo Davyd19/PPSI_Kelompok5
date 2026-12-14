@@ -11,7 +11,6 @@ List<Map<String, dynamic>> _rows(dynamic value) => (value as List? ?? [])
 String _assignedName(Map<String, dynamic> task) =>
     _text((task['keanggotaan_ekstrakurikuler'] as Map?)?['siswa']?['nama']);
 
-/// Guru mengatur tugas tanpa memindahkan akun siswa ke workspace guru.
 class EkskulDelegationScreen extends StatefulWidget {
   const EkskulDelegationScreen({
     super.key,

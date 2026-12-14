@@ -1,6 +1,5 @@
 part of 'attendance_recap_screen.dart';
 
-/// Tahap 2: hasil rekap sesuai filter.
 class _RecapResultPage extends StatefulWidget {
   const _RecapResultPage({
     required this.api,
@@ -89,7 +88,6 @@ class _RecapResultPageState extends State<_RecapResultPage> {
       api: widget.api,
       row: row,
       filter: _filter,
-      // Rekap kehadiran diperbarui setiap kali ada presensi yang diubah.
       onChanged: _reload,
     ),
   );
@@ -122,7 +120,6 @@ class _RecapResultPageState extends State<_RecapResultPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
             children: [
-              // Pencarian selalu di paling atas halaman.
               SchoolSearchField(
                 hint: 'Cari nama / NIS',
                 debounce: const Duration(milliseconds: 400),
@@ -139,7 +136,6 @@ class _RecapResultPageState extends State<_RecapResultPage> {
     ),
   );
 
-  /// Ringkasan filter yang dipakai; ketuk untuk kembali ke tahap 1.
   Widget _filterBar() => Material(
     color: attendanceSoft,
     borderRadius: BorderRadius.circular(12),
@@ -252,7 +248,6 @@ Color _rateColor(double r) => r >= .9
     ? attendanceStatusColors['TERLAMBAT']!
     : attendanceStatusColors['ALFA']!;
 
-/// Satu kartu ringkas: persentase kehadiran + 4 angka utama.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.page});
   final RecapPage page;
@@ -354,7 +349,6 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
-/// Baris siswa yang ringkas; detail lengkap ada di riwayat.
 class _StudentTile extends StatelessWidget {
   const _StudentTile({
     required this.index,
@@ -440,8 +434,6 @@ class _StudentTile extends StatelessWidget {
   }
 }
 
-/// Tahap 3: riwayat presensi seorang siswa per sesi pada periode filter.
-/// Use case "Mengubah Presensi": ketuk satu sesi untuk mengoreksi statusnya.
 class _HistorySheet extends StatefulWidget {
   const _HistorySheet({
     required this.api,
@@ -479,7 +471,6 @@ class _HistorySheetState extends State<_HistorySheet> {
       ),
     );
     if (result == null || !mounted) return;
-    // Notifikasi berhasil, lalu rekap kehadiran diperbarui.
     setState(() {
       _notice =
           'Presensi ${formatYmd(entry.date)} berhasil diperbarui menjadi '
@@ -645,8 +636,6 @@ class _Banner extends StatelessWidget {
   }
 }
 
-/// Formulir "Ubah Presensi": pilih status baru + alasan (wajib, berjejak).
-/// Mengembalikan status baru bila berhasil disimpan.
 class _CorrectionSheet extends StatefulWidget {
   const _CorrectionSheet({
     required this.api,

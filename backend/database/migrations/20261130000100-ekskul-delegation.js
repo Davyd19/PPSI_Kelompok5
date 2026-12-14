@@ -16,7 +16,6 @@ module.exports = {
     for (const [table, field] of [['presensi_ekstrakurikuler', 'id_siswa_pencatat'], ['pertemuan_ekstrakurikuler', 'id_siswa_pembuka'], ['pertemuan_ekstrakurikuler', 'id_siswa_penutup']]) {
       if (!(await q.describeTable(table))[field]) await q.addColumn(table, field, { type: S.INTEGER.UNSIGNED, allowNull: true, references: { model: 'siswa', key: 'id' }, onDelete: 'RESTRICT', onUpdate: 'RESTRICT' });
     }
-    // MODIFY preserves the existing teacher FK and all historical actor values.
     await q.sequelize.query('ALTER TABLE presensi_ekstrakurikuler MODIFY id_guru_pencatat INT UNSIGNED NULL');
     const checks = [
       ['presensi_ekstrakurikuler', 'presensi_ekskul_CK_pelaku', '(id_guru_pencatat IS NOT NULL) + (id_siswa_pencatat IS NOT NULL) = 1'],

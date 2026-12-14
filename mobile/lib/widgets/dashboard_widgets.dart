@@ -247,7 +247,6 @@ class ActivityTile extends StatelessWidget {
   );
 }
 
-// Choose count tiles by their available width and accessibility text size.
 int _countColumns(BuildContext context, double width) {
   final minimum = 84 * MediaQuery.textScalerOf(context).scale(1);
   return (width / (minimum + 8)).floor().clamp(1, 4);

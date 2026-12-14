@@ -42,7 +42,6 @@ enum _Tab {
   final String? feature;
 }
 
-// Satu beranda per akun. Guru mendapat semua fitur penugasannya sekaligus, tanpa memilih peran.
 List<_Tab> _tabsFor(List<String> roles) => [
   _Tab.home,
   if (roles.contains('SISWA')) ...[
@@ -242,7 +241,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
           _navigate(_Tab.notification);
       }
     } catch (_) {
-      // Abaikan kegagalan jaringan latar belakang agar pengguna tidak terganggu error palsu.
     } finally {
       _checkingUrgent = false;
     }
@@ -322,7 +320,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
         .map((w) => w[0].toUpperCase())
         .join();
 
-    // Aksen warna mengikuti jenis akun, setara dengan warna aksen portal web.
     return PortalTone.forRoles(
       roles,
       child: Builder(
@@ -394,7 +391,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
         body: SafeArea(
           top: false,
           bottom: false,
-          // Pergantian tab memudar dan naik sedikit agar terasa halus.
           child: AnimatedSwitcher(
             duration: motionBase,
             switchInCurve: motionCurve,
@@ -414,7 +410,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
         ),
         bottomNavigationBar: tabs.contains(_active)
             ? NavigationBar(
-                // Menu aktif: pil navy dengan ikon putih agar jelas berbeda.
                 indicatorColor: brandMid,
                 selectedIndex: tabs.indexOf(_active).clamp(0, tabs.length - 1),
                 labelBehavior: MediaQuery.textScalerOf(context).scale(12) > 17
@@ -435,7 +430,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
     );
   }
 
-  // Isi tiap tab: layar siswa & orang tua dan TeacherHome dari tim, profil baru, dan scan QR sekolah.
   Widget _body(BuildContext context) => switch (_active) {
     _Tab.activities => ExtracurricularListScreen(
       api: widget.api,
@@ -495,7 +489,6 @@ class _AccountHomeScreenState extends State<AccountHomeScreen>
         }
       },
       onPembina: () => showUnavailable(context, 'Ekskul Binaan'),
-      // Tombol "Scan Presensi Sekolah": pindai QR yang ditampilkan pembina.
       onScanQr: () async {
         final recorded = await Navigator.of(context).push<bool>(
           MaterialPageRoute(builder: (_) => ScanQrScreen(api: widget.api)),

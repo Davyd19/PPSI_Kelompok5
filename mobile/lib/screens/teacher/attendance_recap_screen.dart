@@ -11,11 +11,6 @@ import '../../widgets/school_ui.dart';
 
 part 'attendance_recap_result.dart';
 
-/// Use case Guru: "Melihat Rekap Kehadiran".
-/// Alur bertahap:
-/// 1. Halaman filter: pilih kelas -> periode -> jenis sesi -> "Lihat Rekap".
-/// 2. Halaman hasil: ringkasan singkat + daftar siswa (bisa dicari).
-/// 3. Ketuk siswa -> riwayat presensi per sesi.
 class AttendanceRecapScreen extends StatefulWidget {
   const AttendanceRecapScreen({super.key, required this.api});
   final AttendanceRecapApi api;
@@ -34,7 +29,6 @@ enum _Period {
   final String label;
 }
 
-/// Teks periode untuk ditampilkan, mis. "Semua periode" atau "1 – 7 Nov 2026".
 String _periodText(RecapFilter f) => f.all
     ? 'Semua periode'
     : f.start == f.end

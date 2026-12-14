@@ -13,7 +13,6 @@ class AppPanel extends StatelessWidget {
   Widget build(BuildContext context) => SchoolCard(color: color, child: child);
 }
 
-/// Pita merek bergradasi (navy -> biru logo) dengan cahaya lembut.
 class BrandBand extends StatelessWidget {
   const BrandBand({super.key, required this.child, this.radius = 16});
   final Widget child;
@@ -56,7 +55,6 @@ class SchoolIdentity extends StatelessWidget {
   );
 }
 
-/// Detail atau pemberitahuan singkat, tampil sebagai pop-up di tengah layar.
 void showDetails(
   BuildContext context, {
   required String title,

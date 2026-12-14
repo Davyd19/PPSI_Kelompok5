@@ -16,7 +16,7 @@ class ParentAchievementsBadgesScreen extends StatefulWidget {
 
   final AuthApi? api;
   final int? childId;
-  final int initialTab; // 0 = Prestasi, 1 = Badge Karakter
+  final int initialTab;
   final VoidCallback? onBack;
 
   @override
@@ -29,7 +29,6 @@ class _ParentAchievementsBadgesScreenState
   late int _tab = widget.initialTab;
   String _query = '';
 
-  /// Teks yang dapat dicari pada satu prestasi / badge.
   static List<String?> _searchable(Map<String, dynamic> m) => [
     for (final k in const [
       'title',
@@ -110,7 +109,6 @@ class _ParentAchievementsBadgesScreenState
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
-  // Activity Diagram 3.13: detail prestasi + lihat bukti
   void _showAchievementDetail(Map<String, dynamic> item) {
     final attachments =
         (item['attachments'] as List?)?.cast<Map<String, dynamic>>() ?? [];
@@ -204,7 +202,6 @@ class _ParentAchievementsBadgesScreenState
     );
   }
 
-  // Activity Diagram 3.14: detail badge (terbuka / terkunci, level maks / progres level berikutnya)
   void _showBadgeDetail(Map<String, dynamic> badge) {
     final earned = badge['diperoleh'] == true;
     final isMax = badge['is_max_level'] == true;
@@ -384,14 +381,12 @@ class _ParentAchievementsBadgesScreenState
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                     children: [
-                      // Pencarian selalu di paling atas halaman.
                       SchoolSearchField(
                         hint: _tab == 0 ? 'Cari prestasi' : 'Cari badge',
                         initialValue: _query,
                         onChanged: (v) => setState(() => _query = v),
                       ),
                       const SizedBox(height: 14),
-                      // Child header card
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -509,7 +504,6 @@ class _ParentAchievementsBadgesScreenState
                       ),
                       const SizedBox(height: 14),
 
-                      // Segmented Switch: Prestasi | Badge Karakter
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
@@ -534,7 +528,6 @@ class _ParentAchievementsBadgesScreenState
                       const SizedBox(height: 14),
 
                       if (_tab == 0) ...[
-                        // Achievements summary 3 boxes
                         Row(
                           children: [
                             _summaryBox(
@@ -602,7 +595,6 @@ class _ParentAchievementsBadgesScreenState
                           ),
                         ),
                       ] else ...[
-                        // Badges summary
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(

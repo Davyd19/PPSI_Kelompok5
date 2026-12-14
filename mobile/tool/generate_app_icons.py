@@ -1,9 +1,3 @@
-"""Generate Android/iOS launcher assets from assets/images/logo.png.
-
-Run: python tool/generate_app_icons.py (requires Pillow).
-The source logo is preserved. Android adaptive assets keep the logo in the safe
-center; iOS assets are opaque, with corners left for the OS to mask.
-"""
 from pathlib import Path
 import json
 from PIL import Image, ImageOps
@@ -25,7 +19,6 @@ def main():
         folder = res / ('mipmap-' + density)
         folder.mkdir(parents=True, exist_ok=True)
         icon(source, size, .84).save(folder / 'ic_launcher.png')
-        # Adaptive layer is 108dp; only its central 66dp is guaranteed visible.
         icon(source, round(size * 108 / 48), .60, transparent=True).save(folder / 'ic_launcher_foreground.png')
     adaptive = res / 'mipmap-anydpi-v26'
     adaptive.mkdir(exist_ok=True)

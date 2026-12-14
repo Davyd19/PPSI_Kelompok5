@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Stable catalog codes shared with the web Admin and validated by the API.
 const badgeIcons = <String, IconData>{
   'medal': Icons.workspace_premium_outlined,
   'trophy': Icons.emoji_events_outlined,

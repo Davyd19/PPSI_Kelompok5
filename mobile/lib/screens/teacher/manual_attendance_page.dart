@@ -9,10 +9,6 @@ const _picked = Color(0xFFF2F8F4);
 
 enum _Filter { all, pending, recorded }
 
-/// Input manual berjejak per kelas:
-/// 1) pilih kelas -> 2) isi presensi & alasan di tabel -> 3) alasan umum,
-/// tinjau, simpan. Siswa yang sudah tercatat (QR/manual) tampil terkunci
-/// beserta jejaknya.
 class ManualAttendancePage extends StatefulWidget {
   const ManualAttendancePage({
     super.key,
@@ -64,7 +60,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
     super.dispose();
   }
 
-  // ---------- data ----------
 
   Future<void> _loadClasses() async {
     setState(() => _error = null);
@@ -88,7 +83,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
       if (!mounted) return;
       setState(() {
         _students = rows;
-        // Buang isian siswa yang ternyata sudah tercatat (mis. baru scan QR).
         final pending = {
           for (final s in rows)
             if (s.isPending) s.id,
@@ -123,7 +117,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
     _showErrors = false;
   }
 
-  // ---------- navigasi ----------
 
   void _pickClass(ClassroomOption classroom) {
     setState(() {
@@ -168,7 +161,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
       ) ==
       true;
 
-  // ---------- aksi ----------
 
   void _fillPending(String status) => setState(() {
     for (final s in _students ?? const <RosterStudent>[]) {
@@ -286,7 +278,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
     context,
   ).showSnackBar(SnackBar(content: Text(message.toString())));
 
-  // ---------- tampilan ----------
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +326,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
     ),
   );
 
-  // Tahap 1: pilih kelas.
   Widget _classList() {
     final classes = _classes;
     if (classes == null) {
@@ -396,7 +386,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
     );
   }
 
-  // Tahap 2 & 3.
   Widget _classView(ClassroomOption classroom) {
     final students = _students;
     if (students == null) {
@@ -428,7 +417,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
         controller: _listScroll,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
-          // Pencarian selalu di paling atas halaman.
           SchoolSearchField(
             hint: 'Cari nama / NIS / NISN',
             initialValue: _search.text,
@@ -516,7 +504,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
       );
 
   Widget _summary(List<RosterStudent> students) {
-    // Status tercatat + pilihan yang belum disimpan (pratinjau).
     final counts = <String, int>{};
     for (final s in students) {
       final key = s.isPending ? (_status[s.id] ?? 'BELUM_DIISI') : s.status;
@@ -547,8 +534,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
         child: Center(child: Text('Tidak ada siswa yang sesuai.')),
       );
     }
-    // Layar sempit: kolom detail (kelas, waktu, pencatat) digabung agar
-    // tabel tidak perlu digeser jauh.
     final wide = MediaQuery.sizeOf(context).width >= 700;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -733,7 +718,6 @@ class _ManualAttendancePageState extends State<ManualAttendancePage> {
     ],
   );
 
-  // Bar bawah ringkas: hanya tombol simpan agar tabel tidak tertutup.
   Widget _saveBar() => SafeArea(
     child: Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

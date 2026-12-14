@@ -120,7 +120,6 @@ test('student registration serializes duplicate requests and permits rejoining a
   assert.equal((await api('/pembina/pendaftaran/'+reg.id+'/keputusan',teacher,{keputusan:'TERIMA'})).status,200);
   let detail=await api('/student/extracurriculars/'+period.id,siswa);assert.equal(detail.data.is_registered,true);
   const member=await models.anggota.findOne({where:{id_siswa:children[0].id,id_periode_ekstrakurikuler:period.id}});
-  // The fixture represents an established membership beginning before today.
   const yesterday=new Date(Date.parse(today()+'T00:00:00Z')-86400000).toISOString().slice(0,10);
   await models.masa.update({tanggal_mulai:yesterday},{where:{id_keanggotaan_ekstrakurikuler:member.id}});
   assert.equal((await api('/pembina/anggota/'+member.id+'/akhiri',teacher,{alasan:'Mengakhiri masa lama QA'})).status,200);

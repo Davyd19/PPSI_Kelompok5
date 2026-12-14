@@ -3,10 +3,8 @@ import '../network/auth_api.dart';
 import '../theme.dart';
 import 'school_ui.dart';
 
-/// Jenis isian pada formulir ekskul. Tanggal dan jam tetap bisa diketik, ditambah pemilih.
 enum EkskulFieldKind { text, date, time }
 
-/// Pesan kesalahan formulir yang ditampilkan apa adanya.
 class EkskulFormError implements Exception {
   const EkskulFormError(this.message);
   final String message;
@@ -16,8 +14,6 @@ class EkskulFormError implements Exception {
 
 String _two(int v) => v.toString().padLeft(2, '0');
 
-/// Merapikan jam yang diketik menjadi HH:MM. "15" → 15:00, "15.30"/"15,30"/"1530" → 15:30,
-/// "15.3" → 15:30 (satu digit menit dibaca puluhan, seperti penulisan jam). Null bila tidak valid.
 String? normalizeTime(String input) {
   var s = input.trim().replaceAll(RegExp(r'[.,;\s]+'), ':');
   if (RegExp(r'^\d{3,4}$').hasMatch(s)) {
@@ -36,7 +32,6 @@ String? normalizeTime(String input) {
   return '${_two(hour)}:${_two(minute)}';
 }
 
-/// Merapikan tanggal menjadi YYYY-MM-DD. Menerima 2026-11-30, 30/11/2026, 30-11-2026, 30.11.2026.
 String? normalizeDate(String input) {
   final s = input.trim();
   int? y, mo, d;
@@ -57,7 +52,6 @@ String? normalizeDate(String input) {
   return '$y-${_two(mo)}-${_two(d)}';
 }
 
-/// Isian tanggal/jam: bisa diketik, ada tombol pemilih, dan dirapikan saat fokus berpindah.
 class EkskulDateTimeField extends StatelessWidget {
   const EkskulDateTimeField({
     super.key,
@@ -153,7 +147,6 @@ class EkskulDateTimeField extends StatelessWidget {
   );
 }
 
-/// Menjalankan aksi ke API dan menampilkan pesan hasilnya; mengembalikan true bila berhasil.
 Future<bool> runEkskulAction(
   BuildContext context,
   Future<dynamic> Function() run, {
@@ -172,7 +165,6 @@ Future<bool> runEkskulAction(
   }
 }
 
-/// Memuat data async dengan state loading/error dan tombol coba lagi.
 class EkskulAsync extends StatefulWidget {
   const EkskulAsync({super.key, required this.load, required this.builder});
   final Future<dynamic> Function() load;

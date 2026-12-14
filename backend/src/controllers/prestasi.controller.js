@@ -41,7 +41,6 @@ exports.list = async (req, res) => {
       [Op.in]: sequelize.literal(`(SELECT pp.id_portofolio FROM peserta_portofolio pp JOIN riwayat_kelas_siswa r ON r.id_siswa=pp.id_siswa WHERE r.id_kelas=${filters.kelas} AND r.tanggal_mulai<=Portofolio.tanggal AND (r.tanggal_selesai IS NULL OR r.tanggal_selesai>=Portofolio.tanggal))`)
     }
   });
-  // Cocokkan judul, tim, tingkat, hasil, atau nama/NISN salah satu peserta.
   const search = q ? {
     [Op.or]: [{
       judul: {
@@ -255,7 +254,7 @@ async function recalculate(ids) {
     return {
       badge_recalculation: 'pending'
     };
-  } // Saved data is committed; periodic reconciliation retries safely.
+  }
 }
 exports.detail = async (req, res) => {
   const row = await models.portofolio.findByPk(id(req.params.id), {

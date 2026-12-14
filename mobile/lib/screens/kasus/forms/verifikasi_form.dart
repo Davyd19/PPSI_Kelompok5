@@ -7,7 +7,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Formulir verifikasi laporan pelanggaran (Guru BK).
 class VerifikasiForm extends StatefulWidget {
   const VerifikasiForm({
     super.key,

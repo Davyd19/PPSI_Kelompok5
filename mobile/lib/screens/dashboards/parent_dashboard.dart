@@ -288,7 +288,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
                 ),
               ],
 
-              // 1. Top Attendance Summary Card
               _card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +391,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
               ),
               const SizedBox(height: 16),
 
-              // 2. Section Header
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -414,7 +412,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
               ),
               const SizedBox(height: 10),
 
-              // 3. Detailed Monthly Progress Card
               _card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,7 +547,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
               ),
               const SizedBox(height: 12),
 
-              // 4. Quick Navigation Tiles (Prestasi/Badge, Konseling, Ekskul)
               _menuTile(
                 icon: Icons.workspace_premium_outlined,
                 title: 'Bintang Kedisiplinan & Prestasi',
@@ -574,7 +570,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
               ),
               const SizedBox(height: 16),
 
-              // 5. Recent Activity
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -682,7 +677,6 @@ class _ParentDashboardState extends State<ParentDashboard> {
               ),
               const SizedBox(height: 16),
 
-              // 6. Homeroom Teacher Card
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(

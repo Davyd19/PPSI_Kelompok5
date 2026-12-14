@@ -1,7 +1,6 @@
 export const WEB_IDLE_MS = 30 * 60 * 1000;
 const RENEW_INTERVAL_MS = 60 * 1000;
 
-// Aktivitas nyata memperpanjang sesi; polling API dan tab diam tidak dihitung.
 export function watchWebSession({ target = window, now = Date.now, renew, expire,
   schedule = setInterval, cancel = clearInterval }) {
   let lastActivity = now();
@@ -34,7 +33,6 @@ export function watchWebSession({ target = window, now = Date.now, renew, expire
         token.apply();
       }
     } catch {
-      // Gangguan jaringan tidak menghapus sesi; respons 401 ditangani klien API.
     } finally {
       pending = false;
     }

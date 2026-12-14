@@ -53,7 +53,7 @@ after(async () => {
   await sequelize.close();
   const allowed = path.resolve(__dirname, '../storage') + path.sep;
   assert.ok(storage.startsWith(allowed) && path.basename(storage).startsWith('qa-security-'));
-  await fs.rm(storage, { recursive: true, force: true }); // only generated dummy evidence for this run
+  await fs.rm(storage, { recursive: true, force: true });
 });
 test('legacy student endpoint is closed and cannot create official portfolios', async () => {
   const input = values();

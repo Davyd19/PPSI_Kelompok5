@@ -27,7 +27,6 @@ async function formatParentCounselingCase(p, semesterLabel) {
     }),
   ]);
 
-  // Privasi: JANGAN pernah menampilkan isi_internal, hanya ringkasan_diizinkan.
   const permittedSteps = riwayats.filter(r => r.ringkasan_diizinkan).map((r) => ({
     id: r.id,
     jenis: r.jenis,

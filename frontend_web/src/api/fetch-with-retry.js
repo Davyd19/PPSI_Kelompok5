@@ -1,4 +1,3 @@
-// Only reads may be retried. Writes must never be replayed automatically.
 function pause(ms, signal) {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted();

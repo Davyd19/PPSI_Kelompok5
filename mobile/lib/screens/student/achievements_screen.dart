@@ -21,7 +21,6 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   String _selectedCategory = 'Semua';
   String _query = '';
 
-  /// Prestasi tampil bila cocok dengan kategori terpilih dan kata pencarian.
   bool _matches(Map<String, dynamic> it, String year) {
     final category = (it['category'] as String? ?? '').toLowerCase();
     final inCategory =
@@ -179,14 +178,12 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     children: [
-                      // Pencarian selalu di paling atas halaman.
                       SchoolSearchField(
                         hint: 'Cari prestasi, kategori, atau tahun',
                         initialValue: _query,
                         onChanged: (v) => setState(() => _query = v),
                       ),
                       const SizedBox(height: 14),
-                      // Summary Banner Card
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -287,7 +284,6 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Filter Chips
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -344,7 +340,6 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                           icon: Icons.search_off,
                         ),
 
-                      // Groups by Academic Year
                       if (groups.isEmpty)
                         Container(
                           width: double.infinity,
@@ -418,7 +413,6 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                               ),
                               const SizedBox(height: 10),
 
-                              // Timeline Items
                               ...filtered.map((item) {
                                 return Container(
                                   margin: const EdgeInsets.only(bottom: 12),
@@ -599,7 +593,6 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                         }),
 
                       const SizedBox(height: 10),
-                      // Bottom Banner: Ada prestasi yang belum tercatat?
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(

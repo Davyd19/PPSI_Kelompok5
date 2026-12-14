@@ -34,7 +34,6 @@
 	<string>Akses jaringan lokal diperlukan untuk terhubung ke server SIM Kesiswaan sekolah.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<!-- Izinkan HTTP hanya ke jaringan lokal (server pengembangan). Server produksi wajib HTTPS. -->
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>

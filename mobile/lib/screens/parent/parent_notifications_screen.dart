@@ -32,8 +32,6 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
   bool _marking = false;
   String _query = '';
 
-  /// Notifikasi tampil bila cocok dengan tab aktif dan kata pencarian
-  /// (judul, isi, kategori, atau nama anak).
   bool _visible(Map<String, dynamic> it) =>
       (_activeFilter == 'all' ||
           (it['type'] as String? ?? '') == _activeFilter) &&
@@ -210,7 +208,6 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
                                   },
                           ),
                         ),
-                      // Pencarian selalu di paling atas halaman.
                       SchoolSearchField(
                         hint: 'Cari notifikasi atau nama anak',
                         initialValue: _query,
@@ -278,7 +275,6 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Dynamic filter tabs
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(

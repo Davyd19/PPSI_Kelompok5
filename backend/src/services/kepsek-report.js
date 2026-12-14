@@ -1,5 +1,3 @@
-// Laporan Sekolah untuk Kepala Sekolah: satu sumber tabel yang dipakai bersama oleh
-// tampilan web, CSV, Excel, dan PDF agar isi laporan selalu sama. Hanya angka agregat.
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 
@@ -16,7 +14,6 @@ const share = (part, total) => (total ? Math.round(part / total * 1000) / 10 : n
 const longDate = iso => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
   .format(new Date(`${iso}T00:00:00Z`));
 
-// Isi unduhan mengikuti halaman yang sedang dibuka; "lengkap" dipakai halaman Laporan Sekolah.
 const scopes = {
   ringkasan: { judul: 'Ringkasan Eksekutif', slug: 'ringkasan-eksekutif',
     bagian: ['utama', 'kehadiran', 'tren', 'verifikasi', 'kategori', 'partisipasi', 'prestasi'] },
@@ -27,10 +24,6 @@ const scopes = {
 };
 const SCOPES = Object.keys(scopes);
 
-/**
- * @param {{scope: string, periode: {mulai: string, sampai: string}, d?: object, kegiatan?: Array, kasus?: object}} input
- *   d: snapshot dashboard, kegiatan: ringkasan per ekskul, kasus: ringkasan kasus. Hanya yang dibutuhkan scope yang wajib ada.
- */
 function buildReport({ scope = 'lengkap', periode, d, kegiatan, kasus }) {
   const statuses = d ? Object.entries(d.kehadiran.per_status) : [];
   const attendanceTotal = statuses.reduce((s, [, v]) => s + v, 0);
@@ -83,7 +76,6 @@ function buildReport({ scope = 'lengkap', periode, d, kegiatan, kasus }) {
 
 const fileName = (r, ext) => `${r.slug}-${r.periode.mulai}_${r.periode.sampai}.${ext}`;
 
-// CSV: tiap bagian ditulis berurutan. Nilai yang diawali = + - @ diberi tanda kutip tunggal (cegah formula injection).
 function cell(v) {
   let text = v == null ? '' : String(v);
   if (/^[\s]*[=+@-]|^[\t\r\n]/.test(text)) text = "'" + text;
@@ -132,7 +124,6 @@ async function toXlsx(r) {
     })));
     add([]);
   }
-  // Judul dan periode tidak ikut menentukan lebar kolom pertama.
   widths[0] = Math.max(12, ...r.bagian.flatMap(b => [b.kolom[0], ...b.baris.map(x => x[0])]).map(v => String(v ?? '').length + 2));
   ws.columns.forEach((col, i) => { col.width = Math.min(widths[i] ?? 12, 48); });
   return Buffer.from(await wb.xlsx.writeBuffer());
@@ -156,7 +147,6 @@ function toPdf(r) {
 
     for (const b of r.bagian) {
       const cols = b.kolom.length;
-      // Kolom pertama lebih lebar untuk nama; sisanya angka dibagi rata.
       const first = cols === 1 ? full : Math.max(full * (cols > 3 ? 0.34 : 0.5), 150);
       const rest = cols > 1 ? (full - first) / (cols - 1) : 0;
       const w = i => (i ? rest : first);
@@ -197,7 +187,7 @@ function toPdf(r) {
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
       doc.switchToPage(i);
-      doc.page.margins.bottom = 0; // footer di bawah margin tanpa memicu halaman baru
+      doc.page.margins.bottom = 0;
       doc.font('Helvetica').fontSize(8).fillColor('#8A97A8')
         .text(`SIM Kesiswaan · dibuat ${new Date(r.dibuat).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB · halaman ${i + 1} dari ${range.count}`,
           left, doc.page.height - 30, { width: full, align: 'center', lineBreak: false });

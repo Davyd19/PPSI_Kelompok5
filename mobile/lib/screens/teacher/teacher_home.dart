@@ -9,8 +9,6 @@ import '../../widgets/attendance_widgets.dart';
 import '../../app/account_capabilities.dart';
 import 'teacher_home_sections.dart';
 
-/// Beranda peran Guru: sapaan, status presensi hari ini, menu cepat,
-/// dan ringkasan kehadiran 7 hari terakhir.
 class TeacherHome extends StatefulWidget {
   const TeacherHome({
     super.key,

@@ -41,7 +41,6 @@ List<_Tab> _tabsFor(List<String> roles) => [
   _Tab.profile,
 ];
 
-/// One teacher workspace shares base features and preserves each tab navigation stack.
 class TeacherWorkspace extends StatefulWidget {
   const TeacherWorkspace({
     super.key,
@@ -229,7 +228,6 @@ class TeacherWorkspaceState extends State<TeacherWorkspace> {
               ],
             ),
             bottomNavigationBar: NavigationBar(
-              // Menu aktif: pil navy dengan ikon putih agar jelas berbeda.
               indicatorColor: brandMid,
               selectedIndex: tabs.indexOf(_active),
               labelBehavior: MediaQuery.textScalerOf(context).scale(12) > 17

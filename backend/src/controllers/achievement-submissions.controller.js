@@ -126,7 +126,7 @@ exports.submit = async (req, res) => {
   studentGuard(req); bodyKeys(req.body || {}, []);
   const row = await sequelize.transaction(async t => {
     await activeStudent(req.user.id, t); const row = await own(req, t);
-    if (row.status !== 'DRAF') return row; // retry of the same submission never creates another record
+    if (row.status !== 'DRAF') return row;
     data(row.toJSON());
     if (!row.lokasi_berkas) throw invalid('Unggah satu foto bukti sebelum mengirim.');
     await fs.access(path.join(root, row.lokasi_berkas)).catch(() => { throw invalid('Bukti belum tersedia. Unggah kembali pada draf ini.'); });

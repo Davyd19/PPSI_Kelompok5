@@ -5,8 +5,6 @@ import '../network/auth_api.dart';
 import 'account_dashboard.dart' show isStaff, roleNames;
 import 'profile/profile_body.dart';
 
-/// Profil akun Siswa / Orang Tua dengan tampilan yang sama seperti profil
-/// Guru ([ProfileBody]). Data diri dan kontak dikelola Admin sekolah.
 class ProfileView extends StatelessWidget {
   const ProfileView({
     super.key,

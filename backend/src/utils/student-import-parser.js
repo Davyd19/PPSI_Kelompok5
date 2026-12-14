@@ -30,7 +30,6 @@ function createParser({ forkProcess = fork, timeoutMs = 15000 } = {}) {
         child.once('exit', () => { busy = false; finish(parsedRows ? null : parserError || invalid(), parsedRows); });
         child.once('error', () => { child.kill(); if (!child.pid) busy = false; finish(fail(503, 'IMPORT_UNAVAILABLE', 'Parser impor belum tersedia.')); });
         child.once('message', message => {
-          // Only a bounded standalone worker can produce this message; never relay raw parser errors.
           if (Array.isArray(message?.rows) && message.rows.length > 0 && message.rows.length <= 1000) parsedRows = message.rows;
           else parserError = invalid();
           child.kill();

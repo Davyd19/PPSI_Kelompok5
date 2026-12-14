@@ -1,7 +1,6 @@
 const invalid = message => require('./api-error')(422, 'VALIDATION_ERROR', message);
 const MINUTES = [5, 10, 15, 30, 60];
 const dayWib = date => new Date(date.getTime() + 7 * 3600000).toISOString().slice(0, 10);
-// Explicit windows are authoritative. Duration is retained only for old clients.
 function schedule(body, day, now = new Date()) {
   const explicit = body?.qr_aktif_mulai !== undefined || body?.qr_aktif_sampai !== undefined;
   let start, end;
@@ -30,10 +29,6 @@ function state(session, now = new Date()) {
   if (now >= end) return 'BERAKHIR';
   return now < start ? 'TERJADWAL' : 'AKTIF';
 }
-// QR berputar: kode yang ditampilkan berganti setiap ROTATE_SECONDS agar foto QR tidak bisa
-// disebar. Kode diturunkan dari rahasia server + nomor periode (seperti OTP), jadi tidak ada
-// penulisan database setiap pergantian. Server juga menerima periode sebelumnya (GRACE_STEPS)
-// supaya pemindaian tepat saat pergantian tidak gagal.
 const ROTATE_SECONDS = 20;
 const GRACE_STEPS = 1;
 const step = (now = new Date()) => Math.floor(now.getTime() / (ROTATE_SECONDS * 1000));
@@ -43,7 +38,6 @@ function rotatingToken(secret, session, n) {
     .update(`presensi-qr:${session.id}:${session.tanggal}:${session.jenis_sesi}:${n}`)
     .digest('base64url');
 }
-// Periode yang masih diterima saat scan: periode sekarang dan GRACE_STEPS sebelumnya.
 function acceptedStep(n, now = new Date()) {
   const current = step(now);
   return Number.isSafeInteger(n) && n <= current && n >= current - GRACE_STEPS;

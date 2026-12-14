@@ -1,4 +1,3 @@
-"""Uji skrip EC2 dengan repo dan perintah palsu; tidak menghubungi AWS/GitHub."""
 
 from __future__ import annotations
 

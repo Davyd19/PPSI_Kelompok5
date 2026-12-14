@@ -10,7 +10,6 @@ function display(value) {
   return String(value);
 }
 
-// A selected relation is shown inside its parent's workspace, never as an editor dialog.
 export default function AdminRecordDetail({resource, id, spec, parentField, parentId, readOnly, reload, onBack, onEdit, onDelete, onEnd, onReplace}) {
   const [result, setResult] = useState(null), [retry, setRetry] = useState(0);
   const key = `${resource}:${id}:${parentField}:${parentId}:${reload}:${retry}`;

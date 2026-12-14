@@ -7,7 +7,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Formulir usul eskalasi atau rujukan kasus (Guru BK).
 class EskalasiForm extends StatefulWidget {
   const EskalasiForm({
     super.key,

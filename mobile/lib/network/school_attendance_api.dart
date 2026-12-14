@@ -1,6 +1,5 @@
 import 'auth_api.dart';
 
-/// Status kehadiran yang boleh dipilih guru saat input manual.
 const manualAttendanceStatuses = {
   'HADIR': 'Hadir',
   'IZIN': 'Izin',
@@ -10,7 +9,6 @@ const manualAttendanceStatuses = {
   'TIDAK_SALAT': 'Tidak Salat',
 };
 
-/// Pilihan dropdown pada tabel input manual per kelas.
 const classAttendanceOptions = manualAttendanceStatuses;
 
 const attendanceStatusLabels = {
@@ -70,7 +68,6 @@ class SchoolSession {
   final bool isMine;
   final AttendanceSummary summary;
 
-  /// Batas berlaku QR; null bila sesi sudah ditutup.
   final DateTime? qrValidUntil, qrActiveFrom;
 
   bool get isActive => status == 'AKTIF';
@@ -113,7 +110,6 @@ class SchoolDay {
   }
 }
 
-/// Pilihan waktu berlaku QR (menit) beserta labelnya.
 const qrDurationOptions = {
   5: '5 menit',
   10: '10 menit',
@@ -123,10 +119,6 @@ const qrDurationOptions = {
 };
 const defaultQrMinutes = 15;
 
-/// QR satu sesi untuk seluruh siswa. Kode yang ditampilkan **berganti setiap
-/// [intervalSeconds] detik** (anti foto/sebar); layar guru mengambil kode baru
-/// saat [rotatesAt] tercapai. Berlaku dalam rentang WIB pilihan guru, dapat
-/// ditutup lebih awal atau diaktifkan lagi (paling lambat akhir hari).
 class QrToken {
   const QrToken(
     this.code,
@@ -153,12 +145,10 @@ class QrToken {
   final DateTime? activeFrom;
   final Duration serverOffset;
 
-  /// Waktu server saat kode ini diganti kode berikutnya.
   final DateTime? rotatesAt;
   final int intervalSeconds;
   DateTime get _now => DateTime.now().add(serverOffset);
 
-  /// Sisa waktu sampai kode berganti (0 bila sudah waktunya mengambil kode baru).
   Duration get untilRotate {
     final at = rotatesAt;
     if (at == null) return Duration.zero;
@@ -231,7 +221,6 @@ class ClassroomOption {
 DateTime? _date(Object? value) =>
     value is String ? DateTime.parse(value).toLocal() : null;
 
-/// Klien API modul "Membuka Sesi Presensi Sekolah" untuk peran Guru.
 class SchoolAttendanceApi {
   const SchoolAttendanceApi(this._api);
   final AuthApi _api;
@@ -305,19 +294,16 @@ class SchoolAttendanceApi {
         as Map<String, dynamic>,
   );
 
-  /// Menampilkan ulang QR sesi yang sudah dibuat (tidak membuat QR baru).
   Future<QrToken> qr(int sessionId) async => QrToken.fromJson(
     await _api.send('/guru/presensi/sesi/$sessionId/qr')
         as Map<String, dynamic>,
   );
 
-  /// Menutup masa berlaku QR lebih awal; sesi tetap aktif untuk input manual.
   Future<QrToken> closeQr(int sessionId) async => QrToken.fromJson(
     await _api.send('/guru/presensi/sesi/$sessionId/qr/tutup', body: const {})
         as Map<String, dynamic>,
   );
 
-  /// Mengatur ulang waktu berlaku QR yang sama (perpanjang / aktifkan lagi).
   Future<QrToken> extendQr(int sessionId, int minutes) async =>
       QrToken.fromJson(
         await _api.send(
@@ -359,9 +345,6 @@ class SchoolAttendanceApi {
     ];
   }
 
-  /// Simpan presensi manual satu kelas sekaligus (atomik di server).
-  /// [entries]: id siswa -> (status, alasan per siswa). Alasan kosong memakai
-  /// [commonReason].
   Future<void> manualBatch(
     int sessionId, {
     required int classId,

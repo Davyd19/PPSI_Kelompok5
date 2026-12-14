@@ -7,8 +7,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Formulir usulan penutupan atau eskalasi (Wali Kelas).
-/// Status kasus tetap aktif sampai pihak berwenang memutuskan.
 class UsulanPenutupanEskalasiForm extends StatefulWidget {
   const UsulanPenutupanEskalasiForm({
     super.key,

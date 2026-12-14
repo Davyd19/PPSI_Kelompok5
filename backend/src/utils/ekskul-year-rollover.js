@@ -2,8 +2,6 @@ const { Op } = require('sequelize');
 const { models } = require('../models');
 const audit = require('./audit');
 
-// Periode lama tetap untuk laporan historis. Anggota dan pembina aktif mendapat
-// catatan baru di tahun yang diaktifkan; pemanggilan ulang tidak membuat duplikat.
 module.exports = async function rolloverEkskulYear(req, year, transaction) {
   const previousYear = await models.tahun.findOne({
     where: { tanggal_mulai: { [Op.lt]: year.tanggal_mulai } },

@@ -14,8 +14,6 @@ abstract interface class SessionStorage {
 
 class SecureSessionStorage implements SessionStorage {
   const SecureSessionStorage();
-  // iOS: simpan di Keychain hanya untuk perangkat ini (tidak ikut sinkron
-  // iCloud/backup), tetap bisa dibaca setelah HP dibuka sekali.
   static const _storage = FlutterSecureStorage(
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
@@ -34,7 +32,6 @@ class AuthError implements Exception {
   final String message;
   final int? status;
 
-  /// Pesan kesalahan per kolom dari server (mis. validasi formulir).
   final Map<String, dynamic>? details;
   @override
   String toString() => message;
@@ -69,7 +66,6 @@ class AccountProfile {
   final String? primaryRole;
   final List<String> duties;
 
-  /// Data kontak dari database; null bila belum diisi Admin.
   final String? email, phone, nisn, nis;
 }
 
@@ -114,7 +110,6 @@ class AuthApi {
   }
 
   Future<void> _persist() {
-    // Serialize writes so an older snapshot cannot restore a session after logout.
     final snapshot = jsonEncode({
       'refresh': _refresh,
       'logout': _pendingLogout,
@@ -197,9 +192,7 @@ class AuthApi {
       payload =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     } on FormatException {
-      // Preserve the HTTP status for error handling even with a non-JSON response.
     } on TypeError {
-      // The API envelope must be a JSON object.
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = payload?['error'];
@@ -337,8 +330,6 @@ class AuthApi {
     }
   }
 
-  /// Ganti kata sandi. Server mencabut semua sesi lain dan mengirim token
-  /// baru untuk perangkat ini sehingga pengguna tetap masuk.
   Future<void> changePassword(
     String current,
     String next, {
@@ -399,7 +390,6 @@ class AuthApi {
     profileChanges.value++;
   }
 
-  /// Unggah berkas biner (mis. foto bukti) secara terautentikasi.
   Future<dynamic> upload(
     String path, {
     required List<int> bytes,
@@ -414,12 +404,9 @@ class AuthApi {
     List<int>.from(await _authenticated(path, binary: true) as List),
   );
 
-  /// Seperti [send] (GET), tetapi mengembalikan seluruh amplop `{data, meta}`.
   Future<Map<String, dynamic>> sendWithMeta(String path) async =>
       await _authenticated(path, envelope: true) as Map<String, dynamic>;
 
-  /// Permintaan terautentikasi untuk modul fitur. `body == null` -> GET,
-  /// selain itu POST JSON. Token akses diperbarui otomatis saat 401.
   Future<dynamic> send(String path, {Map<String, dynamic>? body}) =>
       _authenticated(path, body: body);
 
@@ -439,7 +426,6 @@ class AuthApi {
     await _authenticated('/auth/me') as Map<String, dynamic>,
   );
 
-  /// Endpoint Pembina Ekstrakurikuler (`/pembina/...`), memakai sesi dan rotasi token yang sama.
   Future<dynamic> pembinaGet(String path) => _authenticated('/pembina$path');
   Future<dynamic> pembinaSend(
     String path, {
@@ -447,7 +433,6 @@ class AuthApi {
     Map<String, dynamic> body = const {},
   }) => _authenticated('/pembina$path', body: body, method: method);
 
-  /// Tugas pengelolaan ekskul pada akun siswa; bukan pergantian peran.
   Future<dynamic> ekskulTasksGet(String path) =>
       _authenticated('/student/ekskul-tugas$path');
   Future<dynamic> ekskulTasksSend(
@@ -462,7 +447,6 @@ class AuthApi {
         await _authenticated('/student/badges') as List,
       );
 
-  // Student specific API integrations
   Future<Map<String, dynamic>> studentDashboard() async {
     final res = await _authenticated('/student/dashboard');
     return Map<String, dynamic>.from(res as Map);
@@ -613,7 +597,6 @@ class AuthApi {
     );
   }
 
-  // Parent (Orang Tua) API integrations
   String _parentQuery({int? childId, int? year, int? month, String? jenis}) {
     final params = <String>[
       if (childId != null) 'child_id=$childId',
@@ -741,7 +724,6 @@ class AuthApi {
         await _persist();
       }
     } catch (_) {
-      // The queue remains on disk and is retried on startup, resume and periodically.
     }
   }
 

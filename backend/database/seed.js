@@ -166,7 +166,6 @@ async function main() {
     }, {
       tanggal_selesai: null
     });
-    // A separate class prevents overlapping homeroom assignments with contoh.guru.
     const kelasWali = await add('kelas',{id_tahun_ajaran:tahun.id,nama:'XI Wali Contoh'},{tingkat:'XI',status:'AKTIF'});
     await add('wali',{id_guru:waliContoh.id,id_kelas:kelasWali.id,tanggal_mulai:'2026-07-01'},{tanggal_selesai:null});
     const sesi = await add('sesi', {
@@ -213,7 +212,6 @@ async function main() {
     }, {
       tanggal_selesai: null
     });
-    // Several Pembina may be assigned to the same activity.
     await add('pembina',{id_guru:pembinaContoh.id,id_periode_ekstrakurikuler:periode.id,tanggal_mulai:'2026-07-01'},{tanggal_selesai:null});
     await add('pendaftaran', {
       id_siswa: siswa.id,
@@ -341,7 +339,6 @@ async function main() {
       ringkasan_diizinkan: 'Asesmen awal telah dilakukan.',
       orang_tua_dilibatkan: false
     });
-    // Contoh BK tersendiri: tidak mengambil alih penanggung jawab data yang sudah ada.
     const bkContoh = await models.guru.findOne({where:{identitas_login:'contoh.bk'},transaction:t}) || guru;
     const pendampinganBk = await add('penanganan', {
       id_siswa: siswa.id,

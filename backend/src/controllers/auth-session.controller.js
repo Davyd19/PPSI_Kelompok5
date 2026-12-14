@@ -42,7 +42,6 @@ async function refresh(req, res) {
   if (!reference) throw unauthorized();
 
   const result = await sequelize.transaction(async transaction => {
-    // Lock the account first, in the same order as password reset and login.
     const candidate = await Session.findByPk(reference.id_sesi, { transaction });
     if (!candidate) return null;
     const user = await models[candidate.jenis_akun].unscoped().findByPk(candidate.id_akun, {
@@ -81,7 +80,6 @@ async function logout(req, res) {
   res.status(204).end();
 }
 
-// Hanya aktivitas pengguna web yang memanggil endpoint ini, bukan polling data.
 async function keepAlive(req, res) {
   const session = req.authSession;
   if (!session || session.platform !== 'web') throw fail(403, 'FORBIDDEN', 'Perpanjangan ini hanya tersedia untuk sesi web.');

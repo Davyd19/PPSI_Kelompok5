@@ -1,5 +1,3 @@
-// Presensi ekskul mandiri: pembina menampilkan QR berputar, siswa anggota memindainya.
-// Hanya hash token yang disimpan; token asli hanya ada di QR yang sedang tampil.
 module.exports = {
   async up(q, S) {
     await q.addColumn('pertemuan_ekstrakurikuler', 'hash_token_qr', { type: S.STRING(64), allowNull: true });

@@ -1,5 +1,3 @@
-// Use case Guru: "Melihat Rekap Kehadiran" presensi sekolah (pagi & salat Zuhur)
-// dari data presensi yang tersimpan, dengan filter periode, kelas, jenis sesi, dan pencarian.
 const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../models');
 const { today } = require('./auth.controller');
@@ -16,7 +14,6 @@ function shiftDay(value, days) {
 }
 function filters(req) {
   const end = req.query.sampai === undefined ? today() : date(req.query.sampai, 'Tanggal akhir');
-  // `semua=1` → seluruh periode sampai tanggal akhir (tanpa batas 1 tahun).
   const all = req.query.semua === '1';
   const start = all ? '1000-01-01'
     : req.query.mulai === undefined ? shiftDay(end, -29) : date(req.query.mulai, 'Tanggal awal');
@@ -35,7 +32,6 @@ function filters(req) {
   };
 }
 
-// Satu baris = satu siswa pada satu sesi (siswa wajib presensi menurut riwayat kelasnya).
 const baseSql = (extraJoin = '') => `FROM sesi_presensi_sekolah ss
   JOIN semester sm ON sm.id=ss.id_semester
   JOIN kelas c ON c.id_tahun_ajaran=sm.id_tahun_ajaran
@@ -60,7 +56,6 @@ const countSql = `SUM(p.status_kehadiran='HADIR') AS hadir,
   COUNT(*) AS total_sesi`;
 const numbers = row => ({ ...row, ...Object.fromEntries(COUNTS.map(k => [k, Number(row[k] ?? 0)])) });
 
-// GET /guru/presensi/kelas — pilihan filter kelas (tahun ajaran aktif).
 exports.classes = async (req, res) => {
   const rows = await select(`SELECT c.id, c.nama, c.tingkat FROM kelas c
     JOIN tahun_ajaran t ON t.id=c.id_tahun_ajaran
@@ -68,7 +63,6 @@ exports.classes = async (req, res) => {
   res.json({ data: rows });
 };
 
-// GET /guru/presensi/rekap?mulai=&sampai=&kelas=&jenis=&q=&page=
 exports.recap = async (req, res) => {
   const f = filters(req);
   const grouped = `SELECT s.id AS id_siswa, s.nama, s.nis, s.nisn, c.id AS id_kelas, c.nama AS kelas, ${countSql}
@@ -90,12 +84,10 @@ exports.recap = async (req, res) => {
   });
 };
 
-// GET /guru/presensi/rekap/siswa/:id?mulai=&sampai=&jenis= — riwayat per sesi seorang siswa.
 exports.studentHistory = async (req, res) => {
   const f = { ...filters(req), kelas: null, q: null, student: id(req.params.id) };
   const [student] = await select('SELECT id, nama, nis, nisn FROM siswa WHERE id=:student', f);
   if (!student) throw missing();
-  // `jumlah_koreksi` & `status_awal` dari audit UBAH_PRESENSI agar perubahan tetap terlihat.
   const rows = await select(`SELECT ss.id AS id_sesi, ss.tanggal, ss.jenis_sesi, ss.status AS status_sesi,
       c.nama AS kelas, p.id AS id_presensi, COALESCE(p.status_kehadiran,'BELUM_DIISI') AS status_kehadiran,
       p.metode, p.waktu_presensi, p.keterangan, g.nama AS pencatat,

@@ -7,8 +7,6 @@ import '../pages/kesiswaan/kesiswaan.css';
 import '../styles/portal.css';
 import '../styles/tables.css';
 
-// Kerangka bersama portal web (sidebar, laci menu ponsel, header profil).
-// `tone` memberi aksen warna khas tiap portal: kesiswaan, kepsek, atau admin.
 const roleDestinations = [['ADMIN', 'Admin', '/admin/dashboard'], ['KESISWAAN', 'Kesiswaan', '/kesiswaan/dashboard'], ['KEPALA_SEKOLAH', 'Kepala Sekolah', '/kepala-sekolah/dashboard']];
 function Nav({ base, label, sections, profile, onNavigate, onBeforeNavigate, footer }) {
   const access = roleDestinations.filter(([role]) => profile.available_roles?.includes(role));

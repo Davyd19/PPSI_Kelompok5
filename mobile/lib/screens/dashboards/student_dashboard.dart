@@ -297,7 +297,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 onSecondTap: _openNotifications,
               ),
               const SizedBox(height: 16),
-              // 2. Attendance Hero Card (Dark Navy) -> Taps to Scan QR
               InkWell(
                 onTap: _openScanQr,
                 borderRadius: BorderRadius.circular(16),
@@ -457,10 +456,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
               ),
               const SizedBox(height: 16),
 
-              // 3. Two Metric Cards Side by Side
               Row(
                 children: [
-                  // Koleksi badge otomatis
                   Expanded(
                     child: InkWell(
                       onTap: widget.onBadges,
@@ -556,7 +553,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   ),
                   const SizedBox(width: 12),
 
-                  // Kedisiplinan -> opens Counseling
                   Expanded(
                     child: InkWell(
                       onTap: _openCounseling,
@@ -657,7 +653,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
               ),
               const SizedBox(height: 18),
 
-              // 4. Quick Feature Shortcuts Row
               SchoolMenuGrid(
                 items: [
                   SchoolMenuItem(
@@ -700,7 +695,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   api: widget.api!,
                 ),
 
-              // 5. Section Header: Aktivitas Terbaru
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -759,7 +753,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
               ),
               const SizedBox(height: 12),
 
-              // Recent Activities (from backend)
               if (recentActivities.isEmpty)
                 Container(
                   width: double.infinity,

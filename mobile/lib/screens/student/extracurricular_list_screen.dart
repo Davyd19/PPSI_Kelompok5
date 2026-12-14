@@ -131,7 +131,6 @@ class _ExtracurricularListScreenState extends State<ExtracurricularListScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     children: [
-                      // Pencarian selalu di paling atas halaman.
                       SchoolSearchField(
                         hint: 'Cari ekstrakurikuler',
                         initialValue: _searchQuery,
@@ -139,7 +138,6 @@ class _ExtracurricularListScreenState extends State<ExtracurricularListScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Keanggotaan banner card
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -205,7 +203,6 @@ class _ExtracurricularListScreenState extends State<ExtracurricularListScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Filter Chips
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -252,7 +249,6 @@ class _ExtracurricularListScreenState extends State<ExtracurricularListScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Extracurricular Cards
                       if (filtered.isEmpty)
                         Container(
                           width: double.infinity,
@@ -411,7 +407,6 @@ class _ExtracurricularListScreenState extends State<ExtracurricularListScreen> {
                                 ),
                                 const SizedBox(height: 8),
 
-                                // Schedule & Coach row
                                 Row(
                                   children: [
                                     Expanded(
@@ -555,7 +550,6 @@ class _ExtracurricularListScreenState extends State<ExtracurricularListScreen> {
                         }),
 
                       const SizedBox(height: 10),
-                      // Notice at bottom
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(

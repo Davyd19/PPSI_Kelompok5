@@ -1,4 +1,3 @@
-// Compatible with both a fresh database and the earlier teacher-reports migration.
 module.exports = {
   async up(q, S) {
     const tables = (await q.showAllTables()).map(t => typeof t === 'string' ? t : Object.values(t)[0]);
@@ -13,7 +12,6 @@ module.exports = {
       for (const name of ['id','id_laporan_pelanggaran','nama_berkas','lokasi_berkas','jenis_berkas','waktu_unggah']) {
         if (!fields[name]) throw new Error('Struktur bukti_laporan tidak dikenali: kolom '+name+' tidak ada.');
       }
-      // Rename keeps existing IDs, metadata and references; no evidence rows are discarded.
       await q.renameTable(legacy,canonical);
     } else if (!tables.includes(canonical)) {
       await q.createTable(canonical, {
@@ -28,7 +26,6 @@ module.exports = {
     const report = await q.describeTable('laporan_pelanggaran');
     if (!report.tempat_kejadian) await q.addColumn('laporan_pelanggaran','tempat_kejadian',{type:S.STRING(191),allowNull:true});
     const evidence = await q.describeTable(canonical);
-    // Old rows retain their size, while the new uploader need not supply this legacy column.
     if (evidence.ukuran && !evidence.ukuran.allowNull) await q.changeColumn(canonical,'ukuran',{type:S.INTEGER.UNSIGNED,allowNull:true});
     const indices = await q.showIndex(canonical);
     if (!indices.some(i=>i.unique && i.fields.length===1 && i.fields[0].attribute==='lokasi_berkas')) {

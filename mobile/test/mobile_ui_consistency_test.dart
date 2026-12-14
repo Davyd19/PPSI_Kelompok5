@@ -186,7 +186,6 @@ AuthApi _api() => AuthApi(
     } else if (path.contains('/pembina/')) {
       data = [];
     } else {
-      // Unsupported fixture endpoints are absent (404), not transient server failures.
       return http.Response(
         jsonEncode({
           'error': {'message': 'Data pengujian belum tersedia. Coba kembali.'},

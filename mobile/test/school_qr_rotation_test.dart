@@ -26,8 +26,6 @@ void main() {
   });
 
   test('server clock offset is respected for rotation', () {
-    // Server is 30 s ahead of the device: a code that rotates 10 s after the
-    // server time must still be considered current on the device.
     final server = DateTime.now().add(const Duration(seconds: 30));
     final token = QrToken.fromJson(_json(now: server, rotateIn: 10));
     expect(token.needsRotate, isFalse);

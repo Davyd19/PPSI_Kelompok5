@@ -15,7 +15,6 @@ function actor(req, action) {
 }
 module.exports = function attendanceHandlers(ownMeeting) {
 const handlers = {};
-// Buka / tutup sesi presensi
 handlers.openAttendance = async (req, res) => {
   const saved = await sequelize.transaction(async t => {
     const row = await ownMeeting(req, req.params.id, t);
@@ -34,7 +33,6 @@ handlers.closeAttendance = async (req, res) => {
   const saved = await sequelize.transaction(async t => {
     const row = await ownMeeting(req, req.params.id, t);
     if (row.status_presensi !== 'DIBUKA') throw conflict('Sesi presensi belum dibuka.');
-    // Closing preserves missing records as Belum Diisi; only Pembina records attendance.
     const before = row.toJSON();
     await row.update({ status_presensi: 'DITUTUP', status_pertemuan: 'SELESAI', ...actor(req, 'penutup'), waktu_tutup: new Date(),
       hash_token_qr: null, token_kedaluwarsa: null }, { transaction: t });
@@ -55,7 +53,6 @@ handlers.attendance = async (req, res) => {
     WHERE k.id_periode_ekstrakurikuler=:p ORDER BY s.nama`, { p: meeting.id_periode_ekstrakurikuler, d: meeting.tanggal, m: meeting.id });
   send(res, { pertemuan: meeting, anggota: rows, konteks_aktif: context.active });
 };
-// Presensi manual oleh pembina. Boleh dikoreksi selama pertemuan belum dibatalkan.
 handlers.markAttendance = async (req, res) => {
   const entries = req.body?.presensi;
   if (!Array.isArray(entries) || entries.length < 1 || entries.length > 200) throw invalid('Kirim 1 sampai 200 data presensi.');
@@ -95,6 +92,5 @@ handlers.markAttendance = async (req, res) => {
   send(res, result);
 };
 
-// Rekap kehadiran anggota per kegiatan.
 return handlers;
 };

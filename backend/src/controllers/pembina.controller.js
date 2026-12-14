@@ -18,7 +18,6 @@ function time(value, label) {
   return value.length === 5 ? value + ':00' : value;
 }
 
-// Periode yang sedang dibina guru ini (penugasan aktif hari ini).
 async function assignedPeriods(guruId) {
   const day = today();
   const rows = await models.pembina.findAll({
@@ -27,7 +26,6 @@ async function assignedPeriods(guruId) {
   });
   return rows.map(r => r.id_periode_ekstrakurikuler);
 }
-// Memastikan periode memang dibina oleh guru yang login (cegah akses lintas ekskul).
 async function ownPeriod(req, value) {
   const periodId = id(value);
   if (!(await assignedPeriods(req.user.id)).includes(periodId)) {
@@ -35,7 +33,6 @@ async function ownPeriod(req, value) {
   }
   return periodId;
 }
-// Pertemuan beserta pemeriksaan kepemilikan; dipakai semua aksi sesi/presensi.
 async function ownMeeting(req, value, t) {
   const meeting = await models.pertemuan.findByPk(id(value), t ? { transaction: t, lock: t.LOCK.UPDATE } : {});
   if (!meeting) throw missing();
@@ -51,7 +48,6 @@ exports.guard = (req, res, next) => {
   next();
 };
 
-// Beranda: kegiatan yang dibina, jumlah anggota aktif, dan pertemuan hari ini.
 exports.activities = async (req, res) => {
   const periods = await assignedPeriods(req.user.id);
   if (!periods.length) return send(res, { activities: [], sessions_today: [] });
@@ -71,7 +67,6 @@ exports.activities = async (req, res) => {
   send(res, { activities, sessions_today: sessions });
 };
 
-// Info kegiatan dapat diubah pembina: deskripsi ekskul dan status pendaftaran periodenya.
 exports.updateActivity = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const body = req.body || {};
@@ -107,13 +102,11 @@ exports.updateActivity = async (req, res) => {
       await period.update(patchPeriode, { transaction: t });
       await audit(req, 'periode_ekskul', period.id, before, period.toJSON(), 'UBAH_PERIODE_EKSKUL', t);
     }
-    // Status terbaru dikirim balik agar aplikasi langsung menampilkan hasil buka/tutup pendaftaran.
     return { id: period.id, status_pendaftaran: period.status_pendaftaran, kapasitas: period.kapasitas };
   });
   send(res, saved);
 };
 
-// Pendaftaran & keanggotaan
 exports.registrations = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const rows = await select(`SELECT d.id, d.id_siswa, s.nama AS siswa, s.nisn, d.tanggal_daftar,
@@ -183,7 +176,6 @@ exports.endMembership = async (req, res) => {
   send(res, { id: id(req.params.id) });
 };
 
-// Jadwal & sesi pertemuan
 exports.meetings = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const rows = await select(`SELECT m.*, (SELECT COUNT(*) FROM presensi_ekstrakurikuler p WHERE p.id_pertemuan_ekstrakurikuler=m.id) AS tercatat
@@ -204,7 +196,6 @@ exports.cancelMeeting = async (req, res) => {
   send(res, saved);
 };
 
-// Proses presensi dipakai guru dan anggota yang ditugaskan dengan pemeriksaan akses berbeda.
 Object.assign(exports, require('../utils/ekskul-attendance')(ownMeeting));
 
 exports.recap = async (req, res) => {
@@ -225,8 +216,6 @@ exports.recap = async (req, res) => {
   }) });
 };
 
-// Prestasi dicatat pembina untuk anggota aktif kegiatannya. Siswa dari ekskul lain boleh ikut lomba
-// ekskul ini (mengikuti catatan A2): peserta tidak harus anggota, cukup siswa yang terdaftar.
 exports.listAchievements = async (req, res) => {
   const periodId = await ownPeriod(req, req.params.id);
   const rows = await models.portofolio.findAll({ where: { id_periode_ekstrakurikuler: periodId, jenis: 'PRESTASI', status_catatan: 'AKTIF' },
@@ -255,7 +244,6 @@ exports.createAchievement = async (req, res) => {
   });
   send(res, saved, 201);
 };
-// Lampiran bukti hanya boleh ditambahkan ke prestasi kegiatan yang dibina guru ini.
 exports.ownAchievement = async (req, res, next) => {
   const item = await models.portofolio.findByPk(id(req.params.id));
   if (!item || item.jenis !== 'PRESTASI' || item.id_periode_ekstrakurikuler == null) throw missing();

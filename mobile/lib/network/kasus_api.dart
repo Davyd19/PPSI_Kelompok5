@@ -1,9 +1,6 @@
 import 'auth_api.dart';
 import '../models/kasus_models.dart';
 
-/// Klien API modul "Kasus" (Laporan & Penanganan Kasus).
-/// Berfungsi untuk Guru BK dan Wali Kelas.
-/// Terhubung langsung ke backend API Node.js & database MySQL.
 class KasusApi {
   KasusApi(this._api, {required this.role, this.sumber = 'LAPORAN'});
   final String sumber;
@@ -40,11 +37,7 @@ class KasusApi {
 
   KasusApi forHandling() => KasusApi(_api, role: role, sumber: 'PENANGANAN');
 
-  // ─── Daftar & Detail Kasus ───
 
-  /// Ambil daftar kasus dari backend.
-  /// Guru BK mengambil seluruh kasus sesuai kewenangan.
-  /// Wali Kelas mengambil kasus siswa di kelas perwaliannya.
   Future<List<Kasus>> daftarKasus({String? filterStatus}) async {
     final path = role == 'GURU_BK' ? '/guru-bk/kasus' : '/wali-kelas/kasus';
     final query = filterStatus != null && filterStatus.isNotEmpty
@@ -54,7 +47,6 @@ class KasusApi {
     return rows.map((r) => Kasus.fromJson(r as Map<String, dynamic>)).toList();
   }
 
-  /// Ambil detail kasus termasuk timeline riwayat penanganan lengkap.
   Future<Kasus> detailKasus(int id) async {
     final path = role == 'GURU_BK'
         ? '/guru-bk/kasus/$id'
@@ -63,7 +55,6 @@ class KasusApi {
     return Kasus.fromJson(data);
   }
 
-  // ─── Verifikasi (Guru BK) ───
 
   Future<void> verifikasiTerima(int idKasus, String catatan) async {
     await _send(
@@ -79,7 +70,6 @@ class KasusApi {
     );
   }
 
-  // ─── Rencana Konseling (Guru BK) ───
 
   Future<RencanaKonseling?> getRencanaKonseling(int idKasus) async {
     final data =
@@ -108,7 +98,6 @@ class KasusApi {
     );
   }
 
-  // ─── Catatan Konseling & Asesmen (Guru BK) ───
 
   Future<void> simpanCatatanKonseling(
     int idKasus, {
@@ -128,7 +117,6 @@ class KasusApi {
     );
   }
 
-  // ─── Tindak Lanjut & Keterlibatan Orang Tua (Guru BK & Wali Kelas) ───
 
   Future<void> simpanTindakLanjutOrtu(
     int idKasus, {
@@ -151,7 +139,6 @@ class KasusApi {
     );
   }
 
-  // ─── Pemantauan Perkembangan (Guru BK & Wali Kelas) ───
 
   Future<void> tidakPerluTindakLanjut(int idKasus) async {
     final path = role == 'GURU_BK'
@@ -170,7 +157,6 @@ class KasusApi {
     await _send(path, body: {'catatan': catatan});
   }
 
-  // ─── Usulan Eskalasi / Rujukan (Guru BK) ───
 
   Future<void> usulkanEskalasi(
     int idKasus, {
@@ -192,7 +178,6 @@ class KasusApi {
     );
   }
 
-  // ─── Tutup Kasus (Guru BK) ───
 
   Future<void> tutupKasus(
     int idKasus, {
@@ -210,7 +195,6 @@ class KasusApi {
     );
   }
 
-  // ─── Catatan Pembinaan (Wali Kelas) ───
 
   Future<void> simpanCatatanPembinaan(
     int idKasus, {
@@ -228,7 +212,6 @@ class KasusApi {
     );
   }
 
-  // ─── Usulan Penutupan/Eskalasi (Wali Kelas) ───
 
   Future<void> usulkanPenutupanAtauEskalasi(
     int idKasus, {

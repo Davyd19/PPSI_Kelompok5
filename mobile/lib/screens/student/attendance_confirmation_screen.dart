@@ -107,7 +107,6 @@ class _AttendanceConfirmationScreenState
             child: Column(
               children: [
                 const SizedBox(height: 10),
-                // Success Animated Badge
                 Container(
                   width: 80,
                   height: 80,
@@ -143,7 +142,6 @@ class _AttendanceConfirmationScreenState
                 ),
                 const SizedBox(height: 24),
 
-                // Attendance Detail Card
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
@@ -162,7 +160,6 @@ class _AttendanceConfirmationScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Time row
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,7 +251,6 @@ class _AttendanceConfirmationScreenState
                       const Divider(height: 1, color: Color(0xFFF1F5F9)),
                       const SizedBox(height: 16),
 
-                      // Student info
                       Row(
                         children: [
                           Container(
@@ -296,7 +292,6 @@ class _AttendanceConfirmationScreenState
                       ),
                       const SizedBox(height: 16),
 
-                      // Date row
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -326,7 +321,6 @@ class _AttendanceConfirmationScreenState
                       ),
                       const SizedBox(height: 16),
 
-                      // Streak Disiplin Banner
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -379,7 +373,6 @@ class _AttendanceConfirmationScreenState
                 ),
                 const SizedBox(height: 20),
 
-                // Countdown Pill
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -410,7 +403,6 @@ class _AttendanceConfirmationScreenState
                 ),
                 const SizedBox(height: 18),
 
-                // Button: Lihat Riwayat Presensi
                 TextButton.icon(
                   onPressed: () {
                     _timer?.cancel();

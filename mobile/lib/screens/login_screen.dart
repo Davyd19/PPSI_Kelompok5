@@ -4,7 +4,6 @@ import '../theme.dart';
 import '../widgets/school_ui.dart';
 import '../widgets/shared.dart';
 
-// Warna diambil dari logo: navy tua, biru buku, dan kuning matahari.
 const _deep = Color(0xFF0A1F3A);
 const _navyMid = Color(0xFF12365E);
 const _logoBlue = Color(0xFF1E63A8);
@@ -67,7 +66,6 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: _deep,
       body: Stack(
         children: [
-          // Latar gradasi diagonal dari navy tua ke biru logo.
           const Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -80,7 +78,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ),
-          // Cahaya lembut (kuning matahari & biru langit) agar tidak kaku.
           const Positioned(top: -90, right: -70, child: _Glow(260, _sun, .22)),
           const Positioned(
             bottom: 60,
@@ -99,8 +96,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                         child: Column(
                           children: [
-                            // Logo + kartu diletakkan di tengah layar agar
-                            // ruang kosong atas & bawah seimbang.
                             const Spacer(),
                             _brand(),
                             const SizedBox(height: 28),
@@ -122,7 +117,6 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 
-  /// Logo besar dalam lingkaran putih + sapaan.
   Widget _brand() => Column(
     children: [
       Container(
@@ -182,7 +176,6 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 
-  /// Kartu putih melayang berisi formulir masuk.
   Widget _card(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
     decoration: BoxDecoration(
@@ -372,7 +365,6 @@ class _LoginScreenState extends State<LoginScreen> {
   );
 }
 
-/// Lingkaran cahaya lembut (gradasi radial ke transparan).
 class _Glow extends StatelessWidget {
   const _Glow(this.size, this.color, this.opacity);
   final double size;
@@ -397,7 +389,6 @@ class _Glow extends StatelessWidget {
   );
 }
 
-/// Animasi masuk halus: memudar sambil naik sedikit.
 class _FadeUp extends StatelessWidget {
   const _FadeUp({required this.child});
   final Widget child;

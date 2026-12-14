@@ -13,7 +13,7 @@ class CounselingStatusScreen extends StatefulWidget {
 }
 
 class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
-  int _activeTab = 0; // 0: Kasus Aktif, 1: Riwayat Selesai
+  int _activeTab = 0;
   bool _loading = true;
   String? _error;
   Map<String, dynamic>? _counselingData;
@@ -117,7 +117,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     children: [
-                      // Privacy Guarantee Banner
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -151,7 +150,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Segmented Tabs: Kasus Aktif (1) | Riwayat Selesai (1)
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
@@ -260,7 +258,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                             'Saat ini Anda tidak memiliki catatan konseling yang sedang berjalan.',
                           )
                         else ...[
-                          // Active Case Card
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
@@ -277,7 +274,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Counselor row
                                 Row(
                                   children: [
                                     const CircleAvatar(
@@ -352,7 +348,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                                 ),
                                 const SizedBox(height: 14),
 
-                                // Notes quote card
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
@@ -394,7 +389,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                                 ),
                                 const SizedBox(height: 16),
 
-                                // Progress phase
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
@@ -443,7 +437,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                                 ),
                                 const SizedBox(height: 12),
 
-                                // Stepper Row from backend steps
                                 if (progress?['steps'] is List)
                                   Wrap(
                                     spacing: 12,
@@ -472,7 +465,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // Sesi Mendatang Card
                           if (session != null)
                             Container(
                               padding: const EdgeInsets.all(16),
@@ -584,7 +576,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                                   ),
                                   const SizedBox(height: 12),
 
-                                  // Action buttons: Chat Guru BK & Ubah Jadwal
                                   Row(
                                     children: [
                                       Expanded(
@@ -712,7 +703,6 @@ class _CounselingStatusScreenState extends State<CounselingStatusScreen> {
                       ],
 
                       const SizedBox(height: 16),
-                      // Help Card
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,

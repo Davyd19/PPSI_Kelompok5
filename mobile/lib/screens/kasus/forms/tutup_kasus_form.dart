@@ -7,7 +7,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Formulir penutupan kasus (Guru BK).
 class TutupKasusForm extends StatefulWidget {
   const TutupKasusForm({
     super.key,

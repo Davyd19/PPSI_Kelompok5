@@ -7,7 +7,6 @@ import '../../../theme.dart';
 import '../../../widgets/attendance_widgets.dart';
 import 'kasus_form_widgets.dart';
 
-/// Halaman pemantauan perkembangan kasus (Guru BK & Wali Kelas).
 class PemantauanForm extends StatefulWidget {
   const PemantauanForm({
     super.key,
@@ -126,7 +125,6 @@ class _PemantauanFormState extends State<PemantauanForm> {
                 subtitle: '${k.kelas} • ${k.kategori}',
               ),
 
-              // Ringkasan perkembangan
               SectionCard(
                 title: 'Ringkasan Perkembangan',
                 icon: Icons.analytics_outlined,
@@ -195,7 +193,6 @@ class _PemantauanFormState extends State<PemantauanForm> {
                 ),
               ),
 
-              // Keputusan
               SectionCard(
                 title: 'Keputusan Pemantauan',
                 icon: Icons.gavel_outlined,

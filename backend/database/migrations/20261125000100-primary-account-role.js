@@ -1,4 +1,3 @@
-// Existing business rows and historical role assignments are retained.
 const SPECIAL = ['ADMIN','KESISWAAN','KEPALA_SEKOLAH','GURU_BK'];
 module.exports = {
   async up(query, Sequelize) {
@@ -16,7 +15,6 @@ module.exports = {
       type: Sequelize.INTEGER.UNSIGNED, allowNull:true,
       references:{model:'peran',key:'id'}, onDelete:'RESTRICT',onUpdate:'RESTRICT'
     });
-    // The preflight has established that each account has at most one candidate.
     await query.sequelize.query(`UPDATE guru g SET id_peran_utama=COALESCE(
       (SELECT MIN(p.id) FROM guru_peran gp JOIN peran p ON p.id=gp.id_peran
        WHERE gp.id_guru=g.id AND p.kode IN ('ADMIN','KESISWAAN','KEPALA_SEKOLAH','GURU_BK')

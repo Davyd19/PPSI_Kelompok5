@@ -1,7 +1,3 @@
-// Use case Guru: "Menginput Laporan Pelanggaran".
-// Alur: buka menu -> pilih siswa -> isi waktu, tempat, jenis, deskripsi, bukti (opsional)
-// -> kirim -> sistem memvalidasi kelengkapan (tidak lengkap: kembali ke formulir dengan
-// pesan per kolom) -> laporan tersimpan berstatus MENUNGGU untuk diverifikasi Kesiswaan.
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { randomUUID } = require('node:crypto');
@@ -23,14 +19,12 @@ const select = (sql, replacements = {}, transaction) =>
   sequelize.query(sql, { type: QueryTypes.SELECT, replacements, transaction });
 const incomplete = details => fail(422, 'VALIDATION_ERROR', 'Data laporan belum lengkap. Periksa kembali isian.', details);
 
-// Kategori aktif yang punya tepat satu versi aturan berlaku pada tanggal tertentu.
 const categorySql = `SELECT k.id, k.nama, k.deskripsi FROM kategori_pelanggaran k
   WHERE k.status='AKTIF' AND (SELECT COUNT(*) FROM versi_aturan_penanganan a
     WHERE a.id_kategori_pelanggaran=k.id AND a.berlaku_mulai<=:day
       AND (a.berlaku_sampai IS NULL OR a.berlaku_sampai>=:day))=1
   ORDER BY k.nama`;
 
-// GET /guru/pelanggaran/formulir — pilihan jenis pelanggaran & kelas.
 exports.form = async (req, res) => {
   const day = today();
   const [categories, classes] = await Promise.all([
@@ -41,7 +35,6 @@ exports.form = async (req, res) => {
   res.json({ data: { kategori: categories, kelas: classes, maks_bukti: MAX_ATTACHMENTS } });
 };
 
-// GET /guru/pelanggaran/siswa?q=&kelas= — siswa aktif beserta kelas saat ini.
 exports.students = async (req, res) => {
   const q = string(req.query.q, 'Pencarian', 100, true);
   const kelas = req.query.kelas ? id(req.query.kelas) : null;
@@ -57,7 +50,6 @@ exports.students = async (req, res) => {
   res.json({ data: rows });
 };
 
-// POST /guru/pelanggaran — kirim laporan.
 exports.create = async (req, res) => {
   const b = req.body || {};
   const errors = {};
@@ -114,7 +106,6 @@ exports.create = async (req, res) => {
   res.status(201).json({ data: { id: saved.id, status_verifikasi: saved.status_verifikasi } });
 };
 
-// POST /guru/pelanggaran/:id/bukti — unggah bukti (JPEG/PNG/PDF, maks. 5 MB).
 exports.upload = async (req, res) => {
   const type = req.get('Content-Type')?.split(';')[0];
   if (!Object.hasOwn(accepted, type) || !Buffer.isBuffer(req.body) || !req.body.length || !accepted[type](req.body)) {
@@ -148,8 +139,6 @@ exports.upload = async (req, res) => {
   }
 };
 
-// GET /guru/pelanggaran?page=&q= — laporan yang dikirim guru ini beserta status verifikasinya.
-// q (opsional) mencari nama siswa, NIS, kategori, kelas, atau tempat kejadian.
 exports.mine = async (req, res) => {
   const page = req.query.page ? id(req.query.page) : 1;
   if (page > 100000) throw invalid('Halaman tidak valid.');

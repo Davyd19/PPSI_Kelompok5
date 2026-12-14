@@ -25,7 +25,6 @@ function range(req) {
   return { start, end, tingkat };
 }
 
-// Kehadiran sekolah: hanya sesi berstatus DITUTUP; yang belum diisi dihitung BELUM_DIISI (tidak dianggap hadir).
 const attendanceCte = `SELECT ss.id AS id_sesi, ss.tanggal, ss.jenis_sesi, c.tingkat, s.id AS id_siswa,
     COALESCE(p.status_kehadiran,'BELUM_DIISI') AS status
   FROM sesi_presensi_sekolah ss JOIN semester sm ON sm.id=ss.id_semester
@@ -86,7 +85,6 @@ async function snapshot(f) {
 
 exports.dashboard = async (req, res) => res.json({ data: await snapshot(range(req)) });
 
-// Ringkasan kasus: hanya jumlah dan status. Isi konseling, nama siswa, dan catatan internal sengaja tidak dikirim ke Kepala Sekolah.
 async function casesData(f) {
   const [byStatus, byCategory, aging] = await Promise.all([
     select('SELECT status, COUNT(*) AS total FROM penanganan_siswa GROUP BY status'),
@@ -103,7 +101,6 @@ async function casesData(f) {
 }
 exports.cases = async (req, res) => res.json({ data: await casesData(range(req)) });
 
-// Ringkasan per kegiatan ekskul tahun ajaran aktif; dipakai halaman Ekstrakurikuler dan Laporan Sekolah.
 async function ekskulRows(f, periodId = null) {
   const rows = await select(`SELECT p.id, e.nama, p.kapasitas,
       (SELECT COUNT(*) FROM keanggotaan_ekstrakurikuler k WHERE k.id_periode_ekstrakurikuler=p.id
@@ -125,8 +122,6 @@ exports.ekskul = async (req, res) => {
   res.json({ data: { periode: { mulai: f.start, sampai: f.end }, kegiatan: await ekskulRows(f) } });
 };
 
-// Laporan Sekolah: isi agregat yang sama untuk tampilan tabel dan unduhan.
-// Isi unduhan mengikuti halaman: ?bagian=ringkasan|kasus|ekskul|lengkap (bawaan lengkap).
 async function schoolReport(req) {
   const f = range(req);
   const scope = req.query.bagian ?? 'lengkap';
